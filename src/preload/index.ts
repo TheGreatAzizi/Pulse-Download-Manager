@@ -3,7 +3,10 @@ import type {
   AddDownloadInput,
   AddTorrentInput,
   AppSnapshot,
+  BrowserPromptAction,
+  BrowserPromptResult,
   BrowserStatus,
+  DownloadTask,
   GithubRepoDetails,
   GithubSearchResult,
   MainEvent,
@@ -72,6 +75,13 @@ const api: PulseAPI = {
   resumeWithUrl: (id: string, url: string) =>
     ipcRenderer.invoke(IP.resumeWithUrl, id, url) as Promise<ResumeWithUrlResult>,
   browserStatus: () => ipcRenderer.invoke(IP.browserStatus) as Promise<BrowserStatus>,
+  browserPromptTasks: () =>
+    ipcRenderer.invoke(IP.browserPromptTasks) as Promise<DownloadTask[]>,
+  browserPromptAction: (action: BrowserPromptAction, ids: string[]) =>
+    ipcRenderer.invoke(IP.browserPromptAction, action, ids) as Promise<BrowserPromptResult>,
+  browserPromptResize: (height: number) => {
+    ipcRenderer.send(IP.browserPromptResize, height)
+  },
   networkAdapters: () => ipcRenderer.invoke(IP.networkAdapters) as Promise<NetworkAdapter[]>,
   openExtensionFolder: () => ipcRenderer.invoke(IP.openExtensionFolder) as Promise<void>,
   subscribe: (cb: (event: MainEvent) => void) => {

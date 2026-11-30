@@ -1,98 +1,132 @@
-import { useState } from 'react'
-import { ArrowDownToLine, Clock, Globe, Loader2, Trash2 } from 'lucide-react'
-import { useApp } from '../state'
-import { Modal } from './Modal'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownToLine, Clock, Globe, ListPlus, Loader2, Trash2, X } from 'lucide-react'
+import type { BrowserPromptAction, DownloadTask, Settings } from '@shared/types'
+import { dictionaries, type Dict, type Lang } from '../i18n'
 import { cleanIpcError, hostOf } from '../lib/format'
+import { Logo } from './primitives'
 
 /**
- * IDM-style confirmation for downloads sent by the browser extension.
- * Tasks arrive paused, so closing this dialog keeps them for later instead of
+ * Standalone window shown for downloads sent by the browser extension.
+ * Tasks arrive paused, so closing the window keeps them for later instead of
  * starting or deleting anything by accident.
  */
-export function BrowserDownloadPrompt(): React.JSX.Element {
-  const { browserPrompt, dismissBrowserPrompt, pushToast, setSelectedId, setView, t } = useApp()
-  const [busy, setBusy] = useState<'now' | 'cancel' | null>(null)
+export function BrowserPromptWindow(): React.JSX.Element | null {
+  const [tasks, setTasks] = useState<DownloadTask[]>([])
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [busy, setBusy] = useState<BrowserPromptAction | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
-  const tasks = browserPrompt || []
-  const open = tasks.length > 0
-  const multiple = tasks.length > 1
+  useEffect(() => {
+    let cancelled = false
+    void window.pulse.snapshot().then((snapshot) => {
+      if (!cancelled) setSettings(snapshot.settings)
+    })
+    void window.pulse.browserPromptTasks().then((items) => {
+      if (!cancelled) setTasks(items)
+    })
+    const unsubscribe = window.pulse.subscribe((event) => {
+      if (event.type === 'browser:prompt') setTasks(event.tasks)
+      else if (event.type === 'settings') setSettings(event.settings)
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [])
+
+  const lang: Lang = settings?.language ?? 'en'
+  const t: Dict = dictionaries[lang] ?? dictionaries.en
+  const dir = lang === 'fa' ? 'rtl' : 'ltr'
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = dir
+    document.documentElement.dataset.theme = settings?.theme ?? 'light'
+  }, [lang, dir, settings?.theme])
+
+  useEffect(() => {
+    const element = contentRef.current
+    if (!element) return
+    const report = (): void => window.pulse.browserPromptResize(element.offsetHeight)
+    report()
+    const observer = new ResizeObserver(report)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [tasks.length, lang, error, settings])
+
   const ids = tasks.map((task) => task.id)
+  const multiple = tasks.length > 1
   const title = multiple
     ? t.browserPrompt.batchTitle.replace('{count}', String(tasks.length))
     : t.browserPrompt.title
   const hint = multiple ? t.browserPrompt.batchHint : t.browserPrompt.hint
 
-  const later = (): void => {
+  const run = async (action: BrowserPromptAction): Promise<void> => {
     if (busy) return
-    dismissBrowserPrompt(ids)
-    pushToast(
-      'success',
-      multiple
-        ? t.browserPrompt.savedBatch.replace('{count}', String(tasks.length))
-        : t.browserPrompt.saved
-    )
-  }
-
-  const start = async (): Promise<void> => {
-    if (busy) return
-    setBusy('now')
+    setBusy(action)
+    setError(null)
     try {
-      const count = await window.pulse.resumeTasks(ids)
-      dismissBrowserPrompt(ids)
-      if (count > 0) {
-        if (tasks[0]) {
-          setSelectedId(tasks[0].id)
-          setView('all')
-        }
-        pushToast(
-          'success',
-          multiple
-            ? t.browserPrompt.startedBatch.replace('{count}', String(count))
-            : t.browserPrompt.started
-        )
-      }
+      const result = await window.pulse.browserPromptAction(action, ids)
+      if (!result.ok) setError(result.error || t.browserPrompt.actionFailed)
     } catch (err) {
-      pushToast('error', cleanIpcError(err, t.browserPrompt.actionFailed))
+      setError(cleanIpcError(err, t.browserPrompt.actionFailed))
     } finally {
       setBusy(null)
     }
   }
 
-  const cancel = async (): Promise<void> => {
-    if (busy) return
-    setBusy('cancel')
-    try {
-      const count = await window.pulse.removeTasks(ids, false)
-      dismissBrowserPrompt(ids)
-      pushToast(
-        'info',
-        multiple
-          ? t.browserPrompt.canceledBatch.replace('{count}', String(count))
-          : t.browserPrompt.canceled
-      )
-    } catch (err) {
-      pushToast('error', cleanIpcError(err, t.browserPrompt.actionFailed))
-    } finally {
-      setBusy(null)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') void run('later')
     }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  if (!settings) {
+    return <div className="h-screen w-screen bg-panel" />
+  }
+
+  if (!tasks.length) {
+    return <div className="h-screen w-screen bg-panel" />
   }
 
   const visible = tasks.slice(0, multiple ? 4 : 1)
 
   return (
-    <Modal open={open} onClose={later} width={560} label={title}>
-      <div className="p-6">
-        <div className="flex items-start gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand">
-            <Globe size={20} />
+    <div ref={contentRef} className="w-screen overflow-hidden bg-panel text-ink" dir={dir}>
+      <div className="drag flex items-center justify-between border-b border-line px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <Logo size={20} glow={false} />
+          <div className="leading-tight">
+            <div className="text-[11.5px] font-extrabold tracking-tight">Pulse</div>
+            <div className="text-[9px] text-faint">{t.browserPrompt.title}</div>
           </div>
-          <div className="min-w-0 flex-1 pe-6">
-            <h2 className="text-[15px] font-extrabold tracking-tight">{title}</h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => void run('later')}
+          disabled={!!busy}
+          className="no-drag icon-btn h-7 w-7"
+          aria-label={t.common.close}
+        >
+          <X size={14} />
+        </button>
+      </div>
+
+      <div className="p-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand">
+            <Globe size={19} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[14.5px] font-extrabold tracking-tight">{title}</h2>
             <p className="mt-1 text-[10.5px] leading-relaxed text-muted">{hint}</p>
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-line bg-elev/30 p-3">
+        <div className="mt-3.5 rounded-xl border border-line bg-elev/30 p-2.5">
           {visible.map((task) => (
             <div
               key={task.id}
@@ -123,30 +157,45 @@ export function BrowserDownloadPrompt(): React.JSX.Element {
           {t.browserPrompt.waiting}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+        {error ? (
+          <div className="mt-2 rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-1.5 text-[10px] text-bad">
+            {error}
+          </div>
+        ) : null}
+
+        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            onClick={() => void cancel()}
+            onClick={() => void run('cancel')}
             disabled={!!busy}
-            className="btn btn-ghost h-9 px-3 text-[11px]"
+            className="btn btn-ghost h-8 px-3 text-[10.5px]"
           >
             {busy === 'cancel' ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
             {multiple ? t.browserPrompt.cancelAll : t.browserPrompt.cancel}
           </button>
           <button
             type="button"
-            onClick={later}
+            onClick={() => void run('later')}
             disabled={!!busy}
-            className="btn btn-soft h-9 px-3.5 text-[11px]"
+            className="btn btn-soft h-8 px-3 text-[10.5px]"
           >
-            <Clock size={13} />
+            {busy === 'later' ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
             {multiple ? t.browserPrompt.laterAll : t.browserPrompt.later}
           </button>
           <button
             type="button"
-            onClick={() => void start()}
+            onClick={() => void run('queue')}
             disabled={!!busy}
-            className="btn btn-primary h-9 min-w-[130px] px-4 text-[11px]"
+            className="btn btn-soft h-8 px-3 text-[10.5px]"
+          >
+            {busy === 'queue' ? <Loader2 size={13} className="animate-spin" /> : <ListPlus size={13} />}
+            {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
+          </button>
+          <button
+            type="button"
+            onClick={() => void run('now')}
+            disabled={!!busy}
+            className="btn btn-primary h-8 min-w-[120px] px-3.5 text-[10.5px]"
           >
             {busy === 'now' ? (
               <Loader2 size={13} className="animate-spin" />
@@ -157,6 +206,6 @@ export function BrowserDownloadPrompt(): React.JSX.Element {
           </button>
         </div>
       </div>
-    </Modal>
+    </div>
   )
 }

@@ -461,7 +461,6 @@ export class BrowserBridge {
           else if (errors.length < 5) errors.push(result.error || 'Request failed')
         }
         if (addedTasks.length) {
-          this.showWindow()
           this.onAdded(addedTasks)
         }
         this.respond(state.ws, {
@@ -523,7 +522,6 @@ export class BrowserBridge {
         start: false
       })
       if (notify) {
-        this.showWindow()
         this.onAdded([task])
       } else {
         collected?.push(task)

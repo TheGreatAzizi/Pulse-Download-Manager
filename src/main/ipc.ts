@@ -1,6 +1,17 @@
 import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from 'electron'
 import { statfs } from 'node:fs/promises'
-import type { AddDownloadInput, AddTorrentInput, AppSnapshot, BrowserStatus, MainEvent, Settings, UpdateInfo } from '@shared/types'
+import type {
+  AddDownloadInput,
+  AddTorrentInput,
+  AppSnapshot,
+  BrowserPromptAction,
+  BrowserPromptResult,
+  BrowserStatus,
+  DownloadTask,
+  MainEvent,
+  Settings,
+  UpdateInfo
+} from '@shared/types'
 import { IP } from '@shared/ipc'
 import type { DownloadManager } from './manager'
 import { isAutoStartSupported } from './autostart'
@@ -12,6 +23,9 @@ interface BrowserIpc {
   status: () => BrowserStatus
   openFolder: () => Promise<void>
   onSettings: (settings: Settings) => void
+  promptTasks: () => DownloadTask[]
+  promptAction: (action: BrowserPromptAction, ids: string[]) => Promise<BrowserPromptResult>
+  promptResize: (height: number) => void
 }
 
 export function registerIpc(
@@ -194,6 +208,17 @@ export function registerIpc(
   handleQuiet(IP.resumeWithUrl, (id: string, url: string) => manager.resumeWithUrl(id, url))
 
   handleQuiet(IP.browserStatus, () => browser.status())
+
+  handleQuiet(IP.browserPromptTasks, () => browser.promptTasks())
+
+  handleQuiet(IP.browserPromptAction, (action: BrowserPromptAction, ids: unknown) => {
+    const list = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
+    return browser.promptAction(action, list)
+  })
+
+  ipcMain.on(IP.browserPromptResize, (_event, height: unknown) => {
+    if (typeof height === 'number' && Number.isFinite(height)) browser.promptResize(height)
+  })
 
   handleQuiet(IP.networkAdapters, () => listNetworkAdapters())
 

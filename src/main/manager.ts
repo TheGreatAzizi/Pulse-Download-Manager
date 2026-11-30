@@ -696,6 +696,36 @@ export class DownloadManager implements EngineHost {
   }
 
   /**
+   * Starts downloads immediately. Used by the browser prompt's Download now
+   * action, which intentionally bypasses queue windows and the concurrency
+   * limit. Add to queue uses resumeTasks instead.
+   */
+  startTasksNow(ids: string[]): number {
+    let count = 0
+    for (const id of new Set(ids)) {
+      const task = this.tasks.get(id)
+      if (!task) continue
+      if (!RESUMABLE.includes(task.status) && task.status !== 'queued') continue
+      if (this.controllers.has(id)) continue
+      // Shield the forced start from queue-window enforcement so "Download
+      // now" really starts now, even outside the queue's allowed hours.
+      this.queueHold.add(id)
+      this.resumeFlags.add(id)
+      this.patch(task, {
+        status: 'queued',
+        error: undefined,
+        speed: 0,
+        eta: 0,
+        connections: 0,
+        heldByQueue: false
+      })
+      count++
+      void this.startTask(task)
+    }
+    return count
+  }
+
+  /**
    * Continue an interrupted HTTP download with a freshly issued URL. Only the
    * source changes: the destination, partial file and byte offsets are kept, so
    * links that expire mid-download can be replaced without losing progress.

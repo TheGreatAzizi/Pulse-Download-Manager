@@ -5,6 +5,7 @@ import { app as electronApp } from 'electron'
 import { Store } from './store'
 import { DownloadManager } from './manager'
 import { BrowserBridge } from './browserBridge'
+import { BrowserPromptWindow } from './browserPrompt'
 import { registerIpc } from './ipc'
 import { applyLaunchAtStartup } from './autostart'
 import { configureProxy } from './proxy'
@@ -16,6 +17,7 @@ let mainWindow: BrowserWindow | null = null
 let manager: DownloadManager
 let store: Store
 let browserBridge: BrowserBridge | null = null
+let browserPrompt: BrowserPromptWindow | null = null
 let clipboardTimer: NodeJS.Timeout | null = null
 let lastClipboard = ''
 let tray: Tray | null = null
@@ -245,12 +247,18 @@ async function bootstrap(): Promise<void> {
   manager = new DownloadManager({ store, emit: send })
   await manager.init()
 
+  browserPrompt = new BrowserPromptWindow({
+    manager,
+    getTheme: () => store.settings.theme,
+    iconPath: appIconPath
+  })
+
   browserBridge = new BrowserBridge(
     {
       manager,
       getWindow: () => mainWindow,
       onStatus: (status) => send({ type: 'browser:status', status }),
-      onAdded: (tasks) => send({ type: 'browser:download', tasks })
+      onAdded: (tasks) => browserPrompt?.show(tasks)
     },
     store.settings.browserIntegration
   )
@@ -260,7 +268,11 @@ async function bootstrap(): Promise<void> {
     openFolder: () => browserBridge!.openFolder(),
     onSettings: (settings) => {
       void browserBridge?.setEnabled(settings.browserIntegration)
-    }
+    },
+    promptTasks: () => browserPrompt?.pending() ?? [],
+    promptAction: (action, ids) =>
+      browserPrompt?.resolve(action, ids) ?? Promise.resolve({ ok: true, count: 0 }),
+    promptResize: (height) => browserPrompt?.resize(height)
   })
   void browserBridge.start()
   removeStaleElectronShortcut()
@@ -297,6 +309,7 @@ electronApp.on('before-quit', (event) => {
   quitting = true
   if (clipboardTimer) clearInterval(clipboardTimer)
   browserBridge?.dispose()
+  browserPrompt?.dispose()
   void (async () => {
     try {
       await manager?.shutdown()

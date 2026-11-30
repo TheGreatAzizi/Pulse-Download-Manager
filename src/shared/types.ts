@@ -93,6 +93,15 @@ export interface BrowserStatus {
   error?: string
 }
 
+/** Actions offered by the separate browser download prompt window. */
+export type BrowserPromptAction = 'now' | 'queue' | 'later' | 'cancel'
+
+export interface BrowserPromptResult {
+  ok: boolean
+  count: number
+  error?: string
+}
+
 /** A physical network adapter available for multi-network HTTP downloads. */
 export interface NetworkAdapter {
   /** Stable selection key: the adapter's local IPv4 address. */
@@ -433,7 +442,7 @@ export type MainEvent =
   | { type: 'window:state'; maximized: boolean }
   | { type: 'settings'; settings: Settings }
   | { type: 'browser:status'; status: BrowserStatus }
-  | { type: 'browser:download'; tasks: DownloadTask[] }
+  | { type: 'browser:prompt'; tasks: DownloadTask[] }
 
 export interface PulseAPI {
   snapshot(): Promise<AppSnapshot>
@@ -475,6 +484,9 @@ export interface PulseAPI {
   revealUpdate(): Promise<void>
   resumeWithUrl(id: string, url: string): Promise<ResumeWithUrlResult>
   browserStatus(): Promise<BrowserStatus>
+  browserPromptTasks(): Promise<DownloadTask[]>
+  browserPromptAction(action: BrowserPromptAction, ids: string[]): Promise<BrowserPromptResult>
+  browserPromptResize(height: number): void
   networkAdapters(): Promise<NetworkAdapter[]>
   openExtensionFolder(): Promise<void>
   subscribe(cb: (event: MainEvent) => void): () => void
