@@ -665,7 +665,8 @@ export class DownloadManager implements EngineHost {
       speed: 0,
       eta: 0,
       connections: 0,
-      heldByQueue: false
+      heldByQueue: false,
+      queuedForLater: false
     })
     this.enforceQueueSchedules()
     this.schedule()
@@ -684,7 +685,8 @@ export class DownloadManager implements EngineHost {
         speed: 0,
         eta: 0,
         connections: 0,
-        heldByQueue: false
+        heldByQueue: false,
+        queuedForLater: false
       })
       count++
     }
@@ -696,9 +698,37 @@ export class DownloadManager implements EngineHost {
   }
 
   /**
+   * Parks downloads from the browser prompt's Add to queue action. They keep
+   * their queue assignment and show as queued, but do not start until the user
+   * presses Resume. Download now uses startTasksNow instead.
+   */
+  queueTasksLater(ids: string[]): number {
+    let count = 0
+    for (const id of new Set(ids)) {
+      const task = this.tasks.get(id)
+      if (!task) continue
+      if (!RESUMABLE.includes(task.status) && task.status !== 'queued') continue
+      this.queueHold.delete(id)
+      this.resumeFlags.delete(id)
+      this.patch(task, {
+        status: 'paused',
+        error: undefined,
+        speed: 0,
+        eta: 0,
+        connections: 0,
+        heldByQueue: false,
+        queuedForLater: true
+      })
+      count++
+    }
+    if (count > 0) this.emitStats(true)
+    return count
+  }
+
+  /**
    * Starts downloads immediately. Used by the browser prompt's Download now
    * action, which intentionally bypasses queue windows and the concurrency
-   * limit. Add to queue uses resumeTasks instead.
+   * limit.
    */
   startTasksNow(ids: string[]): number {
     let count = 0
@@ -717,7 +747,8 @@ export class DownloadManager implements EngineHost {
         speed: 0,
         eta: 0,
         connections: 0,
-        heldByQueue: false
+        heldByQueue: false,
+        queuedForLater: false
       })
       count++
       void this.startTask(task)
@@ -775,7 +806,8 @@ export class DownloadManager implements EngineHost {
       segments: restarted ? undefined : task.segments,
       size: restarted ? prepared.size || 0 : task.size || prepared.size || 0,
       resumable: restarted ? undefined : task.resumable,
-      heldByQueue: false
+      heldByQueue: false,
+      queuedForLater: false
     })
     this.resumeFlags.add(id)
     this.enforceQueueSchedules()
@@ -905,7 +937,8 @@ export class DownloadManager implements EngineHost {
       speed: 0,
       eta: 0,
       connections: 0,
-      heldByQueue: false
+      heldByQueue: false,
+      queuedForLater: false
     })
     this.enforceQueueSchedules()
     this.schedule()
@@ -1038,7 +1071,9 @@ export class DownloadManager implements EngineHost {
       downSpeed: down,
       upSpeed: up,
       activeCount: tasks.filter((t) => ACTIVE.includes(t.status)).length,
-      queuedCount: tasks.filter((t) => t.status === 'queued').length,
+      queuedCount: tasks.filter(
+        (t) => t.status === 'queued' || (t.status === 'paused' && t.queuedForLater)
+      ).length,
       completedCount: tasks.filter((t) => t.status === 'completed').length,
       totalDownloaded: tasks.reduce((acc, t) => acc + t.downloaded, 0),
       history: this.history,

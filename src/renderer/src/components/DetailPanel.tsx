@@ -55,8 +55,15 @@ export function DetailPanel(): React.JSX.Element {
   const task = selected
   const percent = percentOf(task)
   const active = task.status === 'downloading'
+  const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const tone =
-    task.status === 'completed' ? 'ok' : task.status === 'error' ? 'bad' : task.status === 'paused' ? 'warn' : 'brand'
+    task.status === 'completed'
+      ? 'ok'
+      : task.status === 'error'
+        ? 'bad'
+        : task.status === 'paused' && !queuedLater
+          ? 'warn'
+          : 'brand'
   const thumb = task.thumbnail || task.youtube?.thumbnail
 
   const copy = async (text: string): Promise<void> => {
@@ -105,7 +112,10 @@ export function DetailPanel(): React.JSX.Element {
                 </span>
               </div>
               <div className="mt-1.5">
-                <StatusPill status={task.status} label={t.status[task.status]} />
+                <StatusPill
+                  status={queuedLater ? 'queued' : task.status}
+                  label={queuedLater ? t.status.queued : t.status[task.status]}
+                />
               </div>
             </div>
           </div>

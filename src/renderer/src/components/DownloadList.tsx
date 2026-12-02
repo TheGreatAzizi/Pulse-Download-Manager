@@ -29,11 +29,11 @@ function matchesView(task: DownloadTask, view: ViewId): boolean {
     case 'all':
       return true
     case 'active':
-      return isActive(task) || task.status === 'queued'
+      return isActive(task) || task.status === 'queued' || !!task.queuedForLater
     case 'completed':
       return task.status === 'completed'
     case 'paused':
-      return task.status === 'paused'
+      return task.status === 'paused' && !task.queuedForLater
     case 'error':
       return task.status === 'error' || task.status === 'canceled'
     case 'youtube':
@@ -530,6 +530,7 @@ function TaskRow({
   const percent = percentOf(task)
   const active = task.status === 'downloading'
   const paused = task.status === 'paused' || task.status === 'error' || task.status === 'canceled'
+  const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const completed = task.status === 'completed'
   const expiredLink = task.kind === 'http' && !!task.linkExpired
 
@@ -604,7 +605,7 @@ function TaskRow({
           onDoubleClick={() => {
             if (!selectMode && completed) void window.pulse.openTask(task.id)
           }}
-          aria-label={`${task.name}, ${t.status[task.status]}, ${Math.round(percent)}%`}
+          aria-label={`${task.name}, ${queuedLater ? t.status.queued : t.status[task.status]}, ${Math.round(percent)}%`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start"
         >
           <KindIcon task={task} />
@@ -613,7 +614,10 @@ function TaskRow({
               <span className="truncate text-[12.5px] font-semibold leading-tight" title={task.name}>
                 {task.name}
               </span>
-              <StatusPill status={task.status} label={t.status[task.status]} />
+              <StatusPill
+                status={queuedLater ? 'queued' : task.status}
+                label={queuedLater ? t.status.queued : t.status[task.status]}
+              />
               {task.heldByQueue ? (
                 <span className="chip py-0! text-[9px]! text-warn!">{queueCopy[lang].held}</span>
               ) : null}
@@ -655,11 +659,16 @@ function TaskRow({
                     ? formatBytes(task.size)
                     : '-'}
             </span>
-            <span className="text-[9.5px] text-faint tabular" dir={task.status === 'paused' ? 'ltr' : undefined}>
+            <span
+              className="text-[9.5px] text-faint tabular"
+              dir={task.status === 'paused' && !queuedLater ? 'ltr' : undefined}
+            >
               {active
                 ? `${t.row.eta} ${formatEta(task.eta, lang)}`
                 : task.status === 'paused'
-                  ? `${formatBytes(task.downloaded)} / ${task.size ? formatBytes(task.size) : '?'}`
+                  ? queuedLater
+                    ? t.status.queued
+                    : `${formatBytes(task.downloaded)} / ${task.size ? formatBytes(task.size) : '?'}`
                   : task.status === 'queued'
                     ? t.status.queued
                     : task.status === 'connecting'

@@ -65,9 +65,9 @@ export function Sidebar(): React.JSX.Element {
       other: 0
     }
     for (const task of tasks) {
-      if (isActive(task) || task.status === 'queued') c.active++
+      if (isActive(task) || task.status === 'queued' || task.queuedForLater) c.active++
       if (task.status === 'completed') c.completed++
-      if (task.status === 'paused') c.paused++
+      if (task.status === 'paused' && !task.queuedForLater) c.paused++
       if (task.status === 'error') c.error++
       if (task.kind === 'youtube') c.youtube++
       else if (task.kind === 'torrent') c.torrents++

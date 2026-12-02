@@ -79,7 +79,7 @@ export class BrowserPromptWindow {
     let count = 0
     try {
       if (action === 'now') count = this.manager.startTasksNow(targetIds)
-      else if (action === 'queue') count = this.manager.resumeTasks(targetIds)
+      else if (action === 'queue') count = this.manager.queueTasksLater(targetIds)
       else if (action === 'cancel') count = await this.manager.removeTasks(targetIds, false)
       else count = targetIds.length
     } catch (err) {

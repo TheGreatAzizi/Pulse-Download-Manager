@@ -240,6 +240,8 @@ export interface DownloadTask {
   queueId: string
   /** True while a queue schedule is holding this download. */
   heldByQueue?: boolean
+  /** True when "Add to queue" parked this download until the user starts it. */
+  queuedForLater?: boolean
 }
 
 export interface SpeedSample {
