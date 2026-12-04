@@ -20,6 +20,7 @@ import { isAutoStartSupported } from './autostart'
 import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
+import { getNyaaFeed } from './nyaa'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -170,6 +171,7 @@ export function registerIpc(
   )
 
   handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
+  handle(IP.nyaaFeed, (query?: string) => getNyaaFeed(query))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())
   handle(IP.writeClipboard, (text: string) => clipboard.writeText(text))

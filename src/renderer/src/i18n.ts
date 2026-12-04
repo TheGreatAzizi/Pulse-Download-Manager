@@ -17,7 +17,7 @@ const en = {
     direct: 'Direct links',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'Manhwa',
+    manga: 'Manhwa', nyaa: 'Nyaa RSS',
     video: 'Video',
     audio: 'Music',
     image: 'Images',
@@ -312,6 +312,10 @@ const en = {
     queuedCount: '{count} chapter(s) added to the download queue',
     pageError: 'Could not get chapter pages from Asura Scans.', networkNote: 'If results or images do not load, enable a VPN. This may be especially necessary in Iran.'
   },
+  nyaa: {
+    searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
+    results: 'results', download: 'Add torrent', open: 'Open on Nyaa', downloads: 'downloads', trusted: 'Trusted', added: 'Torrent added to downloads', error: 'Could not load the Nyaa RSS feed.'
+  },
   settings: {
     title: 'Settings',
     subtitle: 'Download folder, connections, and startup behavior.',
@@ -591,7 +595,7 @@ const fa: typeof en = {
     direct: 'لینک مستقیم',
     ftp: 'FTP',
     github: 'گیت‌هاب',
-    manga: 'منهوا',
+    manga: 'منهوا', nyaa: 'Nyaa RSS',
     video: 'ویدیو',
     audio: 'موسیقی',
     image: 'تصاویر',
@@ -886,6 +890,10 @@ const fa: typeof en = {
     queuedCount: 'تعداد فصل‌های افزوده‌شده به صف: {count}',
     pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.', networkNote: 'اگر نتایج یا تصاویر بارگذاری نشدند، VPN را روشن کنید؛ به‌خصوص در ایران ممکن است لازم باشد.'
   },
+  nyaa: {
+    searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
+    results: 'نتیجه', download: 'افزودن تورنت', open: 'باز کردن در Nyaa', downloads: 'دانلود', trusted: 'معتبر', added: 'تورنت به دانلودها اضافه شد', error: 'بارگذاری فید RSS نیا انجام نشد.'
+  },
   settings: {
     title: 'تنظیمات',
     subtitle: 'پوشه دانلود، تعداد اتصال‌ها و رفتار هنگام شروع.',
@@ -1164,7 +1172,7 @@ const ja: typeof en = {
     direct: 'ダイレクトリンク',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'マンファ',
+    manga: 'マンファ', nyaa: 'Nyaa RSS',
     video: '動画',
     audio: '音楽',
     image: '画像',
@@ -1458,6 +1466,10 @@ const ja: typeof en = {
     source: 'Asura Scans', noCover: '表紙なし', queuedCount: '{count} 件をキューに追加しました',
     pageError: 'Asura Scans からページを取得できませんでした。', networkNote: '結果や画像が読み込まれない場合は VPN を有効にしてください。特にイランでは必要になることがあります。'
   },
+  nyaa: {
+    searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
+    results: '件', download: 'トレント追加', open: 'Nyaa で開く', downloads: 'ダウンロード', trusted: '認証済み', added: 'トレントをダウンロードに追加しました', error: 'Nyaa RSS を読み込めませんでした。'
+  },
   settings: {
     title: '設定',
     subtitle: '保存先、接続数、起動時の動作を設定します。',
@@ -1736,7 +1748,7 @@ const ru: typeof en = {
     direct: 'Прямые ссылки',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'Манхва',
+    manga: 'Манхва', nyaa: 'Nyaa RSS',
     video: 'Видео',
     audio: 'Музыка',
     image: 'Изображения',
@@ -2029,6 +2041,10 @@ const ru: typeof en = {
     added: 'Глава добавлена в очередь загрузок', openSource: 'Открыть на Asura Scans', pages: 'стр.',
     source: 'Asura Scans', noCover: 'Нет обложки', queuedCount: 'Добавлено в очередь: {count}',
     pageError: 'Не удалось получить страницы главы с Asura Scans.', networkNote: 'Если результаты или изображения не загружаются, включите VPN. Особенно это может потребоваться в Иране.'
+  },
+  nyaa: {
+    searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
+    results: 'результатов', download: 'Добавить торрент', open: 'Открыть на Nyaa', downloads: 'загрузок', trusted: 'Проверено', added: 'Торрент добавлен в загрузки', error: 'Не удалось загрузить RSS Nyaa.'
   },
   settings: {
     title: 'Настройки',

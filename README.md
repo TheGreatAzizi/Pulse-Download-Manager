@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A fast, local-first download manager for Windows and Linux.</b><br>
-  Direct links, YouTube and 1000+ sites, HLS/DASH streams, BitTorrent, multi-network downloads and a Chrome/Edge extension.
+  Direct links, YouTube and 1000+ sites, HLS/DASH streams, BitTorrent, Nyaa RSS, multi-network downloads and a Chrome/Edge extension.
 </p>
 
 <p align="center">
@@ -50,6 +50,8 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | FTP and FTPS | Two-pane local and remote file browser, folder navigation, download and upload, explicit TLS, resume for downloads |
 | Browser integration | Chrome/Edge extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
+| Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse |
+| Manhwa | Browse Asura Scans titles and download chapters into organized series/chapter folders |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
@@ -126,7 +128,8 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Direct link:** choose **New download** or press `Ctrl+N`, paste the URL, then start.
    - **Video or audio:** paste a YouTube or supported site URL, then choose the quality or audio-only mode.
    - **HLS or DASH:** open the **HLS/DASH** tab and paste a `.m3u8` playlist or `.mpd` manifest.
-   - **BitTorrent:** open a magnet link or a `.torrent` file.
+    - **BitTorrent:** open a magnet link or a `.torrent` file.
+    - **Nyaa:** open **Nyaa RSS** in the sidebar to browse or search the official Nyaa feed, then add a result to the built-in BitTorrent client.
    - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
@@ -216,6 +219,10 @@ HLS/DASH downloads require `yt-dlp` and `ffmpeg`. Pulse can install yt-dlp from 
 ## GitHub integration
 
 Open **GitHub** in the sidebar to search public repositories, download a repository ZIP for the default branch or a tag, and fetch release assets directly into the download queue. Add a personal access token in **Settings → Tools → GitHub token** to raise the GitHub API limit from 60 to 5,000 requests per hour.
+
+## Nyaa RSS
+
+Open **Nyaa RSS** in the sidebar to load the live feed from [`https://nyaa.si/?page=rss`](https://nyaa.si/?page=rss). Search terms are passed to Nyaa's official RSS query, and each entry shows its category, size, seeders and leechers. Select **Add torrent** to send the `.torrent` URL to Pulse's built-in BitTorrent client, or open the entry on Nyaa to view its details. Availability of Nyaa may depend on your network or region.
 
 ## Proxy support
 

@@ -35,6 +35,7 @@ export type ViewId =
   | 'ftp'
   | 'github'
   | 'manga'
+  | 'nyaa'
   | 'video'
   | 'audio'
   | 'image'

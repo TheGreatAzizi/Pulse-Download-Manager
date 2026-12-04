@@ -49,9 +49,14 @@ export function MangaBrowser(): React.JSX.Element {
   const addChapter = async (chapter: MangaChapter): Promise<void> => {
     try {
       const pages = await window.pulse.mangaChapterPages(chapter.id)
+      const seriesName = safeName(selected?.title || 'Manhwa')
+      const chapterName = safeName(chapter.name)
       await Promise.all(pages.map((url, index) => window.pulse.addDownload({
-        url, fileName: `${String(index + 1).padStart(3, '0')}.jpg`, dir: `${settings.downloadDir}/Manga/${safeName(selected?.title || 'Manga')}/${safeName(chapter.name)}`,
-        title: `${selected?.title || 'Manga'} - ${chapter.name}`, thumbnail: selected?.coverUrl
+        url,
+        fileName: `${String(index + 1).padStart(3, '0')}.jpg`,
+        dir: `${settings.downloadDir}/Manhwa/${seriesName}/${chapterName}`,
+        title: `${selected?.title || 'Manhwa'} - ${chapter.name}`,
+        thumbnail: selected?.coverUrl
       })))
       pushToast('success', t.manga.added)
     } catch (err) { pushToast('error', cleanIpcError(err, t.manga.pageError)) }
@@ -71,7 +76,6 @@ export function MangaBrowser(): React.JSX.Element {
           <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={t.manga.searchPlaceholder} aria-label={t.manga.searchPlaceholder} className="field h-10 w-full ps-9 pe-3 text-[12px]" dir="auto" />
         </div><button type="submit" className="btn btn-primary h-10 px-4 text-[12px]" disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}{t.manga.search}</button>
       </form>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[10px] font-semibold text-faint">{t.manga.quick}</span>{t.manga.popularQueries.map((query) => <button key={query} type="button" className="chip h-6 rounded-md! px-2.5! text-[9.5px]" onClick={() => { setTerm(query); void search(query) }}>{query}</button>)}</div>
     </div>
     <div className="scroll-y min-h-0 flex-1 px-5 py-4">
       {selected ? <Details details={selected} language={language} setLanguage={(next) => { setLanguage(next); void window.pulse.mangaDetails(selected.id, next).then(setSelected).catch((err) => pushToast('error', cleanIpcError(err, t.manga.error))) }} chosen={chosen} setChosen={setChosen} onBack={() => setSelected(null)} onAdd={addChapter} onAddSelected={() => void addSelected()} t={t.manga} />
@@ -87,7 +91,7 @@ function safeName(value: string): string { return value.replace(/[<>:"/\\|?*\x00
 
 function MangaCard({ item, onOpen, t }: { item: MangaSearchItem; onOpen: () => void; t: any }): React.JSX.Element {
   const [imageState, setImageState] = useState<'loading' | 'ready' | 'error'>('loading')
-  return <article className="group rounded-xl border border-line/70 bg-panel/45 p-3.5 transition hover:border-brand/35 hover:bg-panel/70"><div className="flex gap-3"><div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg border border-line/70 bg-elev2">{imageState !== 'ready' ? <div className="absolute inset-0 grid place-items-center text-faint">{imageState === 'loading' ? <Loader2 size={18} className="animate-spin" /> : <ImageOff size={18} />}</div> : null}{item.coverUrl ? <img src={item.coverUrl} alt="" className={cn('h-full w-full object-cover transition-opacity', imageState === 'ready' ? 'opacity-100' : 'opacity-0')} loading="lazy" onLoad={() => setImageState('ready')} onError={() => setImageState('error')} /> : null}</div><div className="min-w-0 flex-1"><button type="button" onClick={onOpen} className="text-start text-[14px] font-semibold hover:text-brand">{item.title}</button><p className="mt-1 line-clamp-3 text-[12px] leading-relaxed text-muted">{item.description || '-'}</p><div className="mt-1.5 flex flex-wrap gap-1.5 text-[10.5px] text-faint">{item.status ? <span className="chip h-5 rounded-md! px-1.5!">{item.status}</span> : null}{item.year ? <span>{item.year}</span> : null}</div></div></div><button type="button" onClick={onOpen} className="btn btn-soft mt-2.5 h-8 px-3 text-[11px]"><BookOpen size={13} />{t.chapters}</button></article>
+  return <article className="group rounded-xl border border-line/70 bg-panel/45 p-4 transition hover:border-brand/35 hover:bg-panel/70"><div className="flex gap-3.5"><div className="relative h-28 w-[74px] shrink-0 overflow-hidden rounded-lg border border-line/70 bg-elev2">{imageState !== 'ready' ? <div className="absolute inset-0 grid place-items-center text-faint">{imageState === 'loading' ? <Loader2 size={20} className="animate-spin" /> : <ImageOff size={20} />}</div> : null}{item.coverUrl ? <img src={item.coverUrl} alt="" className={cn('h-full w-full object-cover transition-opacity', imageState === 'ready' ? 'opacity-100' : 'opacity-0')} loading="lazy" onLoad={() => setImageState('ready')} onError={() => setImageState('error')} /> : null}</div><div className="min-w-0 flex-1"><button type="button" onClick={onOpen} className="text-start text-[15px] font-semibold leading-snug hover:text-brand">{item.title}</button><p className="mt-1.5 line-clamp-4 text-[13px] leading-relaxed text-muted">{item.description || '-'}</p><div className="mt-2 flex flex-wrap gap-1.5 text-[11.5px] text-faint">{item.status ? <span className="chip h-6 rounded-md! px-2!">{item.status}</span> : null}{item.year ? <span>{item.year}</span> : null}</div></div></div><button type="button" onClick={onOpen} className="btn btn-soft mt-3 h-9 px-3.5 text-[12px]"><BookOpen size={14} />{t.chapters}</button></article>
 }
 
 function Details({ details, language, setLanguage, chosen, setChosen, onBack, onAdd, onAddSelected, t }: { details: MangaDetails; language: string; setLanguage: (value: string) => void; chosen: Set<string>; setChosen: (value: Set<string>) => void; onBack: () => void; onAdd: (chapter: MangaChapter) => void; onAddSelected: () => void; t: any }): React.JSX.Element {

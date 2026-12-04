@@ -15,6 +15,7 @@ import { UpdateModal } from './components/UpdateModal'
 import { NewLinkModal } from './components/NewLinkModal'
 import { GithubBrowser } from './components/GithubBrowser'
 import { MangaBrowser } from './components/MangaBrowser'
+import { NyaaBrowser } from './components/NyaaBrowser'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
 import { cleanIpcError } from './lib/format'
@@ -118,6 +119,8 @@ export function App(): React.JSX.Element {
             <GithubBrowser />
           ) : view === 'manga' ? (
             <MangaBrowser />
+          ) : view === 'nyaa' ? (
+            <NyaaBrowser />
           ) : (
             <>
               <StatsStrip />

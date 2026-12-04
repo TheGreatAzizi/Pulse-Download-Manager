@@ -472,6 +472,27 @@ export interface MangaSearchResult {
   items: MangaSearchItem[]
 }
 
+export interface NyaaItem {
+  id: string
+  title: string
+  torrentUrl: string
+  viewUrl: string
+  publishedAt: string
+  seeders: number
+  leechers: number
+  downloads: number
+  infoHash: string
+  category: string
+  size: string
+  trusted: boolean
+}
+
+export interface NyaaResult {
+  items: NyaaItem[]
+  query: string
+  fetchedAt: string
+}
+
 export interface AddTorrentInput {
   /** magnet uri, http(s) .torrent url, or an absolute path to a .torrent file */
   uri?: string
@@ -589,6 +610,7 @@ export interface PulseAPI {
   mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
   mangaDetails(id: string, language?: string, offset?: number): Promise<MangaDetails>
   mangaChapterPages(chapterId: string): Promise<string[]>
+  nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>
   windowControl(action: 'minimize' | 'maximize' | 'close'): Promise<void>
