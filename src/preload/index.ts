@@ -9,9 +9,11 @@ import type {
   BrowserStatus,
   DownloadTask,
   FtpConnectInput,
+  FtpListResult,
   FtpProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
+  LocalDirResult,
   MainEvent,
   NetworkAdapter,
   ProbeResult,
@@ -35,6 +37,10 @@ const api: PulseAPI = {
   addTorrent: (input: AddTorrentInput) => ipcRenderer.invoke(IP.addTorrent, input),
   probeFtp: (input: FtpConnectInput) =>
     ipcRenderer.invoke(IP.probeFtp, input) as Promise<FtpProbeResult>,
+  listFtp: (input: FtpConnectInput) =>
+    ipcRenderer.invoke(IP.listFtp, input) as Promise<FtpListResult>,
+  listLocalDir: (dir: string) =>
+    ipcRenderer.invoke(IP.listLocalDir, dir) as Promise<LocalDirResult>,
   addFtp: (input: AddFtpInput) => ipcRenderer.invoke(IP.addFtp, input) as Promise<DownloadTask>,
   chooseFile: () => ipcRenderer.invoke(IP.chooseFile) as Promise<string | null>,
   pauseTask: (id: string) => ipcRenderer.invoke(IP.pause, id) as Promise<void>,

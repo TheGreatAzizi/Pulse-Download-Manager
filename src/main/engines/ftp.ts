@@ -1,7 +1,13 @@
 import { existsSync, promises as fs } from 'node:fs'
 import { basename } from 'node:path'
 import { Client } from 'basic-ftp'
-import type { FtpConnectInput, FtpMeta, FtpProbeResult } from '@shared/types'
+import type {
+  FtpConnectInput,
+  FtpEntry,
+  FtpListResult,
+  FtpMeta,
+  FtpProbeResult
+} from '@shared/types'
 import { ensureDir, moveSafe, sanitizeFileName, uniquePath } from '../util'
 import type { EngineHost, TaskHandle } from './http'
 
@@ -26,6 +32,14 @@ function remoteDir(value: string): string {
   const index = path.lastIndexOf('/')
   if (index < 0) return '.'
   if (index === 0) return '/'
+  return path.slice(0, index)
+}
+
+function remoteParent(value: string): string | null {
+  const path = normalizeRemote(value)
+  if (path === '/') return null
+  const index = path.lastIndexOf('/')
+  if (index <= 0) return '/'
   return path.slice(0, index)
 }
 
@@ -75,6 +89,40 @@ export class FtpEngine {
         // SIZE is optional on many servers. The transfer still works.
       }
       return { fileName: remoteFileName(remotePath), size, remotePath }
+    } finally {
+      client.close()
+    }
+  }
+
+  async list(input: FtpConnectInput): Promise<FtpListResult> {
+    const remotePath = normalizeRemote(input.remotePath || '/')
+    const meta: FtpMeta = {
+      host: input.host.trim(),
+      port: input.port && input.port > 0 ? Math.round(input.port) : 21,
+      secure: !!input.secure,
+      username: input.username?.trim() || 'anonymous',
+      password: input.password || '',
+      remotePath,
+      direction: 'download'
+    }
+    if (!meta.host) throw new Error('Enter the FTP server address')
+    const client = new Client(CLIENT_TIMEOUT)
+    try {
+      await client.access(accessOptions(meta))
+      const list = await client.list(remotePath)
+      const entries: FtpEntry[] = list
+        .filter((item) => item.name !== '.' && item.name !== '..')
+        .map((item) => ({
+          name: item.name,
+          type: item.isDirectory ? 'directory' : item.isSymbolicLink ? 'link' : 'file',
+          size: item.size || 0,
+          modifiedAt: item.modifiedAt?.getTime()
+        }))
+      entries.sort((a, b) => {
+        const rank = (entry: FtpEntry): number => (entry.type === 'directory' ? 0 : 1)
+        return rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true })
+      })
+      return { path: remotePath, parent: remoteParent(remotePath), entries }
     } finally {
       client.close()
     }

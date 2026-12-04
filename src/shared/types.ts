@@ -222,6 +222,33 @@ export interface FtpProbeResult {
   remotePath: string
 }
 
+export interface FtpEntry {
+  name: string
+  type: 'file' | 'directory' | 'link'
+  size: number
+  modifiedAt?: number
+}
+
+export interface FtpListResult {
+  path: string
+  parent: string | null
+  entries: FtpEntry[]
+}
+
+export interface LocalDirEntry {
+  name: string
+  path: string
+  type: 'file' | 'directory'
+  size: number
+  modifiedAt?: number
+}
+
+export interface LocalDirResult {
+  path: string
+  parent: string | null
+  entries: LocalDirEntry[]
+}
+
 export interface AddFtpInput extends FtpConnectInput {
   direction?: FtpDirection
   /** Absolute path of the local file to upload. */
@@ -500,6 +527,8 @@ export interface PulseAPI {
   addDownload(input: AddDownloadInput): Promise<DownloadTask>
   addTorrent(input: AddTorrentInput): Promise<DownloadTask>
   probeFtp(input: FtpConnectInput): Promise<FtpProbeResult>
+  listFtp(input: FtpConnectInput): Promise<FtpListResult>
+  listLocalDir(dir: string): Promise<LocalDirResult>
   addFtp(input: AddFtpInput): Promise<DownloadTask>
   chooseFile(): Promise<string | null>
   pauseTask(id: string): Promise<void>

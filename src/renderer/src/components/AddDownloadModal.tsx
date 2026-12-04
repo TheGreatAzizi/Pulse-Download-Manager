@@ -1,20 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   ArrowDownToLine,
+  ArrowUp,
   Check,
   ChevronDown,
   ClipboardPaste,
   Clock,
+  File as FileIcon,
   FileUp,
   Film,
+  Folder,
   FolderOpen,
   Globe,
+  Link2,
   ListChecks,
   ListPlus,
   Loader2,
   Magnet,
+  Monitor,
   Plus,
+  RefreshCw,
   Search,
   Server,
   ShieldCheck,
@@ -25,7 +31,8 @@ import {
 } from 'lucide-react'
 import type {
   FtpConnectInput,
-  FtpProbeResult,
+  FtpEntry,
+  LocalDirEntry,
   ProbeResult,
   YoutubeFormatOption,
   YoutubeProbe
@@ -82,6 +89,29 @@ function baseName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() || path
 }
 
+function splitRemoteFile(value: string): { parent: string; name: string } {
+  const path = (value || '').replace(/\\/g, '/').replace(/\/+$/, '') || '/'
+  if (path === '/') return { parent: '/', name: '' }
+  const index = path.lastIndexOf('/')
+  return {
+    parent: index <= 0 ? '/' : path.slice(0, index),
+    name: path.slice(index + 1)
+  }
+}
+
+function joinRemotePath(dir: string, name: string): string {
+  const base = (dir || '/').replace(/\\/g, '/').replace(/\/+$/, '')
+  return `${base}/${name}`.replace(/\/{2,}/g, '/')
+}
+
+function formatListingDate(value?: number): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (part: number): string => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 function videoIdFrom(url: string): string | undefined {
   try {
     const u = new URL(url)
@@ -134,10 +164,17 @@ export function AddDownloadModal(): React.JSX.Element {
   const [ftpSecure, setFtpSecure] = useState(false)
   const [ftpUser, setFtpUser] = useState('')
   const [ftpPass, setFtpPass] = useState('')
-  const [ftpRemote, setFtpRemote] = useState('')
-  const [ftpProbe, setFtpProbe] = useState<FtpProbeResult | null>(null)
-  const [ftpLocal, setFtpLocal] = useState('')
-  const [ftpTesting, setFtpTesting] = useState(false)
+  const [ftpConnected, setFtpConnected] = useState(false)
+  const [ftpRemotePath, setFtpRemotePath] = useState('/')
+  const [ftpRemoteParent, setFtpRemoteParent] = useState<string | null>(null)
+  const [ftpRemoteEntries, setFtpRemoteEntries] = useState<FtpEntry[] | null>(null)
+  const [ftpRemoteSelected, setFtpRemoteSelected] = useState<FtpEntry | null>(null)
+  const [ftpRemoteLoading, setFtpRemoteLoading] = useState(false)
+  const [ftpLocalPath, setFtpLocalPath] = useState(settings.downloadDir)
+  const [ftpLocalParent, setFtpLocalParent] = useState<string | null>(null)
+  const [ftpLocalEntries, setFtpLocalEntries] = useState<LocalDirEntry[] | null>(null)
+  const [ftpLocalSelected, setFtpLocalSelected] = useState<LocalDirEntry | null>(null)
+  const [ftpLocalLoading, setFtpLocalLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const skipAuto = useRef(false)
 
@@ -174,10 +211,16 @@ export function AddDownloadModal(): React.JSX.Element {
     setFtpSecure(false)
     setFtpUser('')
     setFtpPass('')
-    setFtpRemote('')
-    setFtpProbe(null)
-    setFtpLocal('')
-    setFtpTesting(false)
+    setFtpConnected(false)
+    setFtpRemotePath('/')
+    setFtpRemoteParent(null)
+    setFtpRemoteEntries(null)
+    setFtpRemoteSelected(null)
+    setFtpRemoteLoading(false)
+    setFtpLocalPath(settings.downloadDir)
+    setFtpLocalParent(null)
+    setFtpLocalSelected(null)
+    setFtpLocalLoading(false)
     setDir(settings.downloadDir)
     setQueueId(settings.defaultQueueId)
     setConnections(settings.connections)
@@ -190,6 +233,14 @@ export function AddDownloadModal(): React.JSX.Element {
     setTab(nextTab)
     setUrl(initialUrl)
     setMagnet(isMagnet ? initialUrl : '')
+    if (String(nextTab) === 'ftp') {
+      setFtpLocalPath(settings.downloadDir)
+      void window.pulse.listLocalDir(settings.downloadDir).then((result) => {
+        setFtpLocalPath(result.path)
+        setFtpLocalParent(result.parent)
+        setFtpLocalEntries(result.entries)
+      }).catch(() => setFtpLocalEntries(null))
+    }
     setSelectedFormat('best')
     if (initialUrl && nextTab === 'link') void analyzeLink(initialUrl)
     if (initialUrl && nextTab === 'video') void analyzeVideo(initialUrl, false)
@@ -298,39 +349,92 @@ export function AddDownloadModal(): React.JSX.Element {
     return Number.isFinite(port) && port > 0 ? Math.min(65535, Math.round(port)) : undefined
   }
 
-  const probeFtp = async (input: FtpConnectInput): Promise<void> => {
-    setFtpTesting(true)
-    setError(null)
-    try {
-      const result = await window.pulse.probeFtp(input)
-      setFtpProbe(result)
-      setFileName(result.fileName)
-      setFtpRemote(result.remotePath)
-    } catch (err) {
-      setFtpProbe(null)
-      setError(cleanIpcError(err, t.add.ftp.errorProbe))
-    } finally {
-      setFtpTesting(false)
-    }
-  }
+  const ftpInput = (remotePath = ftpRemotePath): FtpConnectInput => ({
+    host: ftpHost.trim(),
+    port: ftpPortNumber(),
+    secure: ftpSecure,
+    username: ftpUser.trim() || undefined,
+    password: ftpPass || undefined,
+    remotePath
+  })
 
-  const analyzeFtp = async (): Promise<void> => {
+  const browseRemote = async (path = ftpRemotePath, keepSelection = false): Promise<void> => {
     if (!ftpHost.trim()) {
       setError(t.add.ftp.errorHost)
       return
     }
-    if (!ftpRemote.trim()) {
-      setError(t.add.ftp.errorPath)
-      return
+    setFtpRemoteLoading(true)
+    setError(null)
+    try {
+      const result = await window.pulse.listFtp(ftpInput(path))
+      setFtpRemotePath(result.path)
+      setFtpRemoteParent(result.parent)
+      setFtpRemoteEntries(result.entries)
+      setFtpConnected(true)
+      if (!keepSelection) setFtpRemoteSelected(null)
+    } catch (err) {
+      setFtpConnected(false)
+      setFtpRemoteEntries(null)
+      setFtpRemoteSelected(null)
+      setError(cleanIpcError(err, t.add.ftp.errorRemoteList))
+    } finally {
+      setFtpRemoteLoading(false)
     }
-    await probeFtp({
-      host: ftpHost.trim(),
-      port: ftpPortNumber(),
-      secure: ftpSecure,
-      username: ftpUser.trim() || undefined,
-      password: ftpPass || undefined,
-      remotePath: ftpRemote.trim()
-    })
+  }
+
+  const browseLocal = async (path = ftpLocalPath): Promise<void> => {
+    setFtpLocalLoading(true)
+    setError(null)
+    try {
+      const result = await window.pulse.listLocalDir(path)
+      setFtpLocalPath(result.path)
+      setFtpLocalParent(result.parent)
+      setFtpLocalEntries(result.entries)
+      setFtpLocalSelected(null)
+    } catch (err) {
+      setFtpLocalEntries(null)
+      setFtpLocalSelected(null)
+      setError(cleanIpcError(err, t.add.ftp.errorLocalList))
+    } finally {
+      setFtpLocalLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (addOpen && tab === 'ftp' && !ftpLocalEntries && !ftpLocalLoading) {
+      void browseLocal(ftpLocalPath)
+    }
+    // The FTP local panel is initialized lazily when its tab is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addOpen, tab])
+
+  const chooseRemote = (entry: FtpEntry): void => {
+    setFtpRemoteSelected(entry)
+    if (entry.type === 'file') setFileName(entry.name)
+    setError(null)
+  }
+
+  const chooseLocalEntry = (entry: LocalDirEntry): void => {
+    setFtpLocalSelected(entry)
+    setError(null)
+  }
+
+  const openRemoteEntry = (entry: FtpEntry): void => {
+    if (entry.type === 'directory') {
+      setError(null)
+      void browseRemote(joinRemotePath(ftpRemotePath, entry.name))
+    } else if (entry.type === 'file') {
+      chooseRemote(entry)
+    }
+  }
+
+  const openLocalEntry = (entry: LocalDirEntry): void => {
+    if (entry.type === 'directory') {
+      setError(null)
+      void browseLocal(entry.path)
+    } else {
+      chooseLocalEntry(entry)
+    }
   }
 
   const openFtpUrl = (raw: string): void => {
@@ -343,19 +447,16 @@ export function AddDownloadModal(): React.JSX.Element {
       setFtpSecure(parsed.protocol === 'ftps:')
       setFtpUser(decodeURIComponent(parsed.username || ''))
       setFtpPass(decodeURIComponent(parsed.password || ''))
-      setFtpRemote(path)
-      setFtpProbe(null)
+      const remote = splitRemoteFile(path)
+      setFtpRemotePath(remote.parent)
+      setFtpConnected(false)
+      setFtpRemoteEntries(null)
+      setFtpRemoteSelected(remote.name ? { name: remote.name, type: 'file', size: 0 } : null)
       setUrl('')
       setTab('ftp')
       setError(null)
-      void probeFtp({
-        host: parsed.hostname,
-        port: parsed.port ? Number(parsed.port) : undefined,
-        secure: parsed.protocol === 'ftps:',
-        username: decodeURIComponent(parsed.username || '') || undefined,
-        password: decodeURIComponent(parsed.password || '') || undefined,
-        remotePath: path
-      })
+      if (remote.name) void browseRemote(remote.parent, true)
+      else void browseRemote(path)
     } catch {
       setError(t.add.errorUrl)
     }
@@ -364,8 +465,15 @@ export function AddDownloadModal(): React.JSX.Element {
   const chooseFtpFile = async (): Promise<void> => {
     const chosen = await window.pulse.chooseFile()
     if (!chosen) return
-    setFtpLocal(chosen)
+    setFtpLocalSelected({ path: chosen, name: baseName(chosen), type: 'file', size: 0 })
     setError(null)
+  }
+
+  const chooseFtpDownloadDir = async (): Promise<void> => {
+    const chosen = await window.pulse.chooseDir(ftpLocalPath, t.add.chooseFolder, t.add.selectFolder)
+    if (!chosen) return
+    setFtpLocalPath(chosen)
+    void browseLocal(chosen)
   }
 
   const pasteBatch = async (): Promise<void> => {
@@ -434,11 +542,18 @@ export function AddDownloadModal(): React.JSX.Element {
       setError(t.add.ftp.errorHost)
       return
     }
-    if (!ftpRemote.trim()) {
+    const remotePath = ftpMode === 'download'
+      ? (ftpRemoteSelected?.type === 'file' ? joinRemotePath(ftpRemotePath, ftpRemoteSelected.name) : '')
+      : ftpRemotePath
+    if (!remotePath.trim() || remotePath.endsWith('/')) {
       setError(t.add.ftp.errorPath)
       return
     }
-    if (ftpMode === 'upload' && !ftpLocal) {
+    if (ftpMode === 'download' && ftpRemoteSelected?.type !== 'file') {
+      setError(t.add.ftp.errorRemoteFile)
+      return
+    }
+    if (ftpMode === 'upload' && ftpLocalSelected?.type !== 'file') {
       setError(t.add.ftp.errorLocal)
       return
     }
@@ -451,11 +566,11 @@ export function AddDownloadModal(): React.JSX.Element {
         secure: ftpSecure,
         username: ftpUser.trim() || undefined,
         password: ftpPass || undefined,
-        remotePath: ftpRemote.trim(),
+        remotePath,
         direction: ftpMode,
-        localPath: ftpMode === 'upload' ? ftpLocal : undefined,
+        localPath: ftpMode === 'upload' ? ftpLocalSelected?.path : undefined,
         fileName: ftpMode === 'download' ? fileName.trim() || undefined : undefined,
-        dir,
+        dir: ftpMode === 'download' ? ftpLocalPath || dir : dir,
         queueId,
         start
       })
@@ -696,7 +811,10 @@ export function AddDownloadModal(): React.JSX.Element {
   const selectedOption = yt?.formats.find((f) => f.id === selectedFormat)
   const videoFormats = yt?.formats.filter((f) => !f.audioOnly) || []
   const audioFormats = yt?.formats.filter((f) => f.audioOnly) || []
-  const ftpInvalid = !ftpHost.trim() || !ftpRemote.trim() || (ftpMode === 'upload' && !ftpLocal)
+  const ftpInvalid = !ftpHost.trim() ||
+    (ftpMode === 'download'
+      ? ftpRemoteSelected?.type !== 'file'
+      : ftpLocalSelected?.type !== 'file')
 
   return (
     <Modal open={addOpen} onClose={requestClose} width={800} className="flex max-h-[90vh] flex-col" label={t.add.title}>
@@ -1261,7 +1379,7 @@ export function AddDownloadModal(): React.JSX.Element {
         ) : null}
 
         {tab === 'ftp' ? (
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev/40 p-1">
               {(['download', 'upload'] as const).map((mode) => (
                 <button
@@ -1270,8 +1388,8 @@ export function AddDownloadModal(): React.JSX.Element {
                   disabled={busy}
                   onClick={() => {
                     setFtpMode(mode)
-                    setFtpProbe(null)
-                    setFtpRemote('')
+                    setFtpRemoteSelected(null)
+                    setFtpLocalSelected(null)
                     setError(null)
                   }}
                   className={cn(
@@ -1287,201 +1405,114 @@ export function AddDownloadModal(): React.JSX.Element {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_92px_auto] sm:items-end">
-              <Labeled label={t.add.ftp.server}>
-                <input
-                  value={ftpHost}
-                  autoFocus
-                  onChange={(e) => {
-                    setFtpHost(e.target.value)
-                    setFtpProbe(null)
-                  }}
-                  placeholder="ftp.example.com"
-                  aria-label={t.add.ftp.server}
-                  className="field h-10 w-full px-3 text-[11.5px]"
-                  dir="ltr"
-                />
-              </Labeled>
-              <Labeled label={t.add.ftp.port}>
-                <input
-                  value={ftpPort}
-                  onChange={(e) => setFtpPort(e.target.value.replace(/[^\d]/g, ''))}
-                  inputMode="numeric"
-                  placeholder="21"
-                  aria-label={t.add.ftp.port}
-                  className="field h-10 w-full px-3 text-[11.5px]"
-                  dir="ltr"
-                />
-              </Labeled>
-              <button
-                type="button"
-                onClick={() => setFtpSecure((value) => !value)}
-                className={cn(
-                  'flex h-10 items-center gap-2 rounded-lg border px-3 text-[10.5px] font-semibold transition',
-                  ftpSecure
-                    ? 'border-ok/40 bg-ok/10 text-ok'
-                    : 'border-line bg-elev/25 text-muted hover:text-ink'
-                )}
-                aria-pressed={ftpSecure}
-              >
-                <span
-                  className={cn(
-                    'grid h-4 w-4 place-items-center rounded border',
-                    ftpSecure ? 'border-ok bg-ok text-white' : 'border-line2'
-                  )}
-                >
-                  {ftpSecure ? <Check size={10} strokeWidth={3} /> : null}
-                </span>
-                {t.add.ftp.secure}
-              </button>
+            <div className="rounded-xl border border-line bg-elev/35 p-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_72px_1fr] sm:items-end">
+                <Labeled label={t.add.ftp.server}>
+                  <input value={ftpHost} onChange={(e) => { setFtpHost(e.target.value); setFtpConnected(false); setFtpRemoteEntries(null) }} placeholder="ftp.example.com" aria-label={t.add.ftp.server} className="field h-9 w-full px-3 text-[11px]" dir="ltr" />
+                </Labeled>
+                <Labeled label={t.add.ftp.port}>
+                  <input value={ftpPort} onChange={(e) => { setFtpPort(e.target.value.replace(/[^\d]/g, '')); setFtpConnected(false) }} inputMode="numeric" placeholder="21" aria-label={t.add.ftp.port} className="field h-9 w-full px-3 text-[11px]" dir="ltr" />
+                </Labeled>
+                <div className="flex items-end gap-2">
+                  <Labeled label={t.add.ftp.username}>
+                    <input value={ftpUser} onChange={(e) => { setFtpUser(e.target.value); setFtpConnected(false) }} autoComplete="username" placeholder="anonymous" aria-label={t.add.ftp.username} className="field h-9 w-full px-3 text-[11px]" dir="ltr" />
+                  </Labeled>
+                  <Labeled label={t.add.ftp.password}>
+                    <input value={ftpPass} onChange={(e) => { setFtpPass(e.target.value); setFtpConnected(false) }} type="password" autoComplete="current-password" aria-label={t.add.ftp.password} className="field h-9 w-full px-3 text-[11px]" dir="ltr" />
+                  </Labeled>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onClick={() => { setFtpSecure((v) => !v); setFtpConnected(false) }} className={cn('flex h-7 items-center gap-1.5 rounded-md border px-2 text-[9.5px] font-semibold', ftpSecure ? 'border-ok/40 bg-ok/10 text-ok' : 'border-line text-muted')} aria-pressed={ftpSecure}>
+                  <ShieldCheck size={12} />{t.add.ftp.secure}
+                </button>
+                <div className="flex items-center gap-2">
+                  <span className={cn('text-[9.5px]', ftpConnected ? 'text-ok' : 'text-muted')}>{ftpConnected ? t.add.ftp.connected : t.add.ftp.notConnected}</span>
+                  <button type="button" className="btn btn-primary h-8 px-3 text-[10px]" onClick={() => void browseRemote(ftpRemotePath || '/')} disabled={ftpRemoteLoading || busy}>
+                    {ftpRemoteLoading ? <Loader2 size={12} className="animate-spin" /> : <Link2 size={12} />}{ftpRemoteLoading ? t.add.ftp.connecting : t.add.ftp.connect}
+                  </button>
+                </div>
+              </div>
+              <span className="sr-only">{t.add.ftp.remoteFile}</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Labeled label={t.add.ftp.username} hint={t.add.ftp.anonymousHint}>
-                <input
-                  value={ftpUser}
-                  onChange={(e) => setFtpUser(e.target.value)}
-                  autoComplete="username"
-                  placeholder="anonymous"
-                  aria-label={t.add.ftp.username}
-                  className="field h-9 w-full px-3 text-[11.5px]"
-                  dir="ltr"
-                />
-              </Labeled>
-              <Labeled label={t.add.ftp.password}>
-                <input
-                  value={ftpPass}
-                  onChange={(e) => setFtpPass(e.target.value)}
-                  type="password"
-                  autoComplete="current-password"
-                  aria-label={t.add.ftp.password}
-                  className="field h-9 w-full px-3 text-[11.5px]"
-                  dir="ltr"
-                />
-              </Labeled>
+            <div className="grid min-h-[300px] grid-cols-1 gap-3 md:grid-cols-2">
+              <FtpBrowserPanel
+                title={t.add.ftp.localSite}
+                path={ftpLocalPath}
+                parent={ftpLocalParent}
+                entries={ftpLocalEntries}
+                selectedPath={ftpLocalSelected?.path || ''}
+                loading={ftpLocalLoading}
+                emptyText={t.add.ftp.emptyFolder}
+                nameLabel={t.add.ftp.nameColumn}
+                sizeLabel={t.add.ftp.sizeColumn}
+                modifiedLabel={t.add.ftp.modifiedColumn}
+                pathLabel={t.add.ftp.localPath}
+                refreshLabel={t.add.ftp.refresh}
+                upLabel={t.add.ftp.up}
+                onNavigate={(path) => { setFtpLocalPath(path); void browseLocal(path) }}
+                onUp={() => ftpLocalParent && void browseLocal(ftpLocalParent)}
+                onSelect={chooseLocalEntry}
+                onOpenFile={openLocalEntry}
+                onOpenDirectory={openLocalEntry}
+                renderEntry={(entry) => ({ path: entry.path, name: entry.name, type: entry.type, size: entry.size, modifiedAt: entry.modifiedAt })}
+                icon={<Monitor size={13} />}
+              />
+              <FtpBrowserPanel
+                title={t.add.ftp.remoteSite}
+                path={ftpRemotePath}
+                parent={ftpRemoteParent}
+                entries={ftpRemoteEntries}
+                selectedPath={ftpRemoteSelected?.type === 'file' ? joinRemotePath(ftpRemotePath, ftpRemoteSelected.name) : ''}
+                loading={ftpRemoteLoading}
+                emptyText={t.add.ftp.emptyFolder}
+                nameLabel={t.add.ftp.nameColumn}
+                sizeLabel={t.add.ftp.sizeColumn}
+                modifiedLabel={t.add.ftp.modifiedColumn}
+                pathLabel={t.add.ftp.remotePathLabel}
+                refreshLabel={t.add.ftp.refresh}
+                upLabel={t.add.ftp.up}
+                onNavigate={(path) => { setFtpRemotePath(path); void browseRemote(path) }}
+                onUp={() => ftpRemoteParent && void browseRemote(ftpRemoteParent)}
+                onSelect={chooseRemote}
+                onOpenFile={openRemoteEntry}
+                onOpenDirectory={openRemoteEntry}
+                renderEntry={(entry) => ({ path: joinRemotePath(ftpRemotePath, entry.name), name: entry.name, type: entry.type, size: entry.size, modifiedAt: entry.modifiedAt })}
+                icon={<Server size={13} />}
+              />
+            </div>
+
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-line bg-elev/25 px-3 py-2 text-[9.5px]">
+              <div className="min-w-0 truncate" dir="ltr">{ftpMode === 'download' ? (ftpRemoteSelected?.type === 'file' ? joinRemotePath(ftpRemotePath, ftpRemoteSelected.name) : t.add.ftp.pickRemote) : (ftpLocalSelected?.type === 'file' ? ftpLocalSelected.path : t.add.ftp.pickLocal)}</div>
+              <div className="flex items-center gap-1 text-brand" aria-hidden="true"><ArrowDownToLine size={12} /><ArrowUp size={12} /></div>
+              <div className="min-w-0 truncate text-end" dir="ltr">{ftpMode === 'download' ? ftpLocalPath : ftpRemotePath}</div>
             </div>
 
             {ftpMode === 'download' ? (
-              <>
-                <Labeled label={t.add.ftp.remoteFile} hint={t.add.ftp.remoteFileHint}>
-                  <div className="flex gap-2">
-                    <input
-                      value={ftpRemote}
-                      onChange={(e) => {
-                        setFtpRemote(e.target.value)
-                        setFtpProbe(null)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') void analyzeFtp()
-                      }}
-                      placeholder="/folder/file.zip"
-                      aria-label={t.add.ftp.remoteFile}
-                      className="field h-10 min-w-0 flex-1 px-3 text-[11.5px]"
-                      dir="ltr"
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-soft h-10 px-3.5 text-[11px]"
-                      onClick={() => void analyzeFtp()}
-                      disabled={ftpTesting || busy}
-                    >
-                      {ftpTesting ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-                      {ftpTesting ? t.add.analyzing : t.add.analyze}
-                    </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                <Labeled label={t.add.fileName}><input value={fileName} onChange={(e) => setFileName(e.target.value)} placeholder={ftpRemoteSelected?.name || 'file.zip'} aria-label={t.add.fileName} className="field h-9 w-full px-3 text-[10.5px]" dir="auto" /></Labeled>
+                <Labeled label={t.add.saveTo}>
+                  <div className="flex gap-1.5">
+                    <input value={ftpLocalPath} onChange={(e) => setFtpLocalPath(e.target.value)} aria-label={t.add.saveTo} className="field h-9 min-w-0 flex-1 px-3 text-[10px]" dir="ltr" />
+                    <button type="button" className="icon-btn h-9! w-9! border border-line" onClick={() => void chooseFtpDownloadDir()} aria-label={t.add.browse} title={t.add.browse}><FolderOpen size={13} /></button>
                   </div>
                 </Labeled>
-
-                {ftpProbe ? (
-                  <div className="anim-rise rounded-xl border border-line bg-elev/45 p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand">
-                        <Server size={17} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[12px] font-semibold" dir="auto">
-                          {ftpProbe.fileName}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted">
-                          <span dir="ltr">{ftpHost}</span>
-                          <span>·</span>
-                          <span className="tabular" dir="ltr">
-                            {ftpProbe.size ? formatBytes(ftpProbe.size) : t.row.unknownSize}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Labeled label={t.add.fileName}>
-                    <input
-                      value={fileName}
-                      onChange={(e) => setFileName(e.target.value)}
-                      placeholder={ftpProbe?.fileName || 'file.zip'}
-                      aria-label={t.add.fileName}
-                      className="field h-9 w-full px-3 text-[11.5px]"
-                      dir="auto"
-                    />
-                  </Labeled>
-                  <Labeled label={t.add.saveTo}>
-                    <div className="flex gap-1.5">
-                      <input
-                        value={dir}
-                        onChange={(e) => setDir(e.target.value)}
-                        aria-label={t.add.saveTo}
-                        className="field h-9 min-w-0 flex-1 px-3 text-[10.5px]"
-                        dir="ltr"
-                      />
-                      <button
-                        type="button"
-                        className="icon-btn h-9! w-9! border border-line"
-                        onClick={() => void chooseDir()}
-                        aria-label={t.add.browse}
-                      >
-                        <FolderOpen size={14} />
-                      </button>
-                    </div>
-                  </Labeled>
-                </div>
-              </>
+                <button type="button" className="btn btn-soft h-9 px-2.5 text-[9.5px]" onClick={() => void browseLocal(ftpLocalPath)} disabled={ftpLocalLoading}><RefreshCw size={12} />{t.add.ftp.refresh}</button>
+              </div>
             ) : (
-              <>
-                <Labeled label={t.add.ftp.chooseFile} hint={t.add.ftp.uploadNote}>
-                  <button
-                    type="button"
-                    onClick={() => void chooseFtpFile()}
-                    disabled={busy}
-                    className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line2 bg-elev/20 px-3 py-3 text-start transition hover:border-brand/40 hover:bg-elev/40 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand/12 text-brand">
-                      <FileUp size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11.5px] font-semibold" dir="auto">
-                        {ftpLocal ? baseName(ftpLocal) : t.add.ftp.noFile}
-                      </span>
-                      {ftpLocal ? (
-                        <span className="mt-0.5 block truncate text-[9.5px] text-faint" dir="ltr">
-                          {ftpLocal}
-                        </span>
-                      ) : null}
-                    </span>
-                    <FolderOpen size={15} className="shrink-0 text-faint" />
-                  </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                <Labeled label={t.add.ftp.remoteFolder}>
+                  <div className="flex gap-1.5">
+                    <input value={ftpRemotePath} onChange={(e) => setFtpRemotePath(e.target.value)} aria-label={t.add.ftp.remoteFolder} className="field h-9 min-w-0 flex-1 px-3 text-[10px]" dir="ltr" />
+                    <button type="button" className="btn btn-soft h-9 px-2.5 text-[9px]" onClick={() => void browseRemote(ftpRemotePath)} disabled={ftpRemoteLoading}><RefreshCw size={12} />{t.add.ftp.refresh}</button>
+                  </div>
                 </Labeled>
-
-                <Labeled label={t.add.ftp.remoteFolder} hint={t.add.ftp.remoteFolderHint}>
-                  <input
-                    value={ftpRemote}
-                    onChange={(e) => setFtpRemote(e.target.value)}
-                    placeholder="/uploads/"
-                    aria-label={t.add.ftp.remoteFolder}
-                    className="field h-10 w-full px-3 text-[11.5px]"
-                    dir="ltr"
-                  />
-                </Labeled>
-              </>
+                <div className="flex min-w-0 items-end gap-2">
+                  <span className="min-w-0 flex-1 truncate pb-2 text-[9px] text-muted" dir="ltr">{ftpLocalSelected?.type === 'file' ? ftpLocalSelected.path : t.add.ftp.noFile}</span>
+                  <button type="button" className="btn btn-soft h-9 shrink-0 px-2.5 text-[9.5px]" onClick={() => void chooseFtpFile()}><FolderOpen size={12} />{t.add.ftp.chooseFile}</button>
+                </div>
+              </div>
             )}
 
             <div className="flex items-start gap-2 rounded-xl border border-line bg-elev/25 px-3 py-2.5 text-[9.5px] leading-relaxed text-muted">
@@ -1695,5 +1726,97 @@ function Labeled({
       </div>
       {children}
     </div>
+  )
+}
+
+interface FtpBrowserRow {
+  path: string
+  name: string
+  type: 'file' | 'directory' | 'link'
+  size: number
+  modifiedAt?: number
+}
+
+function FtpBrowserPanel<T>({
+  title,
+  path,
+  parent,
+  entries,
+  selectedPath,
+  loading,
+  emptyText,
+  nameLabel,
+  sizeLabel,
+  modifiedLabel,
+  pathLabel,
+  refreshLabel,
+  upLabel,
+  onNavigate,
+  onUp,
+  onSelect,
+  onOpenFile,
+  onOpenDirectory,
+  renderEntry,
+  icon
+}: {
+  title: string
+  path: string
+  parent: string | null
+  entries: T[] | null
+  selectedPath: string
+  loading: boolean
+  emptyText: string
+  nameLabel: string
+  sizeLabel: string
+  modifiedLabel: string
+  pathLabel: string
+  refreshLabel: string
+  upLabel: string
+  onNavigate: (path: string) => void
+  onUp: () => void
+  onSelect: (entry: T) => void
+  onOpenFile: (entry: T) => void
+  onOpenDirectory: (entry: T) => void
+  renderEntry: (entry: T) => FtpBrowserRow
+  icon: ReactNode
+}): React.JSX.Element {
+  const [pathDraft, setPathDraft] = useState(path)
+  useEffect(() => setPathDraft(path), [path])
+  const rows = (entries || []).map(renderEntry)
+  const displayPath = path.length > 38 ? `...${path.slice(-35)}` : path
+  return (
+    <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel/65">
+      <header className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-elev/45 px-3">
+        <span className="flex items-center gap-2 text-[10px] font-bold"><span className="text-brand">{icon}</span>{title}</span>
+        <span className="flex items-center gap-1 text-[9px] text-muted">
+          <button type="button" className="icon-btn h-6! w-6!" onClick={onUp} disabled={!parent || loading} aria-label={upLabel} title={upLabel}><ArrowUp size={12} /></button>
+          <button type="button" className="icon-btn h-6! w-6!" onClick={() => onNavigate(path)} disabled={loading} aria-label={refreshLabel} title={refreshLabel}>{loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={11} />}</button>
+        </span>
+      </header>
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-2.5">
+        <span className="shrink-0 text-[8.5px] font-semibold text-muted">{pathLabel}</span>
+          <input value={pathDraft} title={pathDraft} onChange={(event) => setPathDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onNavigate(pathDraft) }} className="field h-6 min-w-0 flex-1 px-2 font-mono text-[9px]" dir="ltr" aria-label={pathLabel} />
+      </div>
+      <div className="grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_65px_92px] items-center border-b border-line bg-elev/25 px-2.5 text-[8px] font-semibold text-muted">
+        <span>{nameLabel}</span><span className="text-end">{sizeLabel}</span><span className="text-end">{modifiedLabel}</span>
+      </div>
+      <div className="min-h-[190px] flex-1 overflow-auto p-1">
+        {loading && !entries ? <div className="flex h-full min-h-[150px] items-center justify-center gap-2 text-[10px] text-muted"><Loader2 size={13} className="animate-spin" />{title}</div> : null}
+        {!loading && entries && rows.length === 0 ? <div className="grid h-full min-h-[150px] place-items-center text-[10px] text-faint">{emptyText}</div> : null}
+        {rows.map((row, index) => {
+          const entry = entries![index]
+          const selected = selectedPath === row.path
+          const folder = row.type === 'directory'
+          return (
+            <button key={row.path} type="button" onClick={() => onSelect(entry)} onDoubleClick={() => { if (folder) onOpenDirectory(entry) }} className={cn('grid h-8 w-full grid-cols-[minmax(0,1fr)_65px_92px] items-center gap-1 rounded px-1.5 text-start text-[9px] transition', selected ? 'bg-brand/15 text-ink ring-1 ring-brand/30' : 'text-muted hover:bg-elev/70 hover:text-ink')}>
+              <span className="flex min-w-0 items-center gap-1.5"><span className={folder ? 'shrink-0 text-amber-400' : 'shrink-0 text-faint'}>{folder ? <Folder size={13} /> : <FileIcon size={12} />}</span><span className="truncate" dir="auto">{row.name}</span></span>
+              <span className="truncate text-end tabular" dir="ltr">{folder ? '' : row.size ? formatBytes(row.size) : '-'}</span>
+              <span className="truncate text-end tabular text-faint" dir="ltr">{formatListingDate(row.modifiedAt)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <footer className="flex h-6 shrink-0 items-center justify-between gap-2 border-t border-line px-2.5 text-[8px] text-faint" dir="ltr"><span className="truncate" title={path}>{displayPath}</span><span className="shrink-0">{rows.length} items</span></footer>
+    </section>
   )
 }

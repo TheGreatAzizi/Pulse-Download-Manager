@@ -5,6 +5,8 @@ export const IP = {
   addDownload: 'pulse:add-download',
   addTorrent: 'pulse:add-torrent',
   probeFtp: 'pulse:probe-ftp',
+  listFtp: 'pulse:list-ftp',
+  listLocalDir: 'pulse:list-local-dir',
   addFtp: 'pulse:add-ftp',
   chooseFile: 'pulse:choose-file',
   pause: 'pulse:pause',

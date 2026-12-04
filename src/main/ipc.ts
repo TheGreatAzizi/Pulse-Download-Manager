@@ -104,6 +104,10 @@ export function registerIpc(
 
   handle(IP.probeFtp, (input: FtpConnectInput) => manager.probeFtp(input))
 
+  handle(IP.listFtp, (input: FtpConnectInput) => manager.listFtp(input))
+
+  handle(IP.listLocalDir, (dir: string) => manager.listLocalDir(dir))
+
   handle(IP.addFtp, (input: AddFtpInput) => manager.addFtp(input))
 
   handle(IP.pause, (id: string) => manager.pause(id))

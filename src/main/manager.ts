@@ -2,7 +2,7 @@ import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
-import { basename, dirname, join, relative, isAbsolute } from 'node:path'
+import { basename, dirname, join, relative, isAbsolute, resolve } from 'node:path'
 import type {
   AddDownloadInput,
   AddFtpInput,
@@ -10,9 +10,12 @@ import type {
   DownloadQueue,
   DownloadTask,
   FtpConnectInput,
+  FtpListResult,
   FtpProbeResult,
   GlobalStats,
   Language,
+  LocalDirEntry,
+  LocalDirResult,
   MainEvent,
   ProbeResult,
   ResumeWithUrlResult,
@@ -278,6 +281,10 @@ export class DownloadManager implements EngineHost {
     return this.ftp.probe(input)
   }
 
+  async listFtp(input: FtpConnectInput): Promise<FtpListResult> {
+    return this.ftp.list(input)
+  }
+
   async addDownload(input: AddDownloadInput): Promise<DownloadTask> {
     const rawUrl = (input.url || '').trim()
     if (!rawUrl) throw new Error('URL is empty')
@@ -392,7 +399,7 @@ export class DownloadManager implements EngineHost {
   async addFtp(input: AddFtpInput): Promise<DownloadTask> {
     const host = (input.host || '').trim()
     if (!host) throw new Error('Enter the FTP server address')
-    const remotePath = (input.remotePath || '').trim().replace(/\\/g, '/')
+    let remotePath = (input.remotePath || '').trim().replace(/\\/g, '/')
     if (!remotePath) throw new Error('Enter the remote file path')
     const direction = input.direction === 'upload' ? 'upload' : 'download'
     const port =
@@ -417,15 +424,13 @@ export class DownloadManager implements EngineHost {
       fileName = basename(localPath)
       filePath = localPath
       dir = dirname(localPath)
+      if (remotePath.endsWith('/')) remotePath = `${remotePath}${fileName}`
     } else {
       await ensureDir(dir)
       fileName = sanitizeFileName(input.fileName?.trim() || remoteFileName(remotePath))
     }
 
-    const finalRemote =
-      direction === 'upload' && remotePath.endsWith('/')
-        ? `${remotePath}${fileName}`
-        : remotePath
+    const finalRemote = remotePath
     const encodedPath = finalRemote
       .split('/')
       .map((part, index) => (index === 0 ? part : encodeURIComponent(part)))
@@ -1293,10 +1298,39 @@ export class DownloadManager implements EngineHost {
     return ''
   }
 
+  async listLocalDir(dir: string): Promise<LocalDirResult> {
+    const target = (dir || '').trim()
+    if (!target) throw new Error('Enter a local folder path')
+    const path = resolve(target)
+    const stat = await fs.stat(path).catch(() => null)
+    if (!stat || !stat.isDirectory()) throw new Error('This local folder does not exist')
+    const dirents = await fs.readdir(path, { withFileTypes: true })
+    const entries: LocalDirEntry[] = []
+    for (const item of dirents) {
+      const full = join(path, item.name)
+      const info = await fs.stat(full).catch(() => null)
+      if (!info) continue
+      const directory = info.isDirectory()
+      if (!directory && !info.isFile()) continue
+      entries.push({
+        name: item.name,
+        path: full,
+        type: directory ? 'directory' : 'file',
+        size: directory ? 0 : info.size,
+        modifiedAt: info.mtimeMs
+      })
+    }
+    entries.sort((a, b) => {
+      const rank = (entry: LocalDirEntry): number => (entry.type === 'directory' ? 0 : 1)
+      return rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true })
+    })
+    const parentPath = dirname(path)
+    return { path, parent: parentPath === path ? null : parentPath, entries }
+  }
+
   revealDir(dir: string): void {
     if (existsSync(dir)) void shell.openPath(dir)
   }
-
   async installYtdlp(): Promise<{ ok: boolean; message: string }> {
     const result = await this.youtube.install()
     if (result.ok) await this.refreshTools()
