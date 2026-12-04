@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   ListChecks,
   Magnet,
+  BookOpen,
   Music,
   PauseCircle,
   Server,
@@ -137,6 +138,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<Globe size={16} />} label={t.nav.direct} count={counts.direct} active={view === 'direct'} onClick={() => selectView('direct')} />
           <Item icon={<Server size={16} />} label={t.nav.ftp} count={counts.ftp} active={view === 'ftp'} onClick={() => selectView('ftp')} />
           <Item icon={<GitBranch size={16} />} label={t.nav.github} count={0} active={view === 'github'} onClick={() => selectView('github')} />
+          <Item icon={<BookOpen size={16} />} label={t.nav.manga} count={0} active={view === 'manga'} onClick={() => selectView('manga')} />
         </Section>
 
         <Section title={t.nav.files}>

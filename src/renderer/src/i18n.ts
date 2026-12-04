@@ -17,6 +17,7 @@ const en = {
     direct: 'Direct links',
     ftp: 'FTP',
     github: 'GitHub',
+    manga: 'Manga',
     video: 'Video',
     audio: 'Music',
     image: 'Images',
@@ -295,6 +296,21 @@ const en = {
     added: 'Download added to the queue',
     loadMore: 'Load more',
     retry: 'Try again'
+  },
+  manga: {
+    title: 'Manga', subtitle: 'Search MangaDex, explore chapter lists, and add chapters to your download queue.',
+    searchPlaceholder: 'Search manga titles…', search: 'Search', quick: 'Popular searches',
+    popularQueries: ['One Piece', 'Naruto', 'Berserk', 'Spy x Family'], results: 'results',
+    loading: 'Searching MangaDex…', empty: 'No manga found', emptyHint: 'Try another title or search by an alternate name.',
+    error: 'Manga search failed', retry: 'Try again', loadMore: 'Load more', chapters: 'Chapters',
+    noChapters: 'No chapters are available for this language.', language: 'Chapter language',
+    english: 'English', japanese: 'Japanese', persian: 'Persian', russian: 'Russian',
+    authors: 'Authors', status: 'Status', year: 'Year', description: 'Description',
+    download: 'Download chapter', downloadSelected: 'Download selected', selectAll: 'Select all',
+    selected: 'selected', added: 'Chapter added to the download queue', openSource: 'Open on MangaDex',
+    pages: 'pages', source: 'MangaDex', noCover: 'No cover',
+    queuedCount: '{count} chapter(s) added to the download queue',
+    pageError: 'Could not get chapter pages from MangaDex.'
   },
   settings: {
     title: 'Settings',
@@ -575,6 +591,7 @@ const fa: typeof en = {
     direct: 'لینک مستقیم',
     ftp: 'FTP',
     github: 'گیت‌هاب',
+    manga: 'مانگا',
     video: 'ویدیو',
     audio: 'موسیقی',
     image: 'تصاویر',
@@ -854,6 +871,21 @@ const fa: typeof en = {
     loadMore: 'نمایش بیشتر',
     retry: 'تلاش دوباره'
   },
+  manga: {
+    title: 'مانگا', subtitle: 'در MangaDex جست‌وجو کنید، فصل‌ها را ببینید و به صف دانلود اضافه کنید.',
+    searchPlaceholder: 'جست‌وجوی عنوان مانگا…', search: 'جست‌وجو', quick: 'جست‌وجوهای محبوب',
+    popularQueries: ['وان‌پیس', 'ناروتو', 'برزرک', 'Spy x Family'], results: 'نتیجه',
+    loading: 'در حال جست‌وجو در MangaDex…', empty: 'مانگایی پیدا نشد', emptyHint: 'عنوان دیگری یا نام جایگزین آن را جست‌وجو کنید.',
+    error: 'جست‌وجوی مانگا ناموفق بود', retry: 'تلاش دوباره', loadMore: 'نمایش بیشتر', chapters: 'فصل‌ها',
+    noChapters: 'برای این زبان فصلی موجود نیست.', language: 'زبان فصل',
+    english: 'انگلیسی', japanese: 'ژاپنی', persian: 'فارسی', russian: 'روسی',
+    authors: 'نویسندگان', status: 'وضعیت', year: 'سال', description: 'توضیحات',
+    download: 'دانلود فصل', downloadSelected: 'دانلود انتخاب‌شده‌ها', selectAll: 'انتخاب همه',
+    selected: 'انتخاب‌شده', added: 'فصل به صف دانلود افزوده شد', openSource: 'باز کردن در MangaDex',
+    pages: 'صفحه', source: 'MangaDex', noCover: 'بدون جلد',
+    queuedCount: 'تعداد فصل‌های افزوده‌شده به صف: {count}',
+    pageError: 'دریافت صفحه‌های فصل از MangaDex ممکن نشد.'
+  },
   settings: {
     title: 'تنظیمات',
     subtitle: 'پوشه دانلود، تعداد اتصال‌ها و رفتار هنگام شروع.',
@@ -1132,6 +1164,7 @@ const ja: typeof en = {
     direct: 'ダイレクトリンク',
     ftp: 'FTP',
     github: 'GitHub',
+    manga: 'マンガ',
     video: '動画',
     audio: '音楽',
     image: '画像',
@@ -1411,6 +1444,20 @@ const ja: typeof en = {
     loadMore: 'さらに表示',
     retry: '再試行'
   },
+  manga: {
+    title: 'マンガ', subtitle: 'MangaDex で検索し、チャプターをダウンロードキューに追加します。',
+    searchPlaceholder: 'マンガのタイトルを検索…', search: '検索', quick: '人気の検索',
+    popularQueries: ['ワンピース', 'NARUTO', 'ベルセルク', 'SPY×FAMILY'], results: '件',
+    loading: 'MangaDex を検索中…', empty: 'マンガが見つかりません', emptyHint: '別のタイトルや別名を試してください。',
+    error: 'マンガ検索に失敗しました', retry: '再試行', loadMore: 'もっと見る', chapters: 'チャプター',
+    noChapters: 'この言語のチャプターはありません。', language: 'チャプターの言語',
+    english: '英語', japanese: '日本語', persian: 'ペルシャ語', russian: 'ロシア語',
+    authors: '作者', status: '状態', year: '年', description: '説明', download: 'チャプターをダウンロード',
+    downloadSelected: '選択した項目をダウンロード', selectAll: 'すべて選択', selected: '選択済み',
+    added: 'チャプターをダウンロードキューに追加しました', openSource: 'MangaDex で開く', pages: 'ページ',
+    source: 'MangaDex', noCover: '表紙なし', queuedCount: '{count} 件をキューに追加しました',
+    pageError: 'MangaDex からページを取得できませんでした。'
+  },
   settings: {
     title: '設定',
     subtitle: '保存先、接続数、起動時の動作を設定します。',
@@ -1689,6 +1736,7 @@ const ru: typeof en = {
     direct: 'Прямые ссылки',
     ftp: 'FTP',
     github: 'GitHub',
+    manga: 'Манга',
     video: 'Видео',
     audio: 'Музыка',
     image: 'Изображения',
@@ -1967,6 +2015,20 @@ const ru: typeof en = {
     added: 'Загрузка добавлена в очередь',
     loadMore: 'Показать ещё',
     retry: 'Повторить'
+  },
+  manga: {
+    title: 'Манга', subtitle: 'Ищите на MangaDex, просматривайте главы и добавляйте их в очередь загрузок.',
+    searchPlaceholder: 'Поиск манги…', search: 'Найти', quick: 'Популярные запросы',
+    popularQueries: ['One Piece', 'Наруто', 'Берсерк', 'Spy x Family'], results: 'результатов',
+    loading: 'Поиск на MangaDex…', empty: 'Манга не найдена', emptyHint: 'Попробуйте другое название или альтернативное имя.',
+    error: 'Не удалось найти мангу', retry: 'Повторить', loadMore: 'Показать ещё', chapters: 'Главы',
+    noChapters: 'Для этого языка глав нет.', language: 'Язык глав',
+    english: 'Английский', japanese: 'Японский', persian: 'Персидский', russian: 'Русский',
+    authors: 'Авторы', status: 'Статус', year: 'Год', description: 'Описание', download: 'Скачать главу',
+    downloadSelected: 'Скачать выбранное', selectAll: 'Выбрать все', selected: 'выбрано',
+    added: 'Глава добавлена в очередь загрузок', openSource: 'Открыть на MangaDex', pages: 'стр.',
+    source: 'MangaDex', noCover: 'Нет обложки', queuedCount: 'Добавлено в очередь: {count}',
+    pageError: 'Не удалось получить страницы главы с MangaDex.'
   },
   settings: {
     title: 'Настройки',

@@ -19,6 +19,7 @@ import type { DownloadManager } from './manager'
 import { isAutoStartSupported } from './autostart'
 import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
+import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -161,6 +162,14 @@ export function registerIpc(
   handle(IP.githubRepo, (fullName: string) =>
     getGithubRepo(manager.settings().githubToken, fullName)
   )
+
+  handle(IP.mangaSearch, (query: string, page?: number) => searchManga(query, page))
+
+  handle(IP.mangaDetails, (id: string, language?: string, offset?: number) =>
+    getMangaDetails(id, language, offset)
+  )
+
+  handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())
   handle(IP.writeClipboard, (text: string) => clipboard.writeText(text))

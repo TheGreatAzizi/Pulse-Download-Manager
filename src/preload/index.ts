@@ -13,6 +13,8 @@ import type {
   FtpProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
+  MangaDetails,
+  MangaSearchResult,
   LocalDirResult,
   MainEvent,
   NetworkAdapter,
@@ -74,6 +76,12 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.githubSearch, query, page) as Promise<GithubSearchResult>,
   githubRepo: (fullName: string) =>
     ipcRenderer.invoke(IP.githubRepo, fullName) as Promise<GithubRepoDetails>,
+  mangaSearch: (query: string, page?: number) =>
+    ipcRenderer.invoke(IP.mangaSearch, query, page) as Promise<MangaSearchResult>,
+  mangaDetails: (id: string, language?: string, offset?: number) =>
+    ipcRenderer.invoke(IP.mangaDetails, id, language, offset) as Promise<MangaDetails>,
+  mangaChapterPages: (chapterId: string) =>
+    ipcRenderer.invoke(IP.mangaChapterPages, chapterId) as Promise<string[]>,
   openExternal: (url: string) => ipcRenderer.invoke(IP.openExternal, url) as Promise<void>,
   revealDir: (dir: string) => ipcRenderer.invoke(IP.revealDir, dir) as Promise<void>,
   windowControl: (action: 'minimize' | 'maximize' | 'close') =>

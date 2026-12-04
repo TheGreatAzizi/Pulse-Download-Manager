@@ -59,6 +59,7 @@ export function TopBar(): React.JSX.Element {
     direct: t.nav.direct,
     ftp: t.nav.ftp,
     github: t.nav.github,
+    manga: t.nav.manga,
     video: t.nav.video,
     audio: t.nav.audio,
     image: t.nav.image,
@@ -78,12 +79,12 @@ export function TopBar(): React.JSX.Element {
       <div className="min-w-0">
         <h1 className="truncate text-[17px] font-bold tracking-tight">{titles[view]}</h1>
         <p className="truncate text-[10.5px] text-muted">
-          {view === 'github' ? t.github.subtitle : `${tasks.length} ${t.stats.tasks}`}
+          {view === 'github' ? t.github.subtitle : view === 'manga' ? t.manga.subtitle : `${tasks.length} ${t.stats.tasks}`}
         </p>
       </div>
 
       <div className="ms-auto flex items-center gap-2">
-        {view !== 'github' ? (
+        {view !== 'github' && view !== 'manga' ? (
           <div className="relative hidden md:block">
             <Search
               size={14}

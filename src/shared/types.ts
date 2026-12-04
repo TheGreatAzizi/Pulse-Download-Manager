@@ -440,6 +440,35 @@ export interface GithubSearchResult {
   rateRemaining?: number
 }
 
+export interface MangaSearchItem {
+  id: string
+  title: string
+  description?: string
+  status?: string
+  year?: number
+  tags: string[]
+  coverUrl?: string
+}
+
+export interface MangaChapter {
+  id: string
+  name: string
+  number?: string
+  language: string
+  pages: number
+  publishedAt?: string
+}
+
+export interface MangaDetails extends MangaSearchItem {
+  authors: string[]
+  chapters: MangaChapter[]
+}
+
+export interface MangaSearchResult {
+  total: number
+  items: MangaSearchItem[]
+}
+
 export interface AddTorrentInput {
   /** magnet uri, http(s) .torrent url, or an absolute path to a .torrent file */
   uri?: string
@@ -554,6 +583,9 @@ export interface PulseAPI {
   rescanTools(): Promise<void>
   githubSearch(query: string, page?: number): Promise<GithubSearchResult>
   githubRepo(fullName: string): Promise<GithubRepoDetails>
+  mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
+  mangaDetails(id: string, language?: string, offset?: number): Promise<MangaDetails>
+  mangaChapterPages(chapterId: string): Promise<string[]>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>
   windowControl(action: 'minimize' | 'maximize' | 'close'): Promise<void>
