@@ -270,8 +270,8 @@ async function bootstrap(): Promise<void> {
       void browserBridge?.setEnabled(settings.browserIntegration)
     },
     promptTasks: () => browserPrompt?.pending() ?? [],
-    promptAction: (action, ids) =>
-      browserPrompt?.resolve(action, ids) ?? Promise.resolve({ ok: true, count: 0 }),
+    promptAction: (action, ids, queueId) =>
+      browserPrompt?.resolve(action, ids, queueId) ?? Promise.resolve({ ok: true, count: 0 }),
     promptResize: (height) => browserPrompt?.resize(height)
   })
   void browserBridge.start()

@@ -1,7 +1,7 @@
 {
   "name": "pulse-download-manager",
-  "version": "1.0.29",
-  "description": "Pulse is a cross-platform download manager for direct links, YouTube videos and torrents.",
+  "version": "1.0.30",
+  "description": "Pulse is a cross-platform download manager for direct links, YouTube videos, torrents and FTP transfers.",
   "main": "./out/main/index.js",
   "author": "TheGreatAzizi",
   "license": "GPL-3.0-or-later",
@@ -16,6 +16,7 @@
     "dist:linux": "electron-vite build && electron-builder --linux"
   },
   "dependencies": {
+    "basic-ftp": "^5.3.1",
     "undici": "^7.30.2",
     "webtorrent": "^3.0.21",
     "ws": "^8.23.0"

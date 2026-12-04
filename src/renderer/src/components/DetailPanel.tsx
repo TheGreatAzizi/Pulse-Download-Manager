@@ -29,6 +29,7 @@ import {
   formatEta,
   formatSpeed,
   hostOf,
+  isUploading,
   percentOf
 } from '../lib/format'
 import { KindIcon, ProgressBar, Ring, StatusPill } from './primitives'
@@ -55,6 +56,7 @@ export function DetailPanel(): React.JSX.Element {
   const task = selected
   const percent = percentOf(task)
   const active = task.status === 'downloading'
+  const uploading = isUploading(task)
   const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const tone =
     task.status === 'completed'
@@ -114,7 +116,7 @@ export function DetailPanel(): React.JSX.Element {
               <div className="mt-1.5">
                 <StatusPill
                   status={queuedLater ? 'queued' : task.status}
-                  label={queuedLater ? t.status.queued : t.status[task.status]}
+                  label={queuedLater ? t.status.queued : uploading ? t.status.uploading : t.status[task.status]}
                 />
               </div>
             </div>
@@ -330,6 +332,16 @@ export function DetailPanel(): React.JSX.Element {
                 <>
                   <Meta label={t.detail.infoHash} value={task.torrent.infoHash.slice(0, 16) + '…'} mono />
                   <Meta label={t.detail.host} value={`${task.torrent.peers}`} />
+                </>
+              ) : null}
+              {task.kind === 'ftp' && task.ftp ? (
+                <>
+                  <Meta label={t.detail.host} value={task.ftp.host} mono />
+                  <Meta
+                    label={t.detail.format}
+                    value={task.ftp.direction === 'upload' ? t.add.ftp.upload : t.add.ftp.download}
+                  />
+                  <Meta label={t.add.ftp.remoteFile} value={task.ftp.remotePath} mono />
                 </>
               ) : null}
               <Meta label={t.detail.size} value={task.size ? formatBytes(task.size) : t.row.unknownSize} />

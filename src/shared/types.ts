@@ -3,7 +3,7 @@
  * React renderer. Keep this file free of Node / DOM specific imports.
  */
 
-export type TaskKind = 'http' | 'youtube' | 'torrent'
+export type TaskKind = 'http' | 'youtube' | 'torrent' | 'ftp'
 
 export type TaskStatus =
   | 'queued'
@@ -202,6 +202,52 @@ export interface TorrentMeta {
   seeding: boolean
 }
 
+export type FtpDirection = 'download' | 'upload'
+
+/** Connection details for an FTP or FTPS transfer. */
+export interface FtpConnectInput {
+  host: string
+  port?: number
+  /** Use explicit TLS (FTPS). */
+  secure?: boolean
+  username?: string
+  password?: string
+  /** Full path to the file on the server. */
+  remotePath: string
+}
+
+export interface FtpProbeResult {
+  fileName: string
+  size: number
+  remotePath: string
+}
+
+export interface AddFtpInput extends FtpConnectInput {
+  direction?: FtpDirection
+  /** Absolute path of the local file to upload. */
+  localPath?: string
+  /** Local file name override for downloads. */
+  fileName?: string
+  /** Local folder for downloads. */
+  dir?: string
+  queueId?: string
+  /** False adds the task in a paused state so it can be started later. */
+  start?: boolean
+}
+
+export interface FtpMeta {
+  host: string
+  port: number
+  secure: boolean
+  username: string
+  password?: string
+  remotePath: string
+  direction: FtpDirection
+  /** Absolute path of the source file for uploads. */
+  localPath?: string
+  remoteSize?: number
+}
+
 export interface DownloadTask {
   id: string
   kind: TaskKind
@@ -234,6 +280,7 @@ export interface DownloadTask {
   category?: string
   youtube?: YoutubeMeta
   torrent?: TorrentMeta
+  ftp?: FtpMeta
   checksum?: string
   order: number
   /** Queue that controls when this download may start. */
@@ -452,6 +499,9 @@ export interface PulseAPI {
   probeYoutube(url: string, headers?: Record<string, string>): Promise<YoutubeProbe>
   addDownload(input: AddDownloadInput): Promise<DownloadTask>
   addTorrent(input: AddTorrentInput): Promise<DownloadTask>
+  probeFtp(input: FtpConnectInput): Promise<FtpProbeResult>
+  addFtp(input: AddFtpInput): Promise<DownloadTask>
+  chooseFile(): Promise<string | null>
   pauseTask(id: string): Promise<void>
   pauseAll(): Promise<number>
   pauseTasks(ids: string[]): Promise<number>
@@ -487,7 +537,11 @@ export interface PulseAPI {
   resumeWithUrl(id: string, url: string): Promise<ResumeWithUrlResult>
   browserStatus(): Promise<BrowserStatus>
   browserPromptTasks(): Promise<DownloadTask[]>
-  browserPromptAction(action: BrowserPromptAction, ids: string[]): Promise<BrowserPromptResult>
+  browserPromptAction(
+    action: BrowserPromptAction,
+    ids: string[],
+    queueId?: string
+  ): Promise<BrowserPromptResult>
   browserPromptResize(height: number): void
   networkAdapters(): Promise<NetworkAdapter[]>
   openExtensionFolder(): Promise<void>

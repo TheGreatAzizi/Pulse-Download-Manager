@@ -2,12 +2,15 @@ import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
-import { basename, join, relative, isAbsolute } from 'node:path'
+import { basename, dirname, join, relative, isAbsolute } from 'node:path'
 import type {
   AddDownloadInput,
+  AddFtpInput,
   AddTorrentInput,
   DownloadQueue,
   DownloadTask,
+  FtpConnectInput,
+  FtpProbeResult,
   GlobalStats,
   Language,
   MainEvent,
@@ -31,6 +34,7 @@ import {
 import { HttpEngine, type EngineHost, type TaskHandle } from './engines/http'
 import { YoutubeEngine } from './engines/youtube'
 import { TorrentEngine } from './engines/torrent'
+import { FtpEngine } from './engines/ftp'
 import { applyLaunchAtStartup } from './autostart'
 import { configureProxy, disposeProxy } from './proxy'
 import { compareVersions } from './updater'
@@ -46,11 +50,30 @@ interface ManagerDeps {
 const ACTIVE: TaskStatus[] = ['connecting', 'downloading', 'verifying']
 const RESUMABLE: TaskStatus[] = ['paused', 'error', 'canceled']
 
-const NOTIFICATION_COPY: Record<Language, { complete: string; failed: string }> = {
-  en: { complete: 'Download complete', failed: 'Download failed' },
-  fa: { complete: 'دانلود کامل شد', failed: 'دانلود ناموفق بود' },
-  ja: { complete: 'ダウンロード完了', failed: 'ダウンロード失敗' },
-  ru: { complete: 'Загрузка завершена', failed: 'Ошибка загрузки' }
+const NOTIFICATION_COPY: Record<
+  Language,
+  { complete: string; failed: string; uploadComplete: string }
+> = {
+  en: {
+    complete: 'Download complete',
+    failed: 'Download failed',
+    uploadComplete: 'Upload complete'
+  },
+  fa: {
+    complete: 'دانلود کامل شد',
+    failed: 'دانلود ناموفق بود',
+    uploadComplete: 'آپلود کامل شد'
+  },
+  ja: {
+    complete: 'ダウンロード完了',
+    failed: 'ダウンロード失敗',
+    uploadComplete: 'アップロード完了'
+  },
+  ru: {
+    complete: 'Загрузка завершена',
+    failed: 'Ошибка загрузки',
+    uploadComplete: 'Выгрузка завершена'
+  }
 }
 
 /** A readable name for a manifest URL that has no page title. */
@@ -67,11 +90,25 @@ function manifestTitle(url: string): string {
   }
 }
 
+function decodeUrlPart(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+function remoteFileName(value: string): string {
+  const path = (value || '').replace(/\\/g, '/').replace(/\/+$/, '')
+  return path.split('/').filter(Boolean).pop() || 'download'
+}
+
 export class DownloadManager implements EngineHost {
   readonly store: Store
   readonly http: HttpEngine
   readonly youtube: YoutubeEngine
   readonly torrent: TorrentEngine
+  readonly ftp: FtpEngine
   readonly throttle = new GlobalThrottle()
   private emit: (event: MainEvent) => void
   private tasks = new Map<string, DownloadTask>()
@@ -100,6 +137,7 @@ export class DownloadManager implements EngineHost {
     this.http = new HttpEngine(this)
     this.youtube = new YoutubeEngine(this)
     this.torrent = new TorrentEngine(this)
+    this.ftp = new FtpEngine(this)
   }
 
   settings(): Settings {
@@ -193,10 +231,16 @@ export class DownloadManager implements EngineHost {
   private notifyResult(task: DownloadTask, outcome: 'complete' | 'failed'): void {
     if (!this.store.settings.notifyOnComplete || !Notification.isSupported()) return
     const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
+    const upload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
     const detail = outcome === 'failed' ? (task.error || '').replace(/\s+/g, ' ').trim() : ''
     try {
       new Notification({
-        title: outcome === 'failed' ? copy.failed : copy.complete,
+        title:
+          outcome === 'failed'
+            ? copy.failed
+            : upload
+              ? copy.uploadComplete
+              : copy.complete,
         body: detail ? `${task.name}\n${detail.slice(0, 180)}` : task.name,
         silent: false
       }).show()
@@ -230,6 +274,10 @@ export class DownloadManager implements EngineHost {
     }
   }
 
+  async probeFtp(input: FtpConnectInput): Promise<FtpProbeResult> {
+    return this.ftp.probe(input)
+  }
+
   async addDownload(input: AddDownloadInput): Promise<DownloadTask> {
     const rawUrl = (input.url || '').trim()
     if (!rawUrl) throw new Error('URL is empty')
@@ -242,8 +290,23 @@ export class DownloadManager implements EngineHost {
     } catch {
       throw new Error('This does not look like a valid URL')
     }
-    const scheme = new URL(url).protocol
-    if (!['http:', 'https:', 'ftp:'].includes(scheme)) {
+    const parsed = new URL(url)
+    const scheme = parsed.protocol
+    if (scheme === 'ftp:' || scheme === 'ftps:') {
+      return this.addFtp({
+        host: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : undefined,
+        secure: scheme === 'ftps:',
+        username: decodeUrlPart(parsed.username) || undefined,
+        password: decodeUrlPart(parsed.password) || undefined,
+        remotePath: decodeUrlPart(parsed.pathname) || '/',
+        fileName: input.fileName,
+        dir: input.dir,
+        queueId: input.queueId,
+        start: input.start
+      })
+    }
+    if (!['http:', 'https:'].includes(scheme)) {
       throw new Error(`Unsupported protocol: ${scheme}`)
     }
 
@@ -314,6 +377,89 @@ export class DownloadManager implements EngineHost {
         playlistCount: input.youtube?.playlistCount,
         vod: vod || undefined,
         manifest: (manifest || input.youtube?.manifest) as 'hls' | 'dash' | undefined
+      }
+    }
+    this.tasks.set(task.id, task)
+    this.lastDownloaded.set(task.id, 0)
+    this.emit({ type: 'task:add', task })
+    this.emitStats(true)
+    this.persistSoon()
+    this.enforceQueueSchedules()
+    if (input.start !== false) this.schedule()
+    return task
+  }
+
+  async addFtp(input: AddFtpInput): Promise<DownloadTask> {
+    const host = (input.host || '').trim()
+    if (!host) throw new Error('Enter the FTP server address')
+    const remotePath = (input.remotePath || '').trim().replace(/\\/g, '/')
+    if (!remotePath) throw new Error('Enter the remote file path')
+    const direction = input.direction === 'upload' ? 'upload' : 'download'
+    const port =
+      input.port && Number.isFinite(input.port) && input.port > 0
+        ? Math.min(65535, Math.round(input.port))
+        : 21
+    const secure = !!input.secure
+    const username = input.username?.trim() || 'anonymous'
+    const password = input.password || ''
+
+    let dir = input.dir?.trim() || this.store.settings.downloadDir
+    let fileName = ''
+    let filePath: string | undefined
+    let size = 0
+
+    if (direction === 'upload') {
+      const localPath = input.localPath?.trim()
+      if (!localPath) throw new Error('Choose a local file to upload')
+      const stat = await fs.stat(localPath).catch(() => null)
+      if (!stat || !stat.isFile()) throw new Error('The selected local file does not exist')
+      size = stat.size
+      fileName = basename(localPath)
+      filePath = localPath
+      dir = dirname(localPath)
+    } else {
+      await ensureDir(dir)
+      fileName = sanitizeFileName(input.fileName?.trim() || remoteFileName(remotePath))
+    }
+
+    const finalRemote =
+      direction === 'upload' && remotePath.endsWith('/')
+        ? `${remotePath}${fileName}`
+        : remotePath
+    const encodedPath = finalRemote
+      .split('/')
+      .map((part, index) => (index === 0 ? part : encodeURIComponent(part)))
+      .join('/')
+    const urlPath = encodedPath.startsWith('/') ? encodedPath : `/${encodedPath}`
+    const task: DownloadTask = {
+      id: randomUUID(),
+      kind: 'ftp',
+      url: `${secure ? 'ftps' : 'ftp'}://${host}${port !== 21 ? `:${port}` : ''}${urlPath}`,
+      name: fileName,
+      fileName,
+      dir,
+      filePath,
+      status: input.start === false ? 'paused' : 'queued',
+      size,
+      downloaded: 0,
+      speed: 0,
+      eta: 0,
+      connections: 0,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      category: categoryFor(fileName),
+      order: this.nextOrder(),
+      queueId: resolveQueueId(this.queues(), input.queueId || this.store.settings.defaultQueueId),
+      ftp: {
+        host,
+        port,
+        secure,
+        username,
+        password: password || undefined,
+        remotePath: finalRemote,
+        direction,
+        localPath: direction === 'upload' ? filePath : undefined,
+        remoteSize: direction === 'upload' ? size : undefined
       }
     }
     this.tasks.set(task.id, task)
@@ -578,6 +724,8 @@ export class DownloadManager implements EngineHost {
           subtitles: !!yt?.subtitles,
           thumbnail: !!yt?.embedThumbnail
         })
+      } else if (task.kind === 'ftp') {
+        await this.ftp.start(handle)
       } else {
         const payload = this.torrentPayloads.get(task.id)
         this.torrentPayloads.delete(task.id)
@@ -702,7 +850,9 @@ export class DownloadManager implements EngineHost {
    * their queue assignment and show as queued, but do not start until the user
    * presses Resume. Download now uses startTasksNow instead.
    */
-  queueTasksLater(ids: string[]): number {
+  queueTasksLater(ids: string[], queueId?: string): number {
+    const queues = this.queues()
+    const resolved = queueId ? resolveQueueId(queues, queueId) : null
     let count = 0
     for (const id of new Set(ids)) {
       const task = this.tasks.get(id)
@@ -717,7 +867,8 @@ export class DownloadManager implements EngineHost {
         eta: 0,
         connections: 0,
         heldByQueue: false,
-        queuedForLater: true
+        queuedForLater: true,
+        ...(resolved ? { queueId: resolved } : {})
       })
       count++
     }
@@ -903,18 +1054,21 @@ export class DownloadManager implements EngineHost {
   }
 
   private async deleteFiles(task: DownloadTask): Promise<void> {
+    // Upload tasks point at the user's source file. Never delete it with the
+    // task, even when the user asks to remove the transferred data.
+    if (task.kind === 'ftp' && task.ftp?.direction === 'upload') return
     const targets = new Set<string>()
     if (task.filePath) targets.add(task.filePath)
-    if (task.kind === 'http') {
+    if (task.kind === 'http' || task.kind === 'ftp') {
       if (task.filePath) {
         targets.add(`${task.filePath}.pulse-part`)
-        targets.add(`${task.filePath}.pulse-meta`)
+        if (task.kind === 'http') targets.add(`${task.filePath}.pulse-meta`)
       }
       if (!task.filePath) {
         const guess = join(task.dir, task.fileName)
         targets.add(guess)
         targets.add(`${guess}.pulse-part`)
-        targets.add(`${guess}.pulse-meta`)
+        if (task.kind === 'http') targets.add(`${guess}.pulse-meta`)
       }
     }
     for (const target of targets) {
@@ -1062,9 +1216,22 @@ export class DownloadManager implements EngineHost {
 
   stats(): GlobalStats {
     const tasks = [...this.tasks.values()]
-    const down = tasks.reduce((acc, t) => acc + (t.status === 'downloading' ? t.speed : 0), 0)
+    const down = tasks.reduce(
+      (acc, t) =>
+        acc +
+        (t.status === 'downloading' && !(t.kind === 'ftp' && t.ftp?.direction === 'upload')
+          ? t.speed
+          : 0),
+      0
+    )
     const up = tasks.reduce(
-      (acc, t) => acc + (t.kind === 'torrent' ? t.torrent?.uploadSpeed || 0 : 0),
+      (acc, t) =>
+        acc +
+        (t.kind === 'torrent'
+          ? t.torrent?.uploadSpeed || 0
+          : t.kind === 'ftp' && t.ftp?.direction === 'upload' && t.status === 'downloading'
+            ? t.speed
+            : 0),
       0
     )
     return {
@@ -1075,7 +1242,10 @@ export class DownloadManager implements EngineHost {
         (t) => t.status === 'queued' || (t.status === 'paused' && t.queuedForLater)
       ).length,
       completedCount: tasks.filter((t) => t.status === 'completed').length,
-      totalDownloaded: tasks.reduce((acc, t) => acc + t.downloaded, 0),
+      totalDownloaded: tasks.reduce(
+        (acc, t) => acc + (t.kind === 'ftp' && t.ftp?.direction === 'upload' ? 0 : t.downloaded),
+        0
+      ),
       history: this.history,
       torrentEngine: this.torrent.status(),
       ytdlp: this.toolStatus.ytdlp,

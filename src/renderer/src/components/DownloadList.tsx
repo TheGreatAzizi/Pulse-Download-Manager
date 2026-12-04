@@ -20,7 +20,7 @@ import type { DownloadTask } from '@shared/types'
 import { DEFAULT_QUEUE_ID, resolveQueueId } from '@shared/queues'
 import { useApp, type SortId, type ViewId } from '../state'
 import { queueCopy } from '../queueI18n'
-import { cn, formatBytes, formatEta, formatSpeed, hostOf, percentOf, isActive } from '../lib/format'
+import { cn, formatBytes, formatEta, formatSpeed, hostOf, percentOf, isActive, isUploading } from '../lib/format'
 import { EmptyArt, KindIcon, ProgressBar, StatusPill } from './primitives'
 import { Modal } from './Modal'
 
@@ -42,6 +42,8 @@ function matchesView(task: DownloadTask, view: ViewId): boolean {
       return task.kind === 'torrent'
     case 'direct':
       return task.kind === 'http'
+    case 'ftp':
+      return task.kind === 'ftp'
     default:
       return task.category === view
   }
@@ -529,10 +531,16 @@ function TaskRow({
   const { t, lang, openNewLink, settings } = useApp()
   const percent = percentOf(task)
   const active = task.status === 'downloading'
+  const uploading = isUploading(task)
   const paused = task.status === 'paused' || task.status === 'error' || task.status === 'canceled'
   const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const completed = task.status === 'completed'
   const expiredLink = task.kind === 'http' && !!task.linkExpired
+  const statusText = queuedLater
+    ? t.status.queued
+    : uploading
+      ? t.status.uploading
+      : t.status[task.status]
 
   const metaParts: string[] = []
   const resolvedQueue = resolveQueueId(settings.queues, task.queueId)
@@ -605,7 +613,7 @@ function TaskRow({
           onDoubleClick={() => {
             if (!selectMode && completed) void window.pulse.openTask(task.id)
           }}
-          aria-label={`${task.name}, ${queuedLater ? t.status.queued : t.status[task.status]}, ${Math.round(percent)}%`}
+          aria-label={`${task.name}, ${statusText}, ${Math.round(percent)}%`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start"
         >
           <KindIcon task={task} />
@@ -616,7 +624,7 @@ function TaskRow({
               </span>
               <StatusPill
                 status={queuedLater ? 'queued' : task.status}
-                label={queuedLater ? t.status.queued : t.status[task.status]}
+                label={statusText}
               />
               {task.heldByQueue ? (
                 <span className="chip py-0! text-[9px]! text-warn!">{queueCopy[lang].held}</span>
@@ -679,7 +687,7 @@ function TaskRow({
                           : (task.error || '').slice(0, 24)
                         : task.kind === 'torrent'
                           ? `${task.torrent?.peers ?? 0} ${t.row.peers}`
-                          : t.status[task.status]}
+                          : statusText}
             </span>
           </span>
         </button>

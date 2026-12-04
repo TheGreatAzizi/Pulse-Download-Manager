@@ -1,12 +1,15 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   AddDownloadInput,
+  AddFtpInput,
   AddTorrentInput,
   AppSnapshot,
   BrowserPromptAction,
   BrowserPromptResult,
   BrowserStatus,
   DownloadTask,
+  FtpConnectInput,
+  FtpProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
   MainEvent,
@@ -30,6 +33,10 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.probeYoutube, url, headers) as Promise<YoutubeProbe>,
   addDownload: (input: AddDownloadInput) => ipcRenderer.invoke(IP.addDownload, input),
   addTorrent: (input: AddTorrentInput) => ipcRenderer.invoke(IP.addTorrent, input),
+  probeFtp: (input: FtpConnectInput) =>
+    ipcRenderer.invoke(IP.probeFtp, input) as Promise<FtpProbeResult>,
+  addFtp: (input: AddFtpInput) => ipcRenderer.invoke(IP.addFtp, input) as Promise<DownloadTask>,
+  chooseFile: () => ipcRenderer.invoke(IP.chooseFile) as Promise<string | null>,
   pauseTask: (id: string) => ipcRenderer.invoke(IP.pause, id) as Promise<void>,
   pauseAll: () => ipcRenderer.invoke(IP.pauseAll) as Promise<number>,
   pauseTasks: (ids: string[]) => ipcRenderer.invoke(IP.pauseTasks, ids) as Promise<number>,
@@ -77,8 +84,8 @@ const api: PulseAPI = {
   browserStatus: () => ipcRenderer.invoke(IP.browserStatus) as Promise<BrowserStatus>,
   browserPromptTasks: () =>
     ipcRenderer.invoke(IP.browserPromptTasks) as Promise<DownloadTask[]>,
-  browserPromptAction: (action: BrowserPromptAction, ids: string[]) =>
-    ipcRenderer.invoke(IP.browserPromptAction, action, ids) as Promise<BrowserPromptResult>,
+  browserPromptAction: (action: BrowserPromptAction, ids: string[], queueId?: string) =>
+    ipcRenderer.invoke(IP.browserPromptAction, action, ids, queueId) as Promise<BrowserPromptResult>,
   browserPromptResize: (height: number) => {
     ipcRenderer.send(IP.browserPromptResize, height)
   },

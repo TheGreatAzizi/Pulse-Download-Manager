@@ -558,7 +558,12 @@ export class BrowserBridge {
       ['queued', 'connecting', 'downloading', 'verifying'].includes(task.status)
     )
     const speed = tasks.reduce(
-      (sum, task) => sum + (task.status === 'downloading' ? task.speed : 0),
+      (sum, task) =>
+        sum +
+        (task.status === 'downloading' &&
+        !(task.kind === 'ftp' && task.ftp?.direction === 'upload')
+          ? task.speed
+          : 0),
       0
     )
     return {

@@ -196,6 +196,11 @@ export function isActive(task: DownloadTask): boolean {
   return task.status === 'downloading' || task.status === 'connecting' || task.status === 'verifying'
 }
 
+/** True while an FTP upload is transferring data. */
+export function isUploading(task: DownloadTask): boolean {
+  return task.kind === 'ftp' && task.ftp?.direction === 'upload' && task.status === 'downloading'
+}
+
 export function shortHash(hash: string): string {
   return hash ? hash.slice(0, 8) : ''
 }

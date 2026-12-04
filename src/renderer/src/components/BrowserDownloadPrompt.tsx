@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, Clock, Globe, ListPlus, Loader2, Trash2, X } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronRight,
+  Clock,
+  Globe,
+  ListPlus,
+  Loader2,
+  Trash2,
+  X
+} from 'lucide-react'
 import type { BrowserPromptAction, DownloadTask, Settings } from '@shared/types'
+import { DEFAULT_QUEUE_ID } from '@shared/queues'
 import { dictionaries, type Dict, type Lang } from '../i18n'
-import { cleanIpcError, hostOf } from '../lib/format'
+import { queueCopy } from '../queueI18n'
+import { cleanIpcError, cn, hostOf } from '../lib/format'
 import { Logo } from './primitives'
 
 /**
@@ -15,6 +27,8 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [busy, setBusy] = useState<BrowserPromptAction | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pickingQueue, setPickingQueue] = useState(false)
+  const [queueChoice, setQueueChoice] = useState(DEFAULT_QUEUE_ID)
   const contentRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -37,7 +51,16 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
 
   const lang: Lang = settings?.language ?? 'en'
   const t: Dict = dictionaries[lang] ?? dictionaries.en
+  const q = queueCopy[lang] ?? queueCopy.en
   const dir = lang === 'fa' ? 'rtl' : 'ltr'
+  const queues = settings?.queues?.length ? settings.queues : []
+  const defaultQueueId = settings?.defaultQueueId || queues[0]?.id || DEFAULT_QUEUE_ID
+  const queueLabel = (id: string, name: string): string =>
+    id === DEFAULT_QUEUE_ID ? q.defaultQueue : name || q.defaultQueue
+
+  useEffect(() => {
+    if (settings) setQueueChoice(settings.defaultQueueId || DEFAULT_QUEUE_ID)
+  }, [settings?.defaultQueueId])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -53,7 +76,7 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     const observer = new ResizeObserver(report)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [tasks.length, lang, error, settings])
+  }, [tasks.length, lang, error, settings, pickingQueue])
 
   const ids = tasks.map((task) => task.id)
   const multiple = tasks.length > 1
@@ -62,12 +85,16 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     : t.browserPrompt.title
   const hint = multiple ? t.browserPrompt.batchHint : t.browserPrompt.hint
 
-  const run = async (action: BrowserPromptAction): Promise<void> => {
+  const run = async (action: BrowserPromptAction, queueId?: string): Promise<void> => {
     if (busy) return
     setBusy(action)
     setError(null)
     try {
-      const result = await window.pulse.browserPromptAction(action, ids)
+      const result = await window.pulse.browserPromptAction(
+        action,
+        ids,
+        action === 'queue' ? queueId : undefined
+      )
       if (!result.ok) setError(result.error || t.browserPrompt.actionFailed)
     } catch (err) {
       setError(cleanIpcError(err, t.browserPrompt.actionFailed))
@@ -78,7 +105,12 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') void run('later')
+      if (event.key !== 'Escape') return
+      if (pickingQueue) {
+        setPickingQueue(false)
+        return
+      }
+      void run('later')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -163,48 +195,122 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
           </div>
         ) : null}
 
-        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void run('cancel')}
-            disabled={!!busy}
-            className="btn btn-ghost h-8 px-3 text-[10.5px]"
-          >
-            {busy === 'cancel' ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-            {multiple ? t.browserPrompt.cancelAll : t.browserPrompt.cancel}
-          </button>
-          <button
-            type="button"
-            onClick={() => void run('later')}
-            disabled={!!busy}
-            className="btn btn-soft h-8 px-3 text-[10.5px]"
-          >
-            {busy === 'later' ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
-            {multiple ? t.browserPrompt.laterAll : t.browserPrompt.later}
-          </button>
-          <button
-            type="button"
-            onClick={() => void run('queue')}
-            disabled={!!busy}
-            className="btn btn-soft h-8 px-3 text-[10.5px]"
-          >
-            {busy === 'queue' ? <Loader2 size={13} className="animate-spin" /> : <ListPlus size={13} />}
-            {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
-          </button>
-          <button
-            type="button"
-            onClick={() => void run('now')}
-            disabled={!!busy}
-            className="btn btn-primary h-8 min-w-[120px] px-3.5 text-[10.5px]"
-          >
-            {busy === 'now' ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <ArrowDownToLine size={13} />
-            )}
-            {multiple ? t.browserPrompt.startAll : t.browserPrompt.startNow}
-          </button>
-        </div>
+        {pickingQueue ? (
+          <div className="mt-3.5 rounded-xl border border-brand/25 bg-brand/5 p-2.5">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+              <ListPlus size={13} className="text-brand" />
+              {t.browserPrompt.chooseQueue}
+            </div>
+            <p className="mt-0.5 text-[9.5px] leading-relaxed text-faint">
+              {t.browserPrompt.chooseQueueHint}
+            </p>
+            <div className="mt-2 space-y-1">
+              {queues.map((queue) => {
+                const active = queueChoice === queue.id
+                return (
+                  <button
+                    key={queue.id}
+                    type="button"
+                    onClick={() => setQueueChoice(queue.id)}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start transition',
+                      active
+                        ? 'border-brand/45 bg-brand/10 text-ink'
+                        : 'border-line bg-elev/40 text-muted hover:text-ink'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'grid h-4 w-4 shrink-0 place-items-center rounded-full border',
+                        active ? 'border-brand bg-brand text-white' : 'border-line'
+                      )}
+                    >
+                      {active ? <Check size={10} /> : null}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[10.5px] font-semibold">
+                      {queueLabel(queue.id, queue.name)}
+                    </span>
+                    {queue.id === defaultQueueId ? (
+                      <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-0.5 text-[8.5px] font-semibold text-brand">
+                        {q.defaultBadge}
+                      </span>
+                    ) : null}
+                    <ChevronRight size={11} className="shrink-0 text-faint rtl:rotate-180" />
+                  </button>
+                )
+              })}
+            </div>
+            <div className="mt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPickingQueue(false)}
+                disabled={!!busy}
+                className="btn btn-ghost h-8 px-3 text-[10.5px]"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => void run('queue', queueChoice)}
+                disabled={!!busy}
+                className="btn btn-primary h-8 px-3.5 text-[10.5px]"
+              >
+                {busy === 'queue' ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <ListPlus size={13} />
+                )}
+                {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => void run('cancel')}
+              disabled={!!busy}
+              className="btn btn-ghost h-8 px-3 text-[10.5px]"
+            >
+              {busy === 'cancel' ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+              {multiple ? t.browserPrompt.cancelAll : t.browserPrompt.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={() => void run('later')}
+              disabled={!!busy}
+              className="btn btn-soft h-8 px-3 text-[10.5px]"
+            >
+              {busy === 'later' ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
+              {multiple ? t.browserPrompt.laterAll : t.browserPrompt.later}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null)
+                setPickingQueue(true)
+              }}
+              disabled={!!busy}
+              className="btn btn-soft h-8 px-3 text-[10.5px]"
+            >
+              <ListPlus size={13} />
+              {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
+            </button>
+            <button
+              type="button"
+              onClick={() => void run('now')}
+              disabled={!!busy}
+              className="btn btn-primary h-8 min-w-[120px] px-3.5 text-[10.5px]"
+            >
+              {busy === 'now' ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <ArrowDownToLine size={13} />
+              )}
+              {multiple ? t.browserPrompt.startAll : t.browserPrompt.startNow}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

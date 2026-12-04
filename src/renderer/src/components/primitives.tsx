@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Magnet,
   Music,
+  Server,
   Video as Youtube
 } from 'lucide-react'
 import type { DownloadTask, TaskStatus } from '@shared/types'
@@ -57,6 +58,8 @@ export function KindIcon({ task, size = 42 }: { task: DownloadTask; size?: numbe
     Icon = Youtube
   } else if (task.kind === 'torrent') {
     Icon = Magnet
+  } else if (task.kind === 'ftp') {
+    Icon = Server
   } else {
     switch (task.category) {
       case 'video':

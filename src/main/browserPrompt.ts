@@ -68,7 +68,11 @@ export class BrowserPromptWindow {
     if (this.shown) this.reveal()
   }
 
-  async resolve(action: BrowserPromptAction, ids: string[]): Promise<BrowserPromptResult> {
+  async resolve(
+    action: BrowserPromptAction,
+    ids: string[],
+    queueId?: string
+  ): Promise<BrowserPromptResult> {
     const wanted = new Set(ids)
     const targets = this.pending().filter((task) => wanted.has(task.id))
     if (!targets.length) {
@@ -79,7 +83,7 @@ export class BrowserPromptWindow {
     let count = 0
     try {
       if (action === 'now') count = this.manager.startTasksNow(targetIds)
-      else if (action === 'queue') count = this.manager.queueTasksLater(targetIds)
+      else if (action === 'queue') count = this.manager.queueTasksLater(targetIds, queueId)
       else if (action === 'cancel') count = await this.manager.removeTasks(targetIds, false)
       else count = targetIds.length
     } catch (err) {

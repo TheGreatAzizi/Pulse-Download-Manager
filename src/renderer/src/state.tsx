@@ -32,6 +32,7 @@ export type ViewId =
   | 'youtube'
   | 'torrents'
   | 'direct'
+  | 'ftp'
   | 'github'
   | 'video'
   | 'audio'

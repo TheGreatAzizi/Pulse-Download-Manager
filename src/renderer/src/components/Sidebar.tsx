@@ -17,6 +17,7 @@ import {
   Magnet,
   Music,
   PauseCircle,
+  Server,
   Settings,
   SlidersHorizontal,
   Video as Youtube
@@ -56,6 +57,7 @@ export function Sidebar(): React.JSX.Element {
       youtube: 0,
       torrents: 0,
       direct: 0,
+      ftp: 0,
       video: 0,
       audio: 0,
       image: 0,
@@ -71,6 +73,7 @@ export function Sidebar(): React.JSX.Element {
       if (task.status === 'error') c.error++
       if (task.kind === 'youtube') c.youtube++
       else if (task.kind === 'torrent') c.torrents++
+      else if (task.kind === 'ftp') c.ftp++
       else c.direct++
       const cat = (task.category || 'other') as keyof typeof c
       if (cat in c) c[cat]++
@@ -132,6 +135,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<Youtube size={16} />} label={t.nav.youtube} count={counts.youtube} active={view === 'youtube'} onClick={() => selectView('youtube')} />
           <Item icon={<Magnet size={16} />} label={t.nav.torrents} count={counts.torrents} active={view === 'torrents'} onClick={() => selectView('torrents')} />
           <Item icon={<Globe size={16} />} label={t.nav.direct} count={counts.direct} active={view === 'direct'} onClick={() => selectView('direct')} />
+          <Item icon={<Server size={16} />} label={t.nav.ftp} count={counts.ftp} active={view === 'ftp'} onClick={() => selectView('ftp')} />
           <Item icon={<GitBranch size={16} />} label={t.nav.github} count={0} active={view === 'github'} onClick={() => selectView('github')} />
         </Section>
 

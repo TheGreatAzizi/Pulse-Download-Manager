@@ -2,12 +2,14 @@ import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from 'electron'
 import { statfs } from 'node:fs/promises'
 import type {
   AddDownloadInput,
+  AddFtpInput,
   AddTorrentInput,
   AppSnapshot,
   BrowserPromptAction,
   BrowserPromptResult,
   BrowserStatus,
   DownloadTask,
+  FtpConnectInput,
   MainEvent,
   Settings,
   UpdateInfo
@@ -24,7 +26,11 @@ interface BrowserIpc {
   openFolder: () => Promise<void>
   onSettings: (settings: Settings) => void
   promptTasks: () => DownloadTask[]
-  promptAction: (action: BrowserPromptAction, ids: string[]) => Promise<BrowserPromptResult>
+  promptAction: (
+    action: BrowserPromptAction,
+    ids: string[],
+    queueId?: string
+  ) => Promise<BrowserPromptResult>
   promptResize: (height: number) => void
 }
 
@@ -95,6 +101,10 @@ export function registerIpc(
   handle(IP.addDownload, (input: AddDownloadInput) => manager.addDownload(input))
 
   handle(IP.addTorrent, (input: AddTorrentInput) => manager.addTorrent(input))
+
+  handle(IP.probeFtp, (input: FtpConnectInput) => manager.probeFtp(input))
+
+  handle(IP.addFtp, (input: AddFtpInput) => manager.addFtp(input))
 
   handle(IP.pause, (id: string) => manager.pause(id))
 
@@ -188,6 +198,16 @@ export function registerIpc(
     return result.canceled ? null : result.filePaths[0] || null
   })
 
+  handle(IP.chooseFile, async () => {
+    const win = getWindow()
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Choose a file to upload',
+      properties: ['openFile'],
+      filters: [{ name: 'All files', extensions: ['*'] }]
+    })
+    return result.canceled ? null : result.filePaths[0] || null
+  })
+
   handle(IP.revealDir, (dir: string) => manager.revealDir(dir))
 
   handle(IP.openExternal, async (url: string) => {
@@ -211,9 +231,9 @@ export function registerIpc(
 
   handleQuiet(IP.browserPromptTasks, () => browser.promptTasks())
 
-  handleQuiet(IP.browserPromptAction, (action: BrowserPromptAction, ids: unknown) => {
+  handleQuiet(IP.browserPromptAction, (action: BrowserPromptAction, ids: unknown, queueId: unknown) => {
     const list = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
-    return browser.promptAction(action, list)
+    return browser.promptAction(action, list, typeof queueId === 'string' ? queueId : undefined)
   })
 
   ipcMain.on(IP.browserPromptResize, (_event, height: unknown) => {

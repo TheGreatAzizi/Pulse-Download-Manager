@@ -33,7 +33,7 @@
 
 ## Overview
 
-Pulse is a desktop download manager built with Electron, React and TypeScript. It combines a multi-connection HTTP engine, yt-dlp for video and audio, HLS/DASH manifest downloads, and a BitTorrent client in one clean interface.
+Pulse is a desktop download manager built with Electron, React and TypeScript. It combines a multi-connection HTTP engine, yt-dlp for video and audio, HLS/DASH manifest downloads, FTP and FTPS transfers, and a BitTorrent client in one clean interface.
 
 The app is local-first. Settings, task history and downloaded files stay on your machine. Pulse runs on Windows and Linux, ships in English, Persian (RTL), Japanese and Russian, and includes light and dark themes.
 
@@ -46,6 +46,7 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | Video and audio | yt-dlp integration, 1000+ supported sites, quality selection, audio extraction, subtitles, thumbnails, playlists |
 | HLS and DASH | Manifest detection, stream analysis, quality selection, Referer and cookie forwarding, browser-captured streams |
 | BitTorrent | Magnet links and `.torrent` files, file selection, secure resume, peer and seeder stats, upload ratio |
+| FTP and FTPS | Download from or upload to FTP servers, explicit TLS, anonymous or password login, resume for downloads |
 | Browser integration | Chrome/Edge extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
@@ -121,8 +122,21 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Video or audio:** paste a YouTube or supported site URL, then choose the quality or audio-only mode.
    - **HLS or DASH:** open the **HLS/DASH** tab and paste a `.m3u8` playlist or `.mpd` manifest.
    - **BitTorrent:** open a magnet link or a `.torrent` file.
+   - **FTP or FTPS:** open the **FTP** tab, enter the server and remote path, then download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
+
+## FTP and FTPS
+
+Open **New download → FTP** to transfer files over FTP or FTPS.
+
+- **Download:** enter the server, port and remote file path, then choose **Analyze** to confirm the size and name. Pulse saves the file in the selected folder and can resume interrupted downloads when the server supports it.
+- **Upload:** choose a local file and a remote folder. End the remote path with `/` to keep the local file name, or enter a full remote path to rename it.
+- **FTPS:** turn on **Use FTPS (TLS)** for explicit TLS, or paste an `ftps://` link.
+- **Credentials:** anonymous access works with an empty username. Passwords are kept only in the local task state so Pulse can retry the transfer.
+- **Safety:** removing an upload task never deletes the original file on your computer.
+
+FTP links can also be pasted into the **Direct link** tab. Pulse detects `ftp://` and `ftps://` URLs and moves them to the FTP tab.
 
 ## Browser extension
 

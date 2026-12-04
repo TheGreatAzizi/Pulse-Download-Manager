@@ -16,12 +16,20 @@ import {
   Magnet,
   Plus,
   Search,
+  Server,
   ShieldCheck,
+  Upload,
   Video as Youtube,
   X,
   Zap
 } from 'lucide-react'
-import type { ProbeResult, YoutubeFormatOption, YoutubeProbe } from '@shared/types'
+import type {
+  FtpConnectInput,
+  FtpProbeResult,
+  ProbeResult,
+  YoutubeFormatOption,
+  YoutubeProbe
+} from '@shared/types'
 import { DEFAULT_QUEUE_ID } from '@shared/queues'
 import { MAX_BATCH_URLS, isDirectBatchUrl, manifestKind } from '@shared/urls'
 import { useApp } from '../state'
@@ -29,7 +37,7 @@ import { queueCopy } from '../queueI18n'
 import { Modal } from './Modal'
 import { cleanIpcError, cn, formatBytes, formatDuration, hostOf } from '../lib/format'
 
-type Tab = 'link' | 'video' | 'vod' | 'torrent' | 'batch'
+type Tab = 'link' | 'video' | 'vod' | 'torrent' | 'batch' | 'ftp'
 
 interface BatchParsed {
   entered: number
@@ -68,6 +76,10 @@ function toBase64(buffer: ArrayBuffer): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
   }
   return btoa(binary)
+}
+
+function baseName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() || path
 }
 
 function videoIdFrom(url: string): string | undefined {
@@ -116,6 +128,16 @@ export function AddDownloadModal(): React.JSX.Element {
   const [dragOver, setDragOver] = useState(false)
   const [batchText, setBatchText] = useState('')
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null)
+  const [ftpMode, setFtpMode] = useState<'download' | 'upload'>('download')
+  const [ftpHost, setFtpHost] = useState('')
+  const [ftpPort, setFtpPort] = useState('21')
+  const [ftpSecure, setFtpSecure] = useState(false)
+  const [ftpUser, setFtpUser] = useState('')
+  const [ftpPass, setFtpPass] = useState('')
+  const [ftpRemote, setFtpRemote] = useState('')
+  const [ftpProbe, setFtpProbe] = useState<FtpProbeResult | null>(null)
+  const [ftpLocal, setFtpLocal] = useState('')
+  const [ftpTesting, setFtpTesting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const skipAuto = useRef(false)
 
@@ -146,6 +168,16 @@ export function AddDownloadModal(): React.JSX.Element {
     setSequential(true)
     setBatchText(addInitial?.batchUrls?.join('\n') || '')
     setBatchProgress(null)
+    setFtpMode('download')
+    setFtpHost('')
+    setFtpPort('21')
+    setFtpSecure(false)
+    setFtpUser('')
+    setFtpPass('')
+    setFtpRemote('')
+    setFtpProbe(null)
+    setFtpLocal('')
+    setFtpTesting(false)
     setDir(settings.downloadDir)
     setQueueId(settings.defaultQueueId)
     setConnections(settings.connections)
@@ -167,6 +199,10 @@ export function AddDownloadModal(): React.JSX.Element {
 
   const analyzeLink = async (raw?: string): Promise<void> => {
     const target = (raw ?? url).trim()
+    if (/^ftps?:\/\//i.test(target)) {
+      openFtpUrl(target)
+      return
+    }
     if (!/^https?:\/\//i.test(target)) {
       setError(t.add.errorUrl)
       return
@@ -233,6 +269,10 @@ export function AddDownloadModal(): React.JSX.Element {
       setTab('torrent')
       return
     }
+    if (/^ftps?:\/\//i.test(text)) {
+      openFtpUrl(text)
+      return
+    }
     setUrl(text)
     if (tab === 'video') void analyzeVideo(text)
     else if (tab === 'vod') void analyzeVideo(text, true)
@@ -251,6 +291,81 @@ export function AddDownloadModal(): React.JSX.Element {
   const chooseDir = async (): Promise<void> => {
     const chosen = await window.pulse.chooseDir(dir, t.add.chooseFolder, t.add.selectFolder)
     if (chosen) setDir(chosen)
+  }
+
+  const ftpPortNumber = (): number | undefined => {
+    const port = Number(ftpPort)
+    return Number.isFinite(port) && port > 0 ? Math.min(65535, Math.round(port)) : undefined
+  }
+
+  const probeFtp = async (input: FtpConnectInput): Promise<void> => {
+    setFtpTesting(true)
+    setError(null)
+    try {
+      const result = await window.pulse.probeFtp(input)
+      setFtpProbe(result)
+      setFileName(result.fileName)
+      setFtpRemote(result.remotePath)
+    } catch (err) {
+      setFtpProbe(null)
+      setError(cleanIpcError(err, t.add.ftp.errorProbe))
+    } finally {
+      setFtpTesting(false)
+    }
+  }
+
+  const analyzeFtp = async (): Promise<void> => {
+    if (!ftpHost.trim()) {
+      setError(t.add.ftp.errorHost)
+      return
+    }
+    if (!ftpRemote.trim()) {
+      setError(t.add.ftp.errorPath)
+      return
+    }
+    await probeFtp({
+      host: ftpHost.trim(),
+      port: ftpPortNumber(),
+      secure: ftpSecure,
+      username: ftpUser.trim() || undefined,
+      password: ftpPass || undefined,
+      remotePath: ftpRemote.trim()
+    })
+  }
+
+  const openFtpUrl = (raw: string): void => {
+    try {
+      const parsed = new URL(raw.trim())
+      const path = decodeURIComponent(parsed.pathname || '/')
+      setFtpMode('download')
+      setFtpHost(parsed.hostname)
+      setFtpPort(parsed.port || '21')
+      setFtpSecure(parsed.protocol === 'ftps:')
+      setFtpUser(decodeURIComponent(parsed.username || ''))
+      setFtpPass(decodeURIComponent(parsed.password || ''))
+      setFtpRemote(path)
+      setFtpProbe(null)
+      setUrl('')
+      setTab('ftp')
+      setError(null)
+      void probeFtp({
+        host: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : undefined,
+        secure: parsed.protocol === 'ftps:',
+        username: decodeURIComponent(parsed.username || '') || undefined,
+        password: decodeURIComponent(parsed.password || '') || undefined,
+        remotePath: path
+      })
+    } catch {
+      setError(t.add.errorUrl)
+    }
+  }
+
+  const chooseFtpFile = async (): Promise<void> => {
+    const chosen = await window.pulse.chooseFile()
+    if (!chosen) return
+    setFtpLocal(chosen)
+    setError(null)
   }
 
   const pasteBatch = async (): Promise<void> => {
@@ -295,6 +410,8 @@ export function AddDownloadModal(): React.JSX.Element {
       if (/^magnet:/i.test(text)) {
         setTab('torrent')
         setMagnet(text)
+      } else if (/^ftps?:\/\//i.test(text)) {
+        openFtpUrl(text)
       } else if (/^https?:/i.test(text)) {
         setUrl(text)
         const manifest = manifestKind(text)
@@ -310,6 +427,44 @@ export function AddDownloadModal(): React.JSX.Element {
     setSelectedId(id)
     setView('all')
     closeAdd()
+  }
+
+  const submitFtp = async (start: boolean): Promise<void> => {
+    if (!ftpHost.trim()) {
+      setError(t.add.ftp.errorHost)
+      return
+    }
+    if (!ftpRemote.trim()) {
+      setError(t.add.ftp.errorPath)
+      return
+    }
+    if (ftpMode === 'upload' && !ftpLocal) {
+      setError(t.add.ftp.errorLocal)
+      return
+    }
+    setError(null)
+    setBusy(true)
+    try {
+      const task = await window.pulse.addFtp({
+        host: ftpHost.trim(),
+        port: ftpPortNumber(),
+        secure: ftpSecure,
+        username: ftpUser.trim() || undefined,
+        password: ftpPass || undefined,
+        remotePath: ftpRemote.trim(),
+        direction: ftpMode,
+        localPath: ftpMode === 'upload' ? ftpLocal : undefined,
+        fileName: ftpMode === 'download' ? fileName.trim() || undefined : undefined,
+        dir,
+        queueId,
+        start
+      })
+      finish(task.id, start)
+    } catch (err) {
+      setError(cleanIpcError(err, t.add.ftp.errorProbe))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const submitPlaylist = async (start = true): Promise<void> => {
@@ -417,6 +572,10 @@ export function AddDownloadModal(): React.JSX.Element {
   }
 
   const submit = async (start = true): Promise<void> => {
+    if (tab === 'ftp') {
+      await submitFtp(start)
+      return
+    }
     if (tab === 'batch') {
       await submitBatch(start)
       return
@@ -430,7 +589,7 @@ export function AddDownloadModal(): React.JSX.Element {
     try {
       if (tab === 'link') {
         const target = url.trim()
-        if (!/^https?:\/\//i.test(target) && !/^ftp:\/\//i.test(target)) {
+        if (!/^https?:\/\//i.test(target) && !/^ftps?:\/\//i.test(target)) {
           setError(t.add.errorUrl)
           setBusy(false)
           return
@@ -530,12 +689,14 @@ export function AddDownloadModal(): React.JSX.Element {
     { id: 'video', label: t.add.tabs.video, icon: <Youtube size={14} /> },
     { id: 'vod', label: t.add.tabs.vod, icon: <Film size={14} /> },
     { id: 'torrent', label: t.add.tabs.torrent, icon: <Magnet size={14} /> },
+    { id: 'ftp', label: t.add.tabs.ftp, icon: <Server size={14} /> },
     { id: 'batch', label: t.add.tabs.batch, icon: <ListPlus size={14} /> }
   ]
 
   const selectedOption = yt?.formats.find((f) => f.id === selectedFormat)
   const videoFormats = yt?.formats.filter((f) => !f.audioOnly) || []
   const audioFormats = yt?.formats.filter((f) => f.audioOnly) || []
+  const ftpInvalid = !ftpHost.trim() || !ftpRemote.trim() || (ftpMode === 'upload' && !ftpLocal)
 
   return (
     <Modal open={addOpen} onClose={requestClose} width={800} className="flex max-h-[90vh] flex-col" label={t.add.title}>
@@ -558,7 +719,7 @@ export function AddDownloadModal(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="relative mt-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev/50 p-1 sm:grid-cols-5">
+        <div className="relative mt-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev/50 p-1 sm:grid-cols-6">
           {tabs.map((item) => (
             <button
               key={item.id}
@@ -1099,6 +1260,237 @@ export function AddDownloadModal(): React.JSX.Element {
           </div>
         ) : null}
 
+        {tab === 'ftp' ? (
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev/40 p-1">
+              {(['download', 'upload'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setFtpMode(mode)
+                    setFtpProbe(null)
+                    setFtpRemote('')
+                    setError(null)
+                  }}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-lg py-2 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60',
+                    ftpMode === mode
+                      ? 'bg-panel text-ink ring-1 ring-line2'
+                      : 'text-muted hover:text-ink'
+                  )}
+                >
+                  {mode === 'download' ? <ArrowDownToLine size={13} /> : <Upload size={13} />}
+                  {mode === 'download' ? t.add.ftp.download : t.add.ftp.upload}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_92px_auto] sm:items-end">
+              <Labeled label={t.add.ftp.server}>
+                <input
+                  value={ftpHost}
+                  autoFocus
+                  onChange={(e) => {
+                    setFtpHost(e.target.value)
+                    setFtpProbe(null)
+                  }}
+                  placeholder="ftp.example.com"
+                  aria-label={t.add.ftp.server}
+                  className="field h-10 w-full px-3 text-[11.5px]"
+                  dir="ltr"
+                />
+              </Labeled>
+              <Labeled label={t.add.ftp.port}>
+                <input
+                  value={ftpPort}
+                  onChange={(e) => setFtpPort(e.target.value.replace(/[^\d]/g, ''))}
+                  inputMode="numeric"
+                  placeholder="21"
+                  aria-label={t.add.ftp.port}
+                  className="field h-10 w-full px-3 text-[11.5px]"
+                  dir="ltr"
+                />
+              </Labeled>
+              <button
+                type="button"
+                onClick={() => setFtpSecure((value) => !value)}
+                className={cn(
+                  'flex h-10 items-center gap-2 rounded-lg border px-3 text-[10.5px] font-semibold transition',
+                  ftpSecure
+                    ? 'border-ok/40 bg-ok/10 text-ok'
+                    : 'border-line bg-elev/25 text-muted hover:text-ink'
+                )}
+                aria-pressed={ftpSecure}
+              >
+                <span
+                  className={cn(
+                    'grid h-4 w-4 place-items-center rounded border',
+                    ftpSecure ? 'border-ok bg-ok text-white' : 'border-line2'
+                  )}
+                >
+                  {ftpSecure ? <Check size={10} strokeWidth={3} /> : null}
+                </span>
+                {t.add.ftp.secure}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Labeled label={t.add.ftp.username} hint={t.add.ftp.anonymousHint}>
+                <input
+                  value={ftpUser}
+                  onChange={(e) => setFtpUser(e.target.value)}
+                  autoComplete="username"
+                  placeholder="anonymous"
+                  aria-label={t.add.ftp.username}
+                  className="field h-9 w-full px-3 text-[11.5px]"
+                  dir="ltr"
+                />
+              </Labeled>
+              <Labeled label={t.add.ftp.password}>
+                <input
+                  value={ftpPass}
+                  onChange={(e) => setFtpPass(e.target.value)}
+                  type="password"
+                  autoComplete="current-password"
+                  aria-label={t.add.ftp.password}
+                  className="field h-9 w-full px-3 text-[11.5px]"
+                  dir="ltr"
+                />
+              </Labeled>
+            </div>
+
+            {ftpMode === 'download' ? (
+              <>
+                <Labeled label={t.add.ftp.remoteFile} hint={t.add.ftp.remoteFileHint}>
+                  <div className="flex gap-2">
+                    <input
+                      value={ftpRemote}
+                      onChange={(e) => {
+                        setFtpRemote(e.target.value)
+                        setFtpProbe(null)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void analyzeFtp()
+                      }}
+                      placeholder="/folder/file.zip"
+                      aria-label={t.add.ftp.remoteFile}
+                      className="field h-10 min-w-0 flex-1 px-3 text-[11.5px]"
+                      dir="ltr"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-soft h-10 px-3.5 text-[11px]"
+                      onClick={() => void analyzeFtp()}
+                      disabled={ftpTesting || busy}
+                    >
+                      {ftpTesting ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
+                      {ftpTesting ? t.add.analyzing : t.add.analyze}
+                    </button>
+                  </div>
+                </Labeled>
+
+                {ftpProbe ? (
+                  <div className="anim-rise rounded-xl border border-line bg-elev/45 p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand">
+                        <Server size={17} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[12px] font-semibold" dir="auto">
+                          {ftpProbe.fileName}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted">
+                          <span dir="ltr">{ftpHost}</span>
+                          <span>·</span>
+                          <span className="tabular" dir="ltr">
+                            {ftpProbe.size ? formatBytes(ftpProbe.size) : t.row.unknownSize}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Labeled label={t.add.fileName}>
+                    <input
+                      value={fileName}
+                      onChange={(e) => setFileName(e.target.value)}
+                      placeholder={ftpProbe?.fileName || 'file.zip'}
+                      aria-label={t.add.fileName}
+                      className="field h-9 w-full px-3 text-[11.5px]"
+                      dir="auto"
+                    />
+                  </Labeled>
+                  <Labeled label={t.add.saveTo}>
+                    <div className="flex gap-1.5">
+                      <input
+                        value={dir}
+                        onChange={(e) => setDir(e.target.value)}
+                        aria-label={t.add.saveTo}
+                        className="field h-9 min-w-0 flex-1 px-3 text-[10.5px]"
+                        dir="ltr"
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn h-9! w-9! border border-line"
+                        onClick={() => void chooseDir()}
+                        aria-label={t.add.browse}
+                      >
+                        <FolderOpen size={14} />
+                      </button>
+                    </div>
+                  </Labeled>
+                </div>
+              </>
+            ) : (
+              <>
+                <Labeled label={t.add.ftp.chooseFile} hint={t.add.ftp.uploadNote}>
+                  <button
+                    type="button"
+                    onClick={() => void chooseFtpFile()}
+                    disabled={busy}
+                    className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line2 bg-elev/20 px-3 py-3 text-start transition hover:border-brand/40 hover:bg-elev/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand/12 text-brand">
+                      <FileUp size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[11.5px] font-semibold" dir="auto">
+                        {ftpLocal ? baseName(ftpLocal) : t.add.ftp.noFile}
+                      </span>
+                      {ftpLocal ? (
+                        <span className="mt-0.5 block truncate text-[9.5px] text-faint" dir="ltr">
+                          {ftpLocal}
+                        </span>
+                      ) : null}
+                    </span>
+                    <FolderOpen size={15} className="shrink-0 text-faint" />
+                  </button>
+                </Labeled>
+
+                <Labeled label={t.add.ftp.remoteFolder} hint={t.add.ftp.remoteFolderHint}>
+                  <input
+                    value={ftpRemote}
+                    onChange={(e) => setFtpRemote(e.target.value)}
+                    placeholder="/uploads/"
+                    aria-label={t.add.ftp.remoteFolder}
+                    className="field h-10 w-full px-3 text-[11.5px]"
+                    dir="ltr"
+                  />
+                </Labeled>
+              </>
+            )}
+
+            <div className="flex items-start gap-2 rounded-xl border border-line bg-elev/25 px-3 py-2.5 text-[9.5px] leading-relaxed text-muted">
+              <ShieldCheck size={13} className="mt-[1px] shrink-0 text-ok" />
+              {t.add.ftp.note}
+            </div>
+          </div>
+        ) : null}
+
         {tab === 'batch' ? (
           <div className="space-y-3.5">
             <Labeled label={t.add.batch.linksLabel} hint={t.add.batch.linksHint}>
@@ -1199,8 +1591,8 @@ export function AddDownloadModal(): React.JSX.Element {
             </>
           ) : (
             <>
-              {tab === 'torrent' ? <Magnet size={11} /> : tab === 'video' ? <Youtube size={11} /> : tab === 'vod' ? <Film size={11} /> : <Globe size={11} />}
-              {hostOf(tab === 'torrent' ? magnet || torrentPath || '' : url)}
+              {tab === 'torrent' ? <Magnet size={11} /> : tab === 'ftp' ? <Server size={11} /> : tab === 'video' ? <Youtube size={11} /> : tab === 'vod' ? <Film size={11} /> : <Globe size={11} />}
+              {tab === 'ftp' ? (ftpHost || t.add.ftp.server) : hostOf(tab === 'torrent' ? magnet || torrentPath || '' : url)}
             </>
           )}
         </div>
@@ -1233,12 +1625,13 @@ export function AddDownloadModal(): React.JSX.Element {
               (tab === 'video' && (!yt || analyzing || (yt.isPlaylist && !(yt.entries || []).length))) ||
               (tab === 'vod' && (!yt || analyzing)) ||
               (tab === 'torrent' && !magnet.trim() && !torrentPath && !torrentData) ||
-              (tab === 'batch' && !batchParsed.valid.length)
+              (tab === 'batch' && !batchParsed.valid.length) ||
+              (tab === 'ftp' && ftpInvalid)
             }
             className="btn btn-soft h-9 px-3.5 text-[11.5px]"
           >
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Clock size={14} />}
-            {t.add.startLater}
+            {tab === 'ftp' && ftpMode === 'upload' ? t.add.ftp.uploadLater : t.add.startLater}
           </button>
           <button
             type="button"
@@ -1249,11 +1642,18 @@ export function AddDownloadModal(): React.JSX.Element {
               (tab === 'video' && (!yt || analyzing || (yt.isPlaylist && !(yt.entries || []).length))) ||
               (tab === 'vod' && (!yt || analyzing)) ||
               (tab === 'torrent' && !magnet.trim() && !torrentPath && !torrentData) ||
-              (tab === 'batch' && !batchParsed.valid.length)
+              (tab === 'batch' && !batchParsed.valid.length) ||
+              (tab === 'ftp' && ftpInvalid)
             }
             className="btn btn-primary h-9 min-w-[132px] px-4 text-[11.5px]"
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <ArrowDownToLine size={14} />}
+            {busy ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : tab === 'ftp' && ftpMode === 'upload' ? (
+              <Upload size={14} />
+            ) : (
+              <ArrowDownToLine size={14} />
+            )}
             {tab === 'batch'
               ? busy && batchProgress
                 ? t.add.batch.addingCount
@@ -1262,9 +1662,13 @@ export function AddDownloadModal(): React.JSX.Element {
                 : t.add.batch.addCount.replace('{count}', String(batchParsed.valid.length))
               : tab === 'torrent'
                 ? t.add.addToQueue
-                : tab === 'video' && yt?.isPlaylist
-                  ? t.add.downloadAll
-                  : t.add.start}
+                : tab === 'ftp'
+                  ? ftpMode === 'upload'
+                    ? t.add.ftp.upload
+                    : t.add.start
+                  : tab === 'video' && yt?.isPlaylist
+                    ? t.add.downloadAll
+                    : t.add.start}
           </button>
         </div>
       </div>
