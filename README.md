@@ -21,6 +21,7 @@
 <p align="center">
   <a href="#features">Features</a> |
   <a href="#screenshots">Screenshots</a> |
+  <a href="#ftp-and-ftps">FTP browser</a> |
   <a href="#download">Download</a> |
   <a href="#browser-extension">Browser extension</a> |
   <a href="#multi-network-downloads">Multi-network</a> |
@@ -46,7 +47,7 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | Video and audio | yt-dlp integration, 1000+ supported sites, quality selection, audio extraction, subtitles, thumbnails, playlists |
 | HLS and DASH | Manifest detection, stream analysis, quality selection, Referer and cookie forwarding, browser-captured streams |
 | BitTorrent | Magnet links and `.torrent` files, file selection, secure resume, peer and seeder stats, upload ratio |
-| FTP and FTPS | Download from or upload to FTP servers, explicit TLS, anonymous or password login, resume for downloads |
+| FTP and FTPS | Two-pane local and remote file browser, folder navigation, download and upload, explicit TLS, resume for downloads |
 | Browser integration | Chrome/Edge extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
@@ -66,6 +67,10 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | HLS/DASH download | GitHub browser |
 | --- | --- |
 | ![HLS and DASH download][add-download-vod] | ![GitHub browser][github-browser] |
+
+| FTP and FTPS browser |
+| --- |
+| ![FTP two-pane browser showing local and remote sites, connection settings and upload controls][ftp-browser] |
 
 | Settings | Multi-network adapters |
 | --- | --- |
@@ -122,19 +127,22 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Video or audio:** paste a YouTube or supported site URL, then choose the quality or audio-only mode.
    - **HLS or DASH:** open the **HLS/DASH** tab and paste a `.m3u8` playlist or `.mpd` manifest.
    - **BitTorrent:** open a magnet link or a `.torrent` file.
-   - **FTP or FTPS:** open the **FTP** tab, enter the server and remote path, then download or upload.
+   - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
 
 ## FTP and FTPS
 
-Open **New download → FTP** to transfer files over FTP or FTPS.
+Open **New download → FTP** to use the two-pane file browser for FTP or FTPS transfers.
 
-- **Download:** enter the server, port and remote file path, then choose **Analyze** to confirm the size and name. Pulse saves the file in the selected folder and can resume interrupted downloads when the server supports it.
-- **Upload:** choose a local file and a remote folder. End the remote path with `/` to keep the local file name, or enter a full remote path to rename it.
-- **FTPS:** turn on **Use FTPS (TLS)** for explicit TLS, or paste an `ftps://` link.
-- **Credentials:** anonymous access works with an empty username. Passwords are kept only in the local task state so Pulse can retry the transfer.
-- **Safety:** removing an upload task never deletes the original file on your computer.
+![Pulse FTP browser with local and remote panels, connection controls and upload destination][ftp-browser]
+
+1. Enter the server address and port. Add a username and password if required, enable **Use FTPS (TLS)** for explicit TLS, then select **Connect**.
+2. Browse the local and remote panels independently. Use the path field, **Up one level** and refresh controls to navigate folders. Single-click a file to select it; double-click a folder to open it.
+3. For a **download**, select a remote file, choose its local destination folder and filename, then start the transfer or save it for later.
+4. For an **upload**, select a local file and set the destination remote folder. Pulse uploads using the selected local filename.
+
+Downloads can resume when the server supports it. Anonymous access is available by leaving the username blank. Credentials are kept in the local task state so Pulse can retry a transfer. Removing an upload task does not delete the original file on your computer.
 
 FTP links can also be pasted into the **Direct link** tab. Pulse detects `ftp://` and `ftps://` URLs and moves them to the FTP tab.
 
@@ -371,3 +379,4 @@ The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) Persian font i
 [settings-about]: docs/screenshots/final/settings-about-light.png
 [ext-popup]: docs/screenshots/final/extension-popup.png
 [ext-options]: docs/screenshots/final/extension-options.png
+[ftp-browser]: docs/screenshots/final/ftp-browser-upload.png
