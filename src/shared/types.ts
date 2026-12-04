@@ -442,7 +442,7 @@ export interface GithubSearchResult {
 
 export interface MangaSearchItem {
   id: string
-  source: 'mangadex' | 'asura'
+  source: 'asura'
   title: string
   description?: string
   status?: string
@@ -453,7 +453,7 @@ export interface MangaSearchItem {
 
 export interface MangaChapter {
   id: string
-  source: 'mangadex' | 'asura'
+  source: 'asura'
   name: string
   number?: string
   language: string
@@ -466,10 +466,6 @@ export interface MangaDetails extends MangaSearchItem {
   chapters: MangaChapter[]
 }
 
-export interface MangaSource {
-  id: 'mangadex' | 'asura'
-  name: string
-}
 
 export interface MangaSearchResult {
   total: number
@@ -590,10 +586,9 @@ export interface PulseAPI {
   rescanTools(): Promise<void>
   githubSearch(query: string, page?: number): Promise<GithubSearchResult>
   githubRepo(fullName: string): Promise<GithubRepoDetails>
-  mangaSources(): Promise<MangaSource[]>
-  mangaSearch(source: 'mangadex' | 'asura', query: string, page?: number): Promise<MangaSearchResult>
-  mangaDetails(source: 'mangadex' | 'asura', id: string, language?: string, offset?: number): Promise<MangaDetails>
-  mangaChapterPages(source: 'mangadex' | 'asura', chapterId: string): Promise<string[]>
+  mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
+  mangaDetails(id: string, language?: string, offset?: number): Promise<MangaDetails>
+  mangaChapterPages(chapterId: string): Promise<string[]>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>
   windowControl(action: 'minimize' | 'maximize' | 'close'): Promise<void>

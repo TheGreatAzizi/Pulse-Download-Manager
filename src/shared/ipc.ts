@@ -33,7 +33,6 @@ export const IP = {
   githubSearch: 'pulse:github-search',
   githubRepo: 'pulse:github-repo',
   mangaSearch: 'pulse:manga-search',
-  mangaSources: 'pulse:manga-sources',
   mangaDetails: 'pulse:manga-details',
   mangaChapterPages: 'pulse:manga-chapter-pages',
   openExternal: 'pulse:open-external',

@@ -19,7 +19,7 @@ import type { DownloadManager } from './manager'
 import { isAutoStartSupported } from './autostart'
 import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
-import { getMangaChapterPages, getMangaDetails, mangaSources, searchManga } from './manga'
+import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -163,15 +163,13 @@ export function registerIpc(
     getGithubRepo(manager.settings().githubToken, fullName)
   )
 
-  handle(IP.mangaSources, () => mangaSources())
+  handle(IP.mangaSearch, (query: string, page?: number) => searchManga(query, page))
 
-  handle(IP.mangaSearch, (source: 'mangadex' | 'asura', query: string, page?: number) => searchManga(source, query, page))
-
-  handle(IP.mangaDetails, (source: 'mangadex' | 'asura', id: string, language?: string, offset?: number) =>
-    getMangaDetails(source, id, language, offset)
+  handle(IP.mangaDetails, (id: string, language?: string, offset?: number) =>
+    getMangaDetails(id, language, offset)
   )
 
-  handle(IP.mangaChapterPages, (source: 'mangadex' | 'asura', chapterId: string) => getMangaChapterPages(source, chapterId))
+  handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())
   handle(IP.writeClipboard, (text: string) => clipboard.writeText(text))
