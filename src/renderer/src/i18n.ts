@@ -17,7 +17,7 @@ const en = {
     direct: 'Direct links',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'Manga',
+    manga: 'Manhwa',
     video: 'Video',
     audio: 'Music',
     image: 'Images',
@@ -298,7 +298,7 @@ const en = {
     retry: 'Try again'
   },
   manga: {
-    title: 'Manga', subtitle: 'Search Asura Scans, explore chapter lists, and add chapters to your download queue.',
+    title: 'Manhwa', subtitle: 'Search Asura Scans, explore chapters, and add them to your download queue.',
     searchPlaceholder: 'Search manga titles…', search: 'Search', quick: 'Popular searches',
     popularQueries: ['One Piece', 'Naruto', 'Berserk', 'Spy x Family'], results: 'results',
     loading: 'Searching Asura Scans…', empty: 'No manga found', emptyHint: 'Try another title or search by an alternate name.',
@@ -310,7 +310,7 @@ const en = {
     selected: 'selected', added: 'Chapter added to the download queue', openSource: 'Open on Asura Scans',
     pages: 'pages', source: 'Asura Scans', noCover: 'No cover',
     queuedCount: '{count} chapter(s) added to the download queue',
-    pageError: 'Could not get chapter pages from Asura Scans.'
+    pageError: 'Could not get chapter pages from Asura Scans.', networkNote: 'If results or images do not load, enable a VPN. This may be especially necessary in Iran.'
   },
   settings: {
     title: 'Settings',
@@ -591,7 +591,7 @@ const fa: typeof en = {
     direct: 'لینک مستقیم',
     ftp: 'FTP',
     github: 'گیت‌هاب',
-    manga: 'مانگا',
+    manga: 'منهوا',
     video: 'ویدیو',
     audio: 'موسیقی',
     image: 'تصاویر',
@@ -872,7 +872,7 @@ const fa: typeof en = {
     retry: 'تلاش دوباره'
   },
   manga: {
-    title: 'مانگا', subtitle: 'در Asura Scans جست‌وجو کنید، فصل‌ها را ببینید و به صف دانلود اضافه کنید.',
+    title: 'منهوا', subtitle: 'در Asura Scans جست‌وجو کنید، فصل‌ها را ببینید و به صف دانلود اضافه کنید.',
     searchPlaceholder: 'جست‌وجوی عنوان مانگا…', search: 'جست‌وجو', quick: 'جست‌وجوهای محبوب',
     popularQueries: ['وان‌پیس', 'ناروتو', 'برزرک', 'Spy x Family'], results: 'نتیجه',
     loading: 'در حال جست‌وجو در Asura Scans…', empty: 'مانگایی پیدا نشد', emptyHint: 'عنوان دیگری یا نام جایگزین آن را جست‌وجو کنید.',
@@ -884,7 +884,7 @@ const fa: typeof en = {
     selected: 'انتخاب‌شده', added: 'فصل به صف دانلود افزوده شد', openSource: 'باز کردن در Asura Scans',
     pages: 'صفحه', source: 'Asura Scans', noCover: 'بدون جلد',
     queuedCount: 'تعداد فصل‌های افزوده‌شده به صف: {count}',
-    pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.'
+    pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.', networkNote: 'اگر نتایج یا تصاویر بارگذاری نشدند، VPN را روشن کنید؛ به‌خصوص در ایران ممکن است لازم باشد.'
   },
   settings: {
     title: 'تنظیمات',
@@ -1164,7 +1164,7 @@ const ja: typeof en = {
     direct: 'ダイレクトリンク',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'マンガ',
+    manga: 'マンファ',
     video: '動画',
     audio: '音楽',
     image: '画像',
@@ -1445,7 +1445,7 @@ const ja: typeof en = {
     retry: '再試行'
   },
   manga: {
-    title: 'マンガ', subtitle: 'Asura Scans で検索し、チャプターをダウンロードキューに追加します。',
+    title: 'マンファ', subtitle: 'Asura Scans で検索し、チャプターをダウンロードキューに追加します。',
     searchPlaceholder: 'マンガのタイトルを検索…', search: '検索', quick: '人気の検索',
     popularQueries: ['ワンピース', 'NARUTO', 'ベルセルク', 'SPY×FAMILY'], results: '件',
     loading: 'Asura Scans を検索中…', empty: 'マンガが見つかりません', emptyHint: '別のタイトルや別名を試してください。',
@@ -1456,7 +1456,7 @@ const ja: typeof en = {
     downloadSelected: '選択した項目をダウンロード', selectAll: 'すべて選択', selected: '選択済み',
     added: 'チャプターをダウンロードキューに追加しました', openSource: 'Asura Scans で開く', pages: 'ページ',
     source: 'Asura Scans', noCover: '表紙なし', queuedCount: '{count} 件をキューに追加しました',
-    pageError: 'Asura Scans からページを取得できませんでした。'
+    pageError: 'Asura Scans からページを取得できませんでした。', networkNote: '結果や画像が読み込まれない場合は VPN を有効にしてください。特にイランでは必要になることがあります。'
   },
   settings: {
     title: '設定',
@@ -1736,7 +1736,7 @@ const ru: typeof en = {
     direct: 'Прямые ссылки',
     ftp: 'FTP',
     github: 'GitHub',
-    manga: 'Манга',
+    manga: 'Манхва',
     video: 'Видео',
     audio: 'Музыка',
     image: 'Изображения',
@@ -2017,7 +2017,7 @@ const ru: typeof en = {
     retry: 'Повторить'
   },
   manga: {
-    title: 'Манга', subtitle: 'Ищите на Asura Scans, просматривайте главы и добавляйте их в очередь загрузок.',
+    title: 'Манхва', subtitle: 'Ищите на Asura Scans, просматривайте главы и добавляйте их в очередь загрузок.',
     searchPlaceholder: 'Поиск манги…', search: 'Найти', quick: 'Популярные запросы',
     popularQueries: ['One Piece', 'Наруто', 'Берсерк', 'Spy x Family'], results: 'результатов',
     loading: 'Поиск на Asura Scans…', empty: 'Манга не найдена', emptyHint: 'Попробуйте другое название или альтернативное имя.',
@@ -2028,7 +2028,7 @@ const ru: typeof en = {
     downloadSelected: 'Скачать выбранное', selectAll: 'Выбрать все', selected: 'выбрано',
     added: 'Глава добавлена в очередь загрузок', openSource: 'Открыть на Asura Scans', pages: 'стр.',
     source: 'Asura Scans', noCover: 'Нет обложки', queuedCount: 'Добавлено в очередь: {count}',
-    pageError: 'Не удалось получить страницы главы с Asura Scans.'
+    pageError: 'Не удалось получить страницы главы с Asura Scans.', networkNote: 'Если результаты или изображения не загружаются, включите VPN. Особенно это может потребоваться в Иране.'
   },
   settings: {
     title: 'Настройки',

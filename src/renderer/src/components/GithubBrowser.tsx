@@ -301,7 +301,7 @@ function RepoCard({
   const { t } = useApp()
   const zipBusy = busy === `zip-${repo.id}`
   return (
-    <article className="group rounded-xl border border-line/70 bg-panel/45 p-3 transition hover:border-brand/35 hover:bg-panel/70">
+      <article className="group rounded-xl border border-line/70 bg-panel/45 p-3.5 transition hover:border-brand/35 hover:bg-panel/70">
       <div className="flex items-start gap-2.5">
         {repo.ownerAvatar ? (
           <img
@@ -320,7 +320,7 @@ function RepoCard({
             <button
               type="button"
               onClick={onOpen}
-              className="truncate text-start text-[12px] font-semibold transition hover:text-brand"
+              className="truncate text-start text-[14px] font-semibold transition hover:text-brand"
               title={repo.fullName}
             >
               {repo.fullName}
@@ -331,18 +331,18 @@ function RepoCard({
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 line-clamp-2 min-h-[2.1em] text-[10px] leading-relaxed text-muted">
+          <p className="mt-1 line-clamp-2 min-h-[2.1em] text-[12px] leading-relaxed text-muted">
             {repo.description || '-'}
           </p>
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-faint">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-faint">
         <span className="flex items-center gap-1 tabular">
-          <Star size={10} className="text-muted" /> {compact(repo.stars)}
+          <Star size={12} className="text-muted" /> {compact(repo.stars)}
         </span>
         <span className="flex items-center gap-1 tabular">
-          <GitFork size={10} /> {compact(repo.forks)}
+          <GitFork size={12} /> {compact(repo.forks)}
         </span>
         {repo.language ? (
           <span className="flex items-center gap-1">
@@ -358,27 +358,27 @@ function RepoCard({
           type="button"
           onClick={onDownload}
           disabled={!!busy}
-          className="btn btn-soft h-7.5 px-2.5 text-[9.5px]"
+          className="btn btn-soft h-8 px-3 text-[10.5px]"
         >
-          {zipBusy ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
+          {zipBusy ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
           {t.github.downloadZip}
         </button>
         <button
           type="button"
           onClick={onOpen}
-          className="btn btn-ghost h-7.5 px-2.5 text-[9.5px]"
+          className="btn btn-ghost h-8 px-3 text-[10.5px]"
         >
-          <Tag size={11} />
+          <Tag size={12} />
           {t.github.releases}
         </button>
         <button
           type="button"
           onClick={() => void window.pulse.openExternal(repo.htmlUrl)}
-          className="icon-btn ms-auto h-7 w-7"
+          className="icon-btn ms-auto h-8 w-8"
           title={t.github.open}
           aria-label={t.github.open}
         >
-          <ExternalLink size={12} />
+          <ExternalLink size={14} />
         </button>
       </div>
     </article>
@@ -419,35 +419,35 @@ function RepoDetails({
         ) : null}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] font-bold tracking-tight">{repo.fullName}</h2>
-          <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">{repo.description || '-'}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[9.5px] text-faint">
-            <span className="chip h-5.5 rounded-md! px-2!">
-              <Star size={10} className="text-muted" /> {compact(repo.stars)}
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{repo.description || '-'}</p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-faint">
+            <span className="chip h-6 rounded-md! px-2!">
+              <Star size={12} className="text-muted" /> {compact(repo.stars)}
             </span>
-            <span className="chip h-5.5 rounded-md! px-2!">
-              <GitFork size={10} /> {compact(repo.forks)}
+            <span className="chip h-6 rounded-md! px-2!">
+              <GitFork size={12} /> {compact(repo.forks)}
             </span>
-            {repo.language ? <span className="chip h-5.5 rounded-md! px-2!">{repo.language}</span> : null}
-            {repo.license ? <span className="chip h-5.5 rounded-md! px-2!">{repo.license}</span> : null}
+            {repo.language ? <span className="chip h-6 rounded-md! px-2!">{repo.language}</span> : null}
+            {repo.license ? <span className="chip h-6 rounded-md! px-2!">{repo.license}</span> : null}
             <span>{t.github.updated}: {shortDate(repo.updatedAt)}</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => void window.pulse.openExternal(repo.htmlUrl)}
-          className="btn btn-ghost h-8 shrink-0 px-2.5 text-[10px]"
+          className="btn btn-ghost h-9 shrink-0 px-3 text-[11px]"
         >
-          <ExternalLink size={12} />
+          <ExternalLink size={14} />
           {t.github.open}
         </button>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-panel/45 p-3">
-        <div className="flex items-center gap-2 text-[10.5px] font-semibold">
-          <Package size={14} className="text-brand" />
+      <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-line/70 bg-panel/45 p-3.5">
+        <div className="flex items-center gap-2 text-[12px] font-semibold">
+          <Package size={16} className="text-brand" />
           {t.github.sourceZip}
         </div>
-        <span className="text-[9px] text-faint">{repo.defaultBranch}</span>
+        <span className="text-[11px] text-faint">{repo.defaultBranch}</span>
         <button
           type="button"
           onClick={() =>
@@ -458,21 +458,21 @@ function RepoDetails({
             )
           }
           disabled={!!busy}
-          className="btn btn-primary ms-auto h-8 px-3 text-[10px]"
+          className="btn btn-primary ms-auto h-9 px-3.5 text-[11px]"
         >
-          {busy === 'source' ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+          {busy === 'source' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
           {t.github.downloadZip}
         </button>
       </div>
 
       <div className="mt-4">
         <div className="mb-2 flex items-center gap-2">
-          <h3 className="text-[12px] font-bold">{t.github.releases}</h3>
-          <span className="text-[10px] text-faint tabular">{repo.releases.length}</span>
+          <h3 className="text-[14px] font-bold">{t.github.releases}</h3>
+          <span className="text-[11px] text-faint tabular">{repo.releases.length}</span>
         </div>
 
         {repo.releases.length === 0 ? (
-          <div className="rounded-xl border border-line/70 bg-panel/40 p-4 text-[10.5px] text-faint">
+          <div className="rounded-xl border border-line/70 bg-panel/40 p-4 text-[12px] text-faint">
             {t.github.noReleases}
           </div>
         ) : (
@@ -512,10 +512,10 @@ function ReleaseCard({
 }): React.JSX.Element {
   const { t } = useApp()
   return (
-    <div className="rounded-xl border border-line/70 bg-panel/45 p-3">
+    <div className="rounded-xl border border-line/70 bg-panel/45 p-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <Tag size={12} className="text-brand" />
-        <span className="text-[11.5px] font-semibold">{release.name}</span>
+        <span className="text-[13px] font-semibold">{release.name}</span>
         {release.tagName !== release.name ? (
           <span className="chip h-5 rounded-md! px-1.5! text-[8.5px]">{release.tagName}</span>
         ) : null}
@@ -524,7 +524,7 @@ function ReleaseCard({
             pre
           </span>
         ) : null}
-        <span className="ms-auto text-[9px] text-faint">{shortDate(release.publishedAt)}</span>
+        <span className="ms-auto text-[10.5px] text-faint">{shortDate(release.publishedAt)}</span>
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -532,7 +532,7 @@ function ReleaseCard({
           type="button"
           onClick={onSource}
           disabled={!!busy}
-          className="btn btn-ghost h-7 px-2 text-[9px]"
+          className="btn btn-ghost h-8 px-2.5 text-[10px]"
         >
           {busy === `rel-${release.id}` ? (
             <Loader2 size={10} className="animate-spin" />
@@ -552,7 +552,7 @@ function ReleaseCard({
               disabled={!!busy}
               title={`${asset.name} · ${formatBytes(asset.size)} · ${asset.downloadCount} ${t.github.downloads}`}
               className={cn(
-                'btn btn-soft h-7 max-w-full px-2 text-[9px]',
+                'btn btn-soft h-8 max-w-full px-2.5 text-[10px]',
                 busy === `asset-${asset.id}` && 'opacity-70'
               )}
             >
