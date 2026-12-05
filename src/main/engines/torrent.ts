@@ -90,32 +90,47 @@ export class TorrentEngine {
           new Ctor({
             maxConns: 80,
             torrentPort: port,
-            dht: true,
-            tracker: { announce: DEFAULT_TRACKERS },
-            utp: false,
-            webSeeds: true
+             dht: true,
+             tracker: { announce: DEFAULT_TRACKERS },
+             utp: false,
+            webSeeds: true,
+            // UPnP/PMP discovery can hang or fail inside Electron on networks
+            // that block local router discovery. Incoming connections are not
+            // required for downloading, so keep the engine startup reliable.
+            natUpnp: false,
+            natPmp: false
           })
 
         const waitForListening = (client: any): Promise<Error | null> =>
           new Promise((resolve) => {
             let settled = false
-            const onListening = (): void => {
+            const finish = (error: Error | null): void => {
               if (settled) return
               settled = true
               cleanup()
-              resolve(null)
+              clearTimeout(timeout)
+              resolve(error)
+            }
+            const onListening = (): void => {
+              finish(null)
+            }
+            const onReady = (): void => {
+              // WebTorrent can be usable before it exposes a TCP listener
+              // (for example when the connection pool is unavailable). DHT
+              // and outgoing tracker connections are still enough to download.
+              finish(null)
             }
             const onError = (err: Error): void => {
-              if (settled) return
-              settled = true
-              cleanup()
-              resolve(err)
+              finish(err)
             }
+            const timeout = setTimeout(() => finish(null), 10_000)
             const cleanup = (): void => {
               client.off('listening', onListening)
+              client.off('ready', onReady)
               client.off('error', onError)
             }
             client.once('listening', onListening)
+            client.once('ready', onReady)
             client.once('error', onError)
           })
 
