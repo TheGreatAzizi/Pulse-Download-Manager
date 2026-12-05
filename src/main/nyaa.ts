@@ -21,6 +21,12 @@ function attribute(block: string, tag: string, name: string): string {
   return decode(match?.[1] || '')
 }
 
+function magnet(infoHash: string, title: string): string {
+  const hash = infoHash.trim().replace(/\s+/g, '')
+  if (!/^[a-f\d]{40}$/i.test(hash)) return ''
+  return `magnet:?xt=urn:btih:${hash.toLowerCase()}&dn=${encodeURIComponent(title)}`
+}
+
 export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
   const url = new URL(RSS)
   if (query.trim()) url.searchParams.set('q', query.trim())
@@ -35,17 +41,21 @@ export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
     // Other RSS-compatible mirrors use an enclosure or download element;
     // retain all of those forms rather than passing the human-facing page.
     const id = viewUrl.match(/\/view\/(\d+)/)?.[1] || String(index)
-    const torrentUrl = attribute(block, 'enclosure', 'url') || value(block, 'download') || value(block, 'magnet') || (/\/download\/[^\s<]+\.torrent(?:[?#][^\s<]*)?$/i.test(link) ? link : '') || (id !== String(index) ? `https://nyaa.si/download/${id}.torrent` : '')
+    const title = value(block, 'title')
+    const infoHash = value(block, 'infoHash')
+    // Nyaa publishes the info hash in RSS. Prefer a magnet generated from it:
+    // this avoids the download endpoint returning an HTML/challenge page.
+    const torrentUrl = value(block, 'magnet') || magnet(infoHash, title) || attribute(block, 'enclosure', 'url') || value(block, 'download') || (/\/download\/[^\s<]+\.torrent(?:[?#][^\s<]*)?$/i.test(link) ? link : '') || (id !== String(index) ? `https://nyaa.si/download/${id}.torrent` : '')
     return {
       id,
-      title: value(block, 'title'),
+      title,
       torrentUrl,
       viewUrl,
       publishedAt: value(block, 'pubDate'),
       seeders: number(value(block, 'seeders')),
       leechers: number(value(block, 'leechers')),
       downloads: number(value(block, 'downloads')),
-      infoHash: value(block, 'infoHash'),
+      infoHash,
       category: value(block, 'category'),
       size: value(block, 'size'),
       trusted: value(block, 'trusted').toLowerCase() === 'yes'
