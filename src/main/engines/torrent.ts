@@ -15,6 +15,17 @@ interface TorrentSession {
 
 const clean = (name: string): string => name.replace(/[\\/]+/g, '/')
 
+// Magnets often contain only an info hash (notably those synthesized from
+// Nyaa RSS). Without default announce URLs these depend entirely on DHT, which
+// is blocked on some networks. Per-torrent announce URLs are preserved too.
+const DEFAULT_TRACKERS = [
+  'udp://tracker.opentrackr.org:1337/announce',
+  'udp://open.stealth.si:80/announce',
+  'udp://tracker.torrent.eu.org:451/announce',
+  'udp://exodus.desync.com:6969/announce',
+  'https://tracker.tamersunion.org:443/announce'
+]
+
 export class TorrentEngine {
   private host: EngineHost
   private client: any = null
@@ -38,7 +49,11 @@ export class TorrentEngine {
       try { parsed = new URL(tracker) } catch { throw new Error(`Invalid tracker URL: ${tracker}`) }
       if (!['udp:', 'http:', 'https:'].includes(parsed.protocol)) throw new Error(`Unsupported tracker protocol: ${parsed.protocol}`)
     }
-    for (const tracker of normalized) session.torrent.addTracker?.(tracker)
+    const discovery = session.torrent.discovery
+    for (const tracker of normalized) {
+      session.torrent.addTracker?.(tracker)
+      if (discovery?.tracker?.announce) discovery.tracker.announce(tracker)
+    }
     session.handle.patch({ torrent: { ...session.handle.task.torrent!, trackers: normalized } })
     return normalized
   }
@@ -76,7 +91,7 @@ export class TorrentEngine {
             maxConns: 80,
             torrentPort: port,
             dht: true,
-            tracker: true,
+            tracker: { announce: DEFAULT_TRACKERS },
             utp: false,
             webSeeds: true
           })
@@ -282,9 +297,10 @@ export class TorrentEngine {
         resolve()
       }
 
+      const trackers = [...new Set([...(task.torrent?.trackers || []), ...DEFAULT_TRACKERS])]
       const addOptions: Record<string, unknown> = {
         path: task.dir,
-        announce: task.torrent?.trackers || []
+        announce: trackers
       }
       if (input.sequential ?? true) addOptions.sequential = true
       if (settings.globalSpeedLimit > 0) {
@@ -325,6 +341,10 @@ export class TorrentEngine {
 
       torrent.on('warning', (err: Error) => {
         console.warn('[torrent] warning:', err?.message)
+      })
+
+      torrent.on('noPeers', (source: string) => {
+        console.info(`[torrent] no peers discovered for ${task.id} via ${source}`)
       })
 
       torrent.on('metadata', async () => {
@@ -413,7 +433,18 @@ export class TorrentEngine {
 
       // Magnet links: resolves once we have metadata, or after a timeout so the
       // queue never stalls while the DHT is still warming up.
-      const timeout = setTimeout(settle, 45_000)
+      const timeout = setTimeout(() => {
+        if (!torrent.metadata && !handle.signal.aborted) {
+          handle.patch({
+            status: 'error',
+            error: 'Could not get torrent metadata after 90 seconds. No peers responded; check the network or try again later.',
+            speed: 0,
+            eta: 0,
+            connections: 0
+          })
+        }
+        settle()
+      }, 90_000)
       torrent.once('metadata', () => clearTimeout(timeout))
       torrent.once('ready', () => clearTimeout(timeout))
 
