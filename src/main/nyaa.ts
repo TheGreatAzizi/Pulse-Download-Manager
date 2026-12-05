@@ -16,6 +16,11 @@ function number(input: string): number {
   return Number.isFinite(result) ? result : 0
 }
 
+function attribute(block: string, tag: string, name: string): string {
+  const match = block.match(new RegExp(`<${tag}\\b[^>]*\\b${name}=["']([^"']+)["']`, 'i'))
+  return decode(match?.[1] || '')
+}
+
 export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
   const url = new URL(RSS)
   if (query.trim()) url.searchParams.set('q', query.trim())
@@ -24,11 +29,17 @@ export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
   const xml = await response.text()
   const items: NyaaItem[] = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((match, index) => {
     const block = match[1]
-    const viewUrl = value(block, 'guid')
+    const link = value(block, 'link')
+    const viewUrl = value(block, 'guid') || (/\/view\//i.test(link) ? link : '')
+    // Nyaa's RSS normally puts the downloadable .torrent URL in <link>.
+    // Other RSS-compatible mirrors use an enclosure or download element;
+    // retain all of those forms rather than passing the human-facing page.
+    const id = viewUrl.match(/\/view\/(\d+)/)?.[1] || String(index)
+    const torrentUrl = attribute(block, 'enclosure', 'url') || value(block, 'download') || value(block, 'magnet') || (/\/download\/[^\s<]+\.torrent(?:[?#][^\s<]*)?$/i.test(link) ? link : '') || (id !== String(index) ? `https://nyaa.si/download/${id}.torrent` : '')
     return {
-      id: viewUrl.match(/\/view\/(\d+)/)?.[1] || String(index),
+      id,
       title: value(block, 'title'),
-      torrentUrl: value(block, 'link'),
+      torrentUrl,
       viewUrl,
       publishedAt: value(block, 'pubDate'),
       seeders: number(value(block, 'seeders')),
