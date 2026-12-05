@@ -74,13 +74,9 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
 
 Search the live Nyaa RSS feed, review torrent size, category and seeder/leecher counts, then add a result straight to Pulse's built-in BitTorrent client.
 
-<p align="center"><img src="docs/screenshots/final/nyaa-browser.svg" alt="Illustrated preview of Pulse Nyaa RSS search and torrent actions" width="900"></p>
-
 ### Find Manhwa and download chapters
 
 Search Asura Scans, open a title to browse its chapters, choose one or select several, and download pages into organized `Manhwa/series/chapter` folders.
-
-<p align="center"><img src="docs/screenshots/final/manhwa-browser.svg" alt="Illustrated preview of Pulse Manhwa search and title browsing" width="900"></p>
 
 <sub>These two feature previews are illustrations, not captured application screenshots; sample titles and artwork are illustrative.</sub>
 
