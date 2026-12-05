@@ -25,6 +25,8 @@ import type {
   Settings,
   UpdateDownloadResult,
   UpdateInfo,
+  TorrentRssFeed,
+  NyaaWatch,
   YtdlpUpdateInfo,
   YoutubeProbe
 } from '../shared/types'
@@ -58,12 +60,25 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.removeTasks, ids, deleteFile) as Promise<number>,
   setTasksQueue: (ids: string[], queueId: string) =>
     ipcRenderer.invoke(IP.setTasksQueue, ids, queueId) as Promise<number>,
+  setTaskPriority: (id: string, priority: number) =>
+    ipcRenderer.invoke(IP.setTaskPriority, id, priority) as Promise<void>,
+  updateTorrentTrackers: (id: string, trackers: string[]) =>
+    ipcRenderer.invoke(IP.updateTorrentTrackers, id, trackers) as Promise<void>,
+  updateTorrentFiles: (id: string, fileIndices: number[]) =>
+    ipcRenderer.invoke(IP.updateTorrentFiles, id, fileIndices) as Promise<void>,
+  updateTorrentRss: (feeds: TorrentRssFeed[]) =>
+    ipcRenderer.invoke(IP.updateTorrentRss, feeds) as Promise<void>,
+  updateNyaaWatchlist: (watches: NyaaWatch[]) =>
+    ipcRenderer.invoke(IP.updateNyaaWatchlist, watches) as Promise<void>,
   retryTask: (id: string) => ipcRenderer.invoke(IP.retry, id) as Promise<void>,
   revealTask: (id: string) => ipcRenderer.invoke(IP.reveal, id) as Promise<void>,
   openTask: (id: string) => ipcRenderer.invoke(IP.open, id) as Promise<void>,
   clearCompleted: () => ipcRenderer.invoke(IP.clearCompleted) as Promise<void>,
   updateSettings: (patch: Partial<Settings>) =>
     ipcRenderer.invoke(IP.updateSettings, patch) as Promise<Settings>,
+  exportSettings: () => ipcRenderer.invoke(IP.exportSettings) as Promise<boolean>,
+  importSettings: () => ipcRenderer.invoke(IP.importSettings) as Promise<Settings | null>,
+  diagnostics: () => ipcRenderer.invoke(IP.diagnostics),
   chooseDir: (current?: string, title?: string, buttonLabel?: string) =>
     ipcRenderer.invoke(IP.chooseDir, current, title, buttonLabel) as Promise<string | null>,
   chooseTorrentFile: () => ipcRenderer.invoke(IP.chooseTorrent) as Promise<string | null>,

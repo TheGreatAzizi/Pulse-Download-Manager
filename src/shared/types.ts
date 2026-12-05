@@ -7,6 +7,7 @@ export type TaskKind = 'http' | 'youtube' | 'torrent' | 'ftp'
 
 export type TaskStatus =
   | 'queued'
+  | 'scheduled'
   | 'connecting'
   | 'downloading'
   | 'paused'
@@ -59,6 +60,12 @@ export interface Settings {
   ffmpegPath: string
   torrentPort: number
   seedAfterComplete: boolean
+  /** Separate BitTorrent upload cap in bytes per second; zero is unlimited. */
+  torrentUploadLimit: number
+  /** Stop seeding after this ratio; zero keeps seeding indefinitely. */
+  torrentSeedRatio: number
+  torrentRssFeeds: TorrentRssFeed[]
+  nyaaWatchlist: NyaaWatch[]
   proxy: string
   userAgent: string
   autoResume: boolean
@@ -82,6 +89,46 @@ export interface Settings {
   queues: DownloadQueue[]
   /** Queue preselected when a new download is added. */
   defaultQueueId: string
+  /** Reduce non-essential UI and notifications while the user is working. */
+  focusMode: boolean
+  /** Move completed files into a category subfolder under the download directory. */
+  autoOrganize: boolean
+  /** Optional final destination for completed files. Empty disables moving. */
+  postDownloadDir: string
+  /** User-defined routing rules for completed downloads, evaluated in order. */
+  organizeRules: OrganizeRule[]
+  /** Monthly download quota in bytes; zero disables the quota. */
+  monthlyDownloadLimit: number
+  /** Downloaded bytes counted for the current quota month. */
+  monthlyDownloadUsed: number
+  /** YYYY-MM key for monthlyDownloadUsed. */
+  monthlyDownloadMonth: string
+}
+
+export interface TorrentRssFeed {
+  id: string
+  url: string
+  enabled: boolean
+  intervalMinutes: number
+  knownItems: string[]
+}
+
+export interface NyaaWatch {
+  id: string
+  query: string
+  enabled: boolean
+  intervalMinutes: number
+  knownIds: string[]
+}
+
+export interface OrganizeRule {
+  id: string
+  /** Exact category (video, audio, image, archive, document, other) or any. */
+  category: string
+  /** Optional case-insensitive filename substring. */
+  contains: string
+  /** Destination folder name relative to postDownloadDir or the download folder. */
+  folder: string
 }
 
 export interface BrowserStatus {
@@ -200,6 +247,8 @@ export interface TorrentMeta {
   files: TorrentFileEntry[]
   sequential: boolean
   seeding: boolean
+  trackers?: string[]
+  peerDetails?: Array<{ address: string; client?: string; downloaded: number; uploaded: number; downloadSpeed: number; uploadSpeed: number }>
 }
 
 export type FtpDirection = 'download' | 'upload'
@@ -260,6 +309,7 @@ export interface AddFtpInput extends FtpConnectInput {
   queueId?: string
   /** False adds the task in a paused state so it can be started later. */
   start?: boolean
+  scheduledAt?: number
 }
 
 export interface FtpMeta {
@@ -312,10 +362,14 @@ export interface DownloadTask {
   order: number
   /** Queue that controls when this download may start. */
   queueId: string
+  /** Higher values are started before lower-priority queued tasks. */
+  priority?: number
   /** True while a queue schedule is holding this download. */
   heldByQueue?: boolean
   /** True when "Add to queue" parked this download until the user starts it. */
   queuedForLater?: boolean
+  /** Local Unix timestamp when a scheduled task may enter the normal queue. */
+  scheduledAt?: number
 }
 
 export interface SpeedSample {
@@ -365,6 +419,8 @@ export interface AddDownloadInput {
   queueId?: string
   /** False adds the task in a paused state so it can be started later. */
   start?: boolean
+  /** Future local timestamp when this download should be released to the queue. */
+  scheduledAt?: number
   youtube?: {
     /** yt-dlp format selector, e.g. "137+140" or "bestaudio/best" */
     selector?: string
@@ -505,6 +561,7 @@ export interface AddTorrentInput {
   queueId?: string
   /** False adds the torrent in a paused state so it can be started later. */
   start?: boolean
+  scheduledAt?: number
 }
 
 export interface AppSnapshot {
@@ -574,6 +631,7 @@ export type MainEvent =
   | { type: 'browser:prompt'; tasks: DownloadTask[] }
 
 export interface PulseAPI {
+  diagnostics(): Promise<{ appVersion: string; platform: string; electron: string; node: string; statePath: string; downloadDir: string; freeDisk: number; tasks: number; active: number; queued: number; errors: Array<{ name: string; error: string; updatedAt: number }>; torrentEngine: GlobalStats['torrentEngine']; ytdlp: GlobalStats['ytdlp']; ffmpeg: GlobalStats['ffmpeg']; proxyConfigured: boolean }>
   snapshot(): Promise<AppSnapshot>
   probe(url: string, headers?: Record<string, string>): Promise<ProbeResult>
   probeYoutube(url: string, headers?: Record<string, string>): Promise<YoutubeProbe>
@@ -593,11 +651,18 @@ export interface PulseAPI {
   removeTask(id: string, deleteFile: boolean): Promise<void>
   removeTasks(ids: string[], deleteFile: boolean): Promise<number>
   setTasksQueue(ids: string[], queueId: string): Promise<number>
+  setTaskPriority(id: string, priority: number): Promise<void>
+  updateTorrentTrackers(id: string, trackers: string[]): Promise<void>
+  updateTorrentFiles(id: string, fileIndices: number[]): Promise<void>
+  updateTorrentRss(feeds: TorrentRssFeed[]): Promise<void>
+  updateNyaaWatchlist(watches: NyaaWatch[]): Promise<void>
   retryTask(id: string): Promise<void>
   revealTask(id: string): Promise<void>
   openTask(id: string): Promise<void>
   clearCompleted(): Promise<void>
   updateSettings(patch: Partial<Settings>): Promise<Settings>
+  exportSettings(): Promise<boolean>
+  importSettings(): Promise<Settings | null>
   chooseDir(current?: string, title?: string, buttonLabel?: string): Promise<string | null>
   chooseTorrentFile(): Promise<string | null>
   chooseCookiesFile(): Promise<string | null>

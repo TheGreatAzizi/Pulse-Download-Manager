@@ -1,12 +1,16 @@
 <p align="center">
-  <img src="resources/icon.png" width="104" height="104" alt="Pulse Download Manager icon">
+  <img src="resources/icon.png" width="88" height="88" alt="Pulse Download Manager icon">
 </p>
 
 <h1 align="center">Pulse Download Manager</h1>
 
 <p align="center">
-  <b>A fast, local-first download manager for Windows and Linux.</b><br>
-  Direct links, YouTube and 1000+ sites, HLS/DASH streams, BitTorrent, Nyaa RSS, multi-network downloads and a Chrome/Edge extension.
+  <strong>One desktop app for downloads, streams, torrents and more.</strong><br>
+  Fast, local-first and open source. Available for Windows and Linux.
+</p>
+
+<p align="center">
+  Direct links · YouTube &amp; 1000+ sites · HLS/DASH · BitTorrent · FTP/FTPS · Nyaa RSS · Manhwa
 </p>
 
 <p align="center">
@@ -21,7 +25,7 @@
 <p align="center">
   <a href="#features">Features</a> |
   <a href="#screenshots">Screenshots</a> |
-  <a href="#ftp-and-ftps">FTP browser</a> |
+  <a href="#what-you-can-do">What you can do</a> |
   <a href="#download">Download</a> |
   <a href="#browser-extension">Browser extension</a> |
   <a href="#multi-network-downloads">Multi-network</a> |
@@ -32,11 +36,21 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-## Overview
+## A better way to manage downloads
 
 Pulse is a desktop download manager built with Electron, React and TypeScript. It combines a multi-connection HTTP engine, yt-dlp for video and audio, HLS/DASH manifest downloads, FTP and FTPS transfers, and a BitTorrent client in one clean interface.
 
-The app is local-first. Settings, task history and downloaded files stay on your machine. Pulse runs on Windows and Linux, ships in English, Persian (RTL), Japanese and Russian, and includes light and dark themes.
+Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, and browse Nyaa or Manhwa—all from a consistent interface.
+
+**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows and Linux, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
+
+<p align="center">
+  <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Get Pulse →</strong></a> &nbsp; · &nbsp;
+  <a href="#screenshots">Explore screenshots</a> &nbsp; · &nbsp;
+  <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/issues">Report a problem</a>
+</p>
+
+## What you can do
 
 ## Features
 
@@ -55,6 +69,20 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
+
+### Browse Nyaa and send torrents to your queue
+
+Search the live Nyaa RSS feed, review torrent size, category and seeder/leecher counts, then add a result straight to Pulse's built-in BitTorrent client.
+
+<p align="center"><img src="docs/screenshots/final/nyaa-browser.svg" alt="Illustrated preview of Pulse Nyaa RSS search and torrent actions" width="900"></p>
+
+### Find Manhwa and download chapters
+
+Search Asura Scans, open a title to browse its chapters, choose one or select several, and download pages into organized `Manhwa/series/chapter` folders.
+
+<p align="center"><img src="docs/screenshots/final/manhwa-browser.svg" alt="Illustrated preview of Pulse Manhwa search and title browsing" width="900"></p>
+
+<sub>These two feature previews are illustrations, not captured application screenshots; sample titles and artwork are illustrative.</sub>
 
 ## Screenshots
 
@@ -77,6 +105,10 @@ The app is local-first. Settings, task history and downloaded files stay on your
 | Settings | Multi-network adapters |
 | --- | --- |
 | ![Settings][settings-general] | ![Multi-network adapters][settings-multinetwork] |
+
+| Nyaa RSS | Manhwa browser |
+| --- | --- |
+| ![Illustrated Nyaa RSS feature preview][nyaa-browser] | ![Illustrated Manhwa feature preview][manhwa-browser] |
 
 ### Browser extension
 
@@ -128,8 +160,9 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Direct link:** choose **New download** or press `Ctrl+N`, paste the URL, then start.
    - **Video or audio:** paste a YouTube or supported site URL, then choose the quality or audio-only mode.
    - **HLS or DASH:** open the **HLS/DASH** tab and paste a `.m3u8` playlist or `.mpd` manifest.
-    - **BitTorrent:** open a magnet link or a `.torrent` file.
-    - **Nyaa:** open **Nyaa RSS** in the sidebar to browse or search the official Nyaa feed, then add a result to the built-in BitTorrent client.
+   - **BitTorrent:** open a magnet link or a `.torrent` file.
+   - **Nyaa:** open **Nyaa RSS** in the sidebar to browse or search the official Nyaa feed, then add a result to the built-in BitTorrent client.
+   - **Manhwa:** open **Manhwa**, search Asura Scans, choose a title and add individual or selected chapters.
    - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
@@ -223,6 +256,10 @@ Open **GitHub** in the sidebar to search public repositories, download a reposit
 ## Nyaa RSS
 
 Open **Nyaa RSS** in the sidebar to load the live feed from [`https://nyaa.si/?page=rss`](https://nyaa.si/?page=rss). Search terms are passed to Nyaa's official RSS query, and each entry shows its category, size, seeders and leechers. Select **Add torrent** to send the `.torrent` URL to Pulse's built-in BitTorrent client, or open the entry on Nyaa to view its details. Availability of Nyaa may depend on your network or region.
+
+## Manhwa
+
+Open **Manhwa** in the sidebar to search Asura Scans and explore a series' chapter list. Download one chapter or select multiple chapters; page images are added to the download queue and organized under `Manhwa/<series>/<chapter>/`. Source availability can vary by network or region. Only download content you have the right to access.
 
 ## Proxy support
 
@@ -387,3 +424,5 @@ The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) Persian font i
 [ext-popup]: docs/screenshots/final/extension-popup.png
 [ext-options]: docs/screenshots/final/extension-options.png
 [ftp-browser]: docs/screenshots/final/ftp-browser-upload.png
+[nyaa-browser]: docs/screenshots/final/nyaa-browser.svg
+[manhwa-browser]: docs/screenshots/final/manhwa-browser.svg

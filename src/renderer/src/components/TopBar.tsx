@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Check,
   ChevronDown,
+  EyeOff,
   Gauge,
   Heart,
   Plus,
@@ -33,7 +34,7 @@ export function TopBar(): React.JSX.Element {
     openAdd,
     setSettingsOpen,
     settings,
-    patchSettings,
+          patchSettings,
     lang
   } = useApp()
   const [limitOpen, setLimitOpen] = useState(false)
@@ -167,6 +168,17 @@ export function TopBar(): React.JSX.Element {
             </div>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          onClick={() => patchSettings({ focusMode: !settings.focusMode })}
+          className={cn('icon-btn hidden h-9 w-9 md:grid', settings.focusMode && 'bg-brand/12 text-brand')}
+          title={t.settings.general.focusMode}
+          aria-label={t.settings.general.focusMode}
+          aria-pressed={settings.focusMode}
+        >
+          <EyeOff size={16} />
+        </button>
 
         <button
           type="button"

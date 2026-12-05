@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Pulse Nyaa RSS browser</title>
+  <desc id="desc">Illustrated view of Pulse's Nyaa RSS browser with search, torrent metadata and add buttons.</desc>
+  <rect width="1200" height="720" rx="24" fill="#101827"/>
+  <rect x="28" y="28" width="1144" height="664" rx="18" fill="#172235" stroke="#33445e" stroke-width="2"/>
+  <rect x="28" y="28" width="235" height="664" rx="18" fill="#121c2d"/>
+  <circle cx="72" cy="72" r="22" fill="#3b82f6"/><path d="M64 72h16M72 64v16" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <text x="108" y="80" fill="#f8fafc" font-family="Arial,sans-serif" font-size="22" font-weight="700">Pulse</text>
+  <text x="54" y="145" fill="#8ea2bf" font-family="Arial,sans-serif" font-size="13">DOWNLOADS</text>
+  <text x="54" y="188" fill="#dbeafe" font-family="Arial,sans-serif" font-size="16">All downloads</text>
+  <text x="54" y="232" fill="#dbeafe" font-family="Arial,sans-serif" font-size="16">GitHub</text>
+  <rect x="42" y="258" width="207" height="48" rx="10" fill="#2563eb"/>
+  <text x="70" y="289" fill="white" font-family="Arial,sans-serif" font-size="16" font-weight="700">Nyaa RSS</text>
+  <text x="54" y="350" fill="#dbeafe" font-family="Arial,sans-serif" font-size="16">Manhwa</text>
+  <text x="54" y="415" fill="#8ea2bf" font-family="Arial,sans-serif" font-size="13">LOCAL-FIRST • PRIVATE</text>
+  <text x="294" y="82" fill="#f8fafc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Nyaa RSS</text>
+  <text x="294" y="108" fill="#94a3b8" font-family="Arial,sans-serif" font-size="14">Browse the live feed and send torrents directly to Pulse</text>
+  <rect x="294" y="140" width="720" height="48" rx="10" fill="#0f1929" stroke="#3b4d68"/>
+  <text x="322" y="171" fill="#8294ad" font-family="Arial,sans-serif" font-size="15">Search Nyaa…</text>
+  <rect x="1028" y="140" width="116" height="48" rx="10" fill="#2563eb"/><text x="1052" y="171" fill="white" font-family="Arial,sans-serif" font-size="15" font-weight="700">Search</text>
+  <text x="294" y="218" fill="#7f93af" font-family="Arial,sans-serif" font-size="13">Live feed from nyaa.si · search uses the official Nyaa RSS query</text>
+  <g font-family="Arial,sans-serif">
+    <rect x="294" y="252" width="850" height="126" rx="14" fill="#1d2b41" stroke="#33445e"/>
+    <circle cx="334" cy="294" r="20" fill="#263f72"/><text x="324" y="301" fill="#60a5fa" font-size="22">◆</text>
+    <text x="370" y="287" fill="#f1f5f9" font-size="16" font-weight="700">[SubsPlease] Frieren - Beyond Journey's End</text>
+    <text x="370" y="315" fill="#9fb0c7" font-size="13">1.4 GiB   •   Anime   •   ✓ Trusted   •   ↑ 842 seeders   ↓ 21 leechers</text>
+    <rect x="370" y="335" width="122" height="28" rx="7" fill="#2563eb"/><text x="393" y="354" fill="white" font-size="12" font-weight="700">Add torrent</text>
+    <rect x="504" y="335" width="104" height="28" rx="7" fill="#26364e"/><text x="527" y="354" fill="#dbeafe" font-size="12">Open on Nyaa</text>
+    <rect x="294" y="396" width="850" height="126" rx="14" fill="#1d2b41" stroke="#33445e"/>
+    <circle cx="334" cy="438" r="20" fill="#263f72"/><text x="324" y="445" fill="#60a5fa" font-size="22">◆</text>
+    <text x="370" y="431" fill="#f1f5f9" font-size="16" font-weight="700">[Erai-raws] One Piece - 1150</text>
+    <text x="370" y="459" fill="#9fb0c7" font-size="13">720 MiB   •   Anime   •   ↑ 314 seeders   ↓ 8 leechers</text>
+    <rect x="370" y="479" width="122" height="28" rx="7" fill="#2563eb"/><text x="393" y="498" fill="white" font-size="12" font-weight="700">Add torrent</text>
+  </g>
+  <text x="294" y="630" fill="#6f84a2" font-family="Arial,sans-serif" font-size="12">Pulse feature preview · metadata and titles are illustrative</text>
+</svg>

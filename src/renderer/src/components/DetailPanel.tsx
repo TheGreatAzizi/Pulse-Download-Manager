@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { DownloadTask } from '@shared/types'
 import { useApp } from '../state'
+import { useEffect, useState } from 'react'
 import {
   cn,
   compactNumber,
@@ -36,6 +37,16 @@ import { KindIcon, ProgressBar, Ring, StatusPill } from './primitives'
 
 export function DetailPanel(): React.JSX.Element {
   const { t, selected, lang, setSelectedId, pushToast, openNewLink } = useApp()
+  const [trackerDraft, setTrackerDraft] = useState('')
+  const [selectedTorrentFiles, setSelectedTorrentFiles] = useState<number[]>([])
+
+  useEffect(() => {
+    setTrackerDraft((selected?.torrent?.trackers || []).join('\n'))
+  }, [selected?.id, selected?.torrent?.trackers])
+
+  useEffect(() => {
+    setSelectedTorrentFiles((selected?.torrent?.files || []).flatMap((file, index) => file.selected ? [index] : []))
+  }, [selected?.id, selected?.torrent?.files])
 
   if (!selected) {
     return (
@@ -54,6 +65,9 @@ export function DetailPanel(): React.JSX.Element {
   }
 
   const task = selected
+  const setPriority = (priority: number): void => {
+    void window.pulse.setTaskPriority(task.id, priority)
+  }
   const percent = percentOf(task)
   const active = task.status === 'downloading'
   const uploading = isUploading(task)
@@ -231,7 +245,7 @@ export function DetailPanel(): React.JSX.Element {
           ) : null}
 
           {task.kind === 'http' && task.segments && task.segments.length > 1 ? (
-            <div className="mt-4">
+           <div className="mt-4">
               <SectionTitle icon={<Zap size={12} />} label={t.detail.segments} />
               <div className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-sm">
                 {task.segments.map((seg, i) => {
@@ -248,7 +262,8 @@ export function DetailPanel(): React.JSX.Element {
                         className={cn('h-full rounded-sm', pct >= 100 ? 'bg-ok' : 'bg-brand')}
                         style={{ width: `${pct}%` }}
                       />
-                    </div>
+           </div>
+
                   )
                 })}
               </div>
@@ -312,6 +327,22 @@ export function DetailPanel(): React.JSX.Element {
             </div>
           ) : null}
 
+          <div className="mt-4 rounded-xl border border-line/60 bg-elev/25 p-3">
+            <div className="mb-2 text-[10px] font-semibold text-muted">{t.detail.priority}</div>
+            <div className="grid grid-cols-5 gap-1">
+              {[-2, -1, 0, 1, 2].map((priority) => (
+                <button
+                  key={priority}
+                  type="button"
+                  onClick={() => setPriority(priority)}
+                  className={cn('rounded-lg border px-1 py-1.5 text-[10px]', (task.priority || 0) === priority ? 'border-brand bg-brand/10 text-brand' : 'border-line text-faint hover:text-ink')}
+                >
+                  {priority === 0 ? t.detail.priorityNormal : priority > 0 ? `+${priority}` : priority}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="mt-4">
             <SectionTitle icon={<Info size={12} />} label={t.detail.overview} />
             <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line/60 bg-elev/25">
@@ -333,6 +364,41 @@ export function DetailPanel(): React.JSX.Element {
                   <Meta label={t.detail.infoHash} value={task.torrent.infoHash.slice(0, 16) + '…'} mono />
                   <Meta label={t.detail.host} value={`${task.torrent.peers}`} />
                 </>
+              ) : null}
+              {task.kind === 'torrent' && task.torrent ? (
+                <div className="border-t border-line/60 px-2.5 py-2">
+                  <div className="mb-1 text-[9.5px] font-semibold text-faint">{t.detail.trackers}</div>
+                  <textarea value={trackerDraft} onChange={(event) => setTrackerDraft(event.target.value)} aria-label={t.detail.trackers} placeholder={t.detail.trackerHint} className="field min-h-16 w-full resize-y px-2 py-1.5 text-[9.5px]" dir="ltr" />
+                  <p className="mt-1 text-[8.5px] text-faint">{t.detail.trackerHint}</p>
+                  <button type="button" className="btn btn-soft mt-1.5 h-7 px-2 text-[9.5px]" onClick={async () => { await window.pulse.updateTorrentTrackers(task.id, trackerDraft.split(/\r?\n/)); pushToast('success', t.detail.trackerSaved) }}>{t.detail.saveTrackers}</button>
+                </div>
+              ) : null}
+              {task.kind === 'torrent' && task.torrent?.files.length ? (
+                <div className="border-t border-line/60 px-2.5 py-2">
+                  <div className="mb-1.5 text-[9.5px] font-semibold text-faint">{t.detail.torrentFiles}</div>
+                  <div className="max-h-40 space-y-1 overflow-auto">
+                    {task.torrent.files.map((file, index) => <label key={`${file.path}-${index}`} className="flex cursor-pointer items-start gap-1.5 rounded-md bg-panel/40 px-1.5 py-1 text-[9px]">
+                      <input type="checkbox" checked={selectedTorrentFiles.includes(index)} aria-label={t.detail.selectFile} onChange={(event) => setSelectedTorrentFiles((current) => event.target.checked ? [...current, index] : current.filter((item) => item !== index))} />
+                      <span className="min-w-0 flex-1 break-all text-muted" dir="ltr">{file.path}</span>
+                      <span className="shrink-0 text-faint">{formatBytes(file.length)}</span>
+                    </label>)}
+                  </div>
+                  <button type="button" className="btn btn-soft mt-1.5 h-7 px-2 text-[9.5px]" onClick={async () => { await window.pulse.updateTorrentFiles(task.id, selectedTorrentFiles); pushToast('success', t.detail.filesSaved) }}>{t.detail.saveFiles}</button>
+                </div>
+              ) : null}
+              {task.kind === 'torrent' && task.torrent ? (
+                <div className="border-t border-line/60 px-2.5 py-2">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[9.5px] font-semibold text-faint">{t.detail.peerDetails}</span>
+                    <span className="text-[9px] text-muted">{task.torrent.peers}</span>
+                  </div>
+                  {task.torrent.peerDetails?.length ? <div className="max-h-32 space-y-1 overflow-auto">
+                    {task.torrent.peerDetails.map((peer, index) => <div key={`${peer.address}-${index}`} className="rounded-md bg-panel/40 px-1.5 py-1 text-[8.5px]" dir="ltr">
+                      <div className="flex justify-between gap-2"><span className="truncate text-muted">{peer.address}</span><span className="shrink-0 text-faint">{peer.client || '—'}</span></div>
+                      <div className="mt-0.5 flex gap-2 text-faint"><span>↓ {formatSpeed(peer.downloadSpeed)}</span><span>↑ {formatSpeed(peer.uploadSpeed)}</span></div>
+                    </div>)}
+                  </div> : <div className="text-[9px] text-faint">{t.detail.noPeers}</div>}
+                </div>
               ) : null}
               {task.kind === 'ftp' && task.ftp ? (
                 <>

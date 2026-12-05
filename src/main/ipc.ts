@@ -1,5 +1,6 @@
 import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from 'electron'
-import { statfs } from 'node:fs/promises'
+import { statfs, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type {
   AddDownloadInput,
   AddFtpInput,
@@ -94,6 +95,22 @@ export function registerIpc(
     }
   })
 
+  handle(IP.diagnostics, async () => {
+    const data = manager.diagnostics()
+    let freeDisk = 0
+    try { const info = await statfs(data.settings.downloadDir); freeDisk = info.bavail * info.bsize } catch { /* unavailable */ }
+    return {
+      appVersion: app.getVersion(), platform: `${process.platform} ${process.getSystemVersion?.() || ''}`.trim(),
+      electron: process.versions.electron || '', node: process.versions.node || '',
+      statePath: join(app.getPath('userData'), 'pulse-state.json'), downloadDir: data.settings.downloadDir, freeDisk,
+      tasks: data.tasks.length, active: data.tasks.filter((task) => ['connecting', 'downloading', 'verifying'].includes(task.status)).length,
+      queued: data.tasks.filter((task) => ['queued', 'scheduled'].includes(task.status)).length,
+      errors: data.tasks.filter((task) => task.status === 'error').slice(0, 30).map(({ name, error, updatedAt }) => ({ name, error: error || '', updatedAt })),
+      torrentEngine: data.stats.torrentEngine, ytdlp: data.stats.ytdlp, ffmpeg: data.stats.ffmpeg,
+      proxyConfigured: !!data.settings.proxy
+    }
+  })
+
   handle(IP.probe, (url: string, headers?: Record<string, string>) => manager.probe(url, headers))
 
   handle(IP.probeYoutube, (url: string, headers?: Record<string, string>) =>
@@ -133,6 +150,12 @@ export function registerIpc(
   handle(IP.setTasksQueue, (ids: string[], queueId: string) =>
     manager.setTasksQueue(ids, queueId)
   )
+
+  handle(IP.setTaskPriority, (id: string, priority: number) => manager.setTaskPriority(id, priority))
+  handle(IP.updateTorrentTrackers, (id: string, trackers: string[]) => manager.updateTorrentTrackers(id, trackers))
+  handle(IP.updateTorrentFiles, (id: string, fileIndices: number[]) => manager.updateTorrentFiles(id, fileIndices))
+  handle(IP.updateTorrentRss, (feeds: Settings['torrentRssFeeds']) => manager.updateTorrentRss(feeds))
+  handle(IP.updateNyaaWatchlist, (watches: Settings['nyaaWatchlist']) => manager.updateNyaaWatchlist(watches))
 
   handle(IP.retry, (id: string) => manager.retry(id))
 
@@ -221,6 +244,39 @@ export function registerIpc(
       filters: [{ name: 'All files', extensions: ['*'] }]
     })
     return result.canceled ? null : result.filePaths[0] || null
+  })
+
+  handle(IP.exportSettings, async () => {
+    const win = getWindow()
+    const result = await dialog.showSaveDialog(win!, {
+      title: 'Export Pulse settings',
+      defaultPath: 'pulse-settings.json',
+      filters: [{ name: 'JSON files', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePath) return false
+    const settings = { ...manager.settings() }
+    delete (settings as Partial<typeof settings>).cookiesFile
+    delete (settings as Partial<typeof settings>).githubToken
+    const payload = { format: 'pulse-settings', version: 1, exportedAt: new Date().toISOString(), settings }
+    await writeFile(result.filePath, JSON.stringify(payload, null, 2), 'utf8')
+    return true
+  })
+
+  handle(IP.importSettings, async () => {
+    const win = getWindow()
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Import Pulse settings',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON files', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePaths[0]) return null
+    const parsed = JSON.parse(await readFile(result.filePaths[0], 'utf8')) as { format?: string; settings?: Record<string, unknown> }
+    if (parsed.format !== 'pulse-settings' || !parsed.settings) throw new Error('This is not a valid Pulse settings file.')
+    const current = manager.settings()
+    const safe = { ...parsed.settings }
+    delete safe.cookiesFile
+    delete safe.githubToken
+    return manager.updateSettings({ ...safe, cookiesFile: current.cookiesFile, githubToken: current.githubToken } as Partial<Settings>)
   })
 
   handle(IP.revealDir, (dir: string) => manager.revealDir(dir))

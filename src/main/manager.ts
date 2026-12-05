@@ -23,7 +23,8 @@ import type {
   SpeedSample,
   TaskKind,
   TaskStatus,
-  YtdlpUpdateInfo
+  YtdlpUpdateInfo,
+  NyaaWatch
 } from '@shared/types'
 import { Store } from './store'
 import {
@@ -32,7 +33,9 @@ import {
   ensureDir,
   guessNameFromUrl,
   isYoutubeUrl,
-  sanitizeFileName
+  sanitizeFileName,
+  moveSafe,
+  uniquePath
 } from './util'
 import { HttpEngine, type EngineHost, type TaskHandle } from './engines/http'
 import { YoutubeEngine } from './engines/youtube'
@@ -44,6 +47,14 @@ import { compareVersions } from './updater'
 import { parseProxy } from '@shared/proxy'
 import { manifestKind } from '@shared/urls'
 import { normalizeQueues, queueWindow, resolveQueueId } from '@shared/queues'
+import { getNyaaFeed } from './nyaa'
+
+const RUNTIME_COPY = {
+  en: { quotaReached: 'Monthly download quota reached. Downloads are paused until the next month.', organizeFailed: 'Could not organize completed file: {error}', movedToCategory: 'Completed file moved to {category}.' },
+  fa: { quotaReached: 'سقف دانلود ماهانه پر شد. دانلودها تا ماه آینده متوقف شدند.', organizeFailed: 'سازمان‌دهی فایل تکمیل‌شده ممکن نشد: {error}', movedToCategory: 'فایل تکمیل‌شده به دستهٔ {category} منتقل شد.' },
+  ja: { quotaReached: '月間ダウンロード上限に達しました。ダウンロードは来月まで一時停止されます。', organizeFailed: '完了ファイルを整理できませんでした: {error}', movedToCategory: '完了ファイルを {category} に移動しました。' },
+  ru: { quotaReached: 'Достигнут месячный лимит загрузки. Загрузки приостановлены до следующего месяца.', organizeFailed: 'Не удалось упорядочить файл: {error}', movedToCategory: 'Файл перемещён в категорию {category}.' }
+} satisfies Record<Language, { quotaReached: string; organizeFailed: string; movedToCategory: string }>
 
 interface ManagerDeps {
   store: Store
@@ -133,6 +144,27 @@ export class DownloadManager implements EngineHost {
   private queueOpenState = new Map<string, boolean>()
   private queueTimer: NodeJS.Timeout | null = null
   private queueArmedAt = 0
+  private torrentRssTimers = new Map<string, NodeJS.Timeout>()
+  private torrentRssRunning = new Set<string>()
+  private nyaaWatchTimers = new Map<string, NodeJS.Timeout>()
+  private nyaaWatchRunning = new Set<string>()
+
+  private quotaMonth(): string {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  }
+
+  private normalizeQuota(): void {
+    const settings = this.store.settings
+    const month = this.quotaMonth()
+    if (settings.monthlyDownloadMonth === month) return
+    this.store.patchSettings({ monthlyDownloadMonth: month, monthlyDownloadUsed: 0 })
+  }
+
+  private quotaReached(): boolean {
+    const settings = this.store.settings
+    return settings.monthlyDownloadLimit > 0 && settings.monthlyDownloadUsed >= settings.monthlyDownloadLimit
+  }
 
   constructor(deps: ManagerDeps) {
     this.store = deps.store
@@ -145,6 +177,10 @@ export class DownloadManager implements EngineHost {
 
   settings(): Settings {
     return this.store.settings
+  }
+
+  diagnostics(): { tasks: DownloadTask[]; stats: GlobalStats; settings: Settings } {
+    return { tasks: this.list(), stats: this.stats(), settings: this.store.settings }
   }
 
   queues(): DownloadQueue[] {
@@ -164,7 +200,10 @@ export class DownloadManager implements EngineHost {
       }
       const interrupted = !!task.resumeOnStart
       delete task.resumeOnStart
-      if (ACTIVE.includes(task.status) || task.status === 'queued') {
+      if (task.status === 'scheduled' && (!task.scheduledAt || task.scheduledAt <= Date.now())) {
+        delete task.scheduledAt
+        task.status = 'queued'
+      } else if (ACTIVE.includes(task.status) || task.status === 'queued') {
         if (task.status === 'queued' || autoResume) {
           task.status = 'queued'
         } else {
@@ -178,7 +217,10 @@ export class DownloadManager implements EngineHost {
       if (task.heldByQueue) this.queueHold.add(task.id)
     }
     this.throttle.setLimit(this.store.settings.globalSpeedLimit)
+    this.normalizeQuota()
     this.ticker = setInterval(() => this.tick(), 1000)
+    this.armTorrentRss()
+    this.armNyaaWatchlist()
     void this.refreshTools()
     void this.torrent.init().catch(() => undefined)
     if (this.store.settings.globalSpeedLimit > 0) {
@@ -232,6 +274,7 @@ export class DownloadManager implements EngineHost {
   }
 
   private notifyResult(task: DownloadTask, outcome: 'complete' | 'failed'): void {
+    if (this.store.settings.focusMode) return
     if (!this.store.settings.notifyOnComplete || !Notification.isSupported()) return
     const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
     const upload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
@@ -256,8 +299,43 @@ export class DownloadManager implements EngineHost {
     task.speed = 0
     task.eta = 0
     task.connections = 0
+    void this.organizeCompleted(task)
     this.notifyResult(task, 'complete')
     void this.store.flush()
+  }
+
+  private async organizeCompleted(task: DownloadTask): Promise<void> {
+    if (task.kind === 'ftp' && task.ftp?.direction === 'upload') return
+    const source = task.filePath || join(task.dir, task.fileName)
+    if (!existsSync(source)) return
+    const settings = this.store.settings
+    const destinationRoot = settings.postDownloadDir.trim()
+    const category = task.category || categoryFor(task.fileName)
+    const normalizedName = basename(source).toLocaleLowerCase()
+    const rule = settings.organizeRules.find((candidate) => {
+      const categoryMatches = !candidate.category || candidate.category === 'any' || candidate.category === category
+      const nameMatches = !candidate.contains || normalizedName.includes(candidate.contains.trim().toLocaleLowerCase())
+      return categoryMatches && nameMatches
+    })
+    const rawFolder = rule?.folder.trim()
+    const safeFolder = rawFolder && rawFolder !== '.' && rawFolder !== '..'
+      ? rawFolder.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\.+$/g, '')
+      : undefined
+    if (!settings.autoOrganize && !destinationRoot && !safeFolder) return
+    const folder = safeFolder || (settings.autoOrganize ? category : '')
+    const destinationDir = join(destinationRoot || task.dir, folder)
+    if (resolve(destinationDir) === resolve(dirname(source))) return
+    try {
+      await ensureDir(destinationDir)
+      const destination = await uniquePath(destinationDir, basename(source))
+      await moveSafe(source, destination)
+      this.patch(task, { dir: destinationDir, filePath: destination, fileName: basename(destination) })
+      const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+      this.toast('success', copy.movedToCategory.replace('{category}', category))
+    } catch (err) {
+      const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+      this.toast('error', copy.organizeFailed.replace('{error}', err instanceof Error ? err.message : String(err)))
+    }
   }
 
   toast(level: 'info' | 'success' | 'error', message: string): void {
@@ -349,7 +427,7 @@ export class DownloadManager implements EngineHost {
       name: input.title || (vod ? requestedTitle || fileName : fileName),
       fileName,
       dir,
-      status: input.start === false ? 'paused' : 'queued',
+      status: input.scheduledAt && input.scheduledAt > Date.now() ? 'scheduled' : input.start === false ? 'paused' : 'queued',
       size: 0,
       downloaded: 0,
       speed: 0,
@@ -362,8 +440,10 @@ export class DownloadManager implements EngineHost {
       maxConnections: input.connections,
       category: categoryFor(fileName),
       order: this.nextOrder(),
+      priority: 0,
       queueId: resolveQueueId(this.queues(), input.queueId || this.store.settings.defaultQueueId)
     }
+    if (task.status === 'scheduled') task.scheduledAt = input.scheduledAt
     this.autoNames.add(task.id)
     if (kind === 'youtube') {
       this.autoNames.delete(task.id)
@@ -444,7 +524,7 @@ export class DownloadManager implements EngineHost {
       fileName,
       dir,
       filePath,
-      status: input.start === false ? 'paused' : 'queued',
+      status: input.scheduledAt && input.scheduledAt > Date.now() ? 'scheduled' : input.start === false ? 'paused' : 'queued',
       size,
       downloaded: 0,
       speed: 0,
@@ -467,6 +547,7 @@ export class DownloadManager implements EngineHost {
         remoteSize: direction === 'upload' ? size : undefined
       }
     }
+    if (task.status === 'scheduled') task.scheduledAt = input.scheduledAt
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
     this.emit({ type: 'task:add', task })
@@ -511,7 +592,7 @@ export class DownloadManager implements EngineHost {
       name: sanitizeFileName(name),
       fileName: sanitizeFileName(name),
       dir,
-      status: input.start === false ? 'paused' : 'queued',
+      status: input.scheduledAt && input.scheduledAt > Date.now() ? 'scheduled' : input.start === false ? 'paused' : 'queued',
       size: 0,
       downloaded: 0,
       speed: 0,
@@ -535,6 +616,7 @@ export class DownloadManager implements EngineHost {
         seeding: false
       }
     }
+    if (task.status === 'scheduled') task.scheduledAt = input.scheduledAt
     // Stash the base64 payload / picked path on a transient field consumed by startTask.
     this.torrentPayloads.set(task.id, {
       data: input.data ? Buffer.from(input.data, 'base64') : undefined,
@@ -575,7 +657,7 @@ export class DownloadManager implements EngineHost {
   }
 
   private schedule(): void {
-    if (this.shuttingDown) return
+    if (this.shuttingDown || this.quotaReached()) return
     const now = new Date()
     const queues = this.queues()
     const activeByQueue = new Map<string, number>()
@@ -600,7 +682,7 @@ export class DownloadManager implements EngineHost {
     }
     const queued = [...this.tasks.values()]
       .filter((task) => task.status === 'queued')
-      .sort((a, b) => a.order - b.order)
+      .sort((a, b) => (b.priority || 0) - (a.priority || 0) || a.order - b.order)
     for (const task of queued) {
       if (globalSlots <= 0) break
       if (this.controllers.has(task.id)) continue
@@ -706,7 +788,7 @@ export class DownloadManager implements EngineHost {
   }
 
   private async startTask(task: DownloadTask): Promise<void> {
-    if (this.controllers.has(task.id) || this.shuttingDown) return
+    if (this.controllers.has(task.id) || this.shuttingDown || this.quotaReached()) return
     const controller = new AbortController()
     this.controllers.set(task.id, controller)
     const handle: TaskHandle = {
@@ -1053,6 +1135,27 @@ export class DownloadManager implements EngineHost {
     return count
   }
 
+  setTaskPriority(id: string, priority: number): void {
+    const task = this.tasks.get(id)
+    if (!task) return
+    this.patch(task, { priority: Math.max(-2, Math.min(2, Math.round(priority))) })
+    this.schedule()
+  }
+
+  updateTorrentTrackers(id: string, trackers: string[]): void {
+    const task = this.tasks.get(id)
+    if (!task || task.kind !== 'torrent' || !task.torrent) throw new Error('Torrent task was not found.')
+    const normalized = this.torrent.updateTrackers(id, trackers)
+    this.patch(task, { torrent: { ...task.torrent, trackers: normalized } })
+  }
+
+  updateTorrentFiles(id: string, fileIndices: number[]): void {
+    const task = this.tasks.get(id)
+    if (!task || task.kind !== 'torrent' || !task.torrent) throw new Error('Torrent task was not found.')
+    const files = this.torrent.updateFiles(id, fileIndices)
+    this.patch(task, { torrent: { ...task.torrent, files } })
+  }
+
   private safeInside(dir: string, target: string): boolean {
     const rel = relative(dir, target)
     return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
@@ -1144,6 +1247,7 @@ export class DownloadManager implements EngineHost {
       nextPatch = { ...patch, proxy: parsed.proxy?.url ?? '' }
     }
     const settings = this.store.patchSettings(nextPatch)
+    if (patch.torrentRssFeeds !== undefined) this.armTorrentRss()
     if (nextPatch.proxy !== undefined) {
       configureProxy(settings.proxy)
     }
@@ -1151,6 +1255,7 @@ export class DownloadManager implements EngineHost {
       this.throttle.setLimit(settings.globalSpeedLimit)
       this.torrent.setLimit(settings.globalSpeedLimit)
     }
+    if (patch.torrentUploadLimit !== undefined) this.torrent.setUploadLimit(settings.torrentUploadLimit)
     if (patch.maxConcurrent !== undefined) this.schedule()
     if (patch.queues !== undefined || patch.defaultQueueId !== undefined) {
       const queues = normalizeQueues(settings.queues)
@@ -1184,12 +1289,123 @@ export class DownloadManager implements EngineHost {
     return settings
   }
 
+  updateTorrentRss(feeds: Settings['torrentRssFeeds']): void {
+    const normalized = feeds.map((feed) => {
+      let parsed: URL
+      try { parsed = new URL(feed.url.trim()) } catch { throw new Error('Invalid torrent RSS feed URL.') }
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Torrent RSS feeds must use HTTP or HTTPS.')
+      return { ...feed, url: parsed.toString(), intervalMinutes: Math.max(5, Math.min(1440, Math.round(feed.intervalMinutes || 15))), knownItems: (feed.knownItems || []).slice(-500) }
+    })
+    this.store.patchSettings({ torrentRssFeeds: normalized })
+    this.armTorrentRss()
+  }
+
+  updateNyaaWatchlist(watches: NyaaWatch[]): void {
+    const normalized = watches.map((watch) => ({
+      ...watch,
+      query: watch.query.trim(),
+      intervalMinutes: Math.max(5, Math.min(1440, Math.round(watch.intervalMinutes || 15))),
+      knownIds: (watch.knownIds || []).slice(-500)
+    })).filter((watch) => watch.query)
+    this.store.patchSettings({ nyaaWatchlist: normalized })
+    this.armNyaaWatchlist()
+  }
+
+  private armNyaaWatchlist(): void {
+    for (const timer of this.nyaaWatchTimers.values()) clearInterval(timer)
+    this.nyaaWatchTimers.clear()
+    for (const watch of this.store.settings.nyaaWatchlist || []) {
+      if (!watch.enabled) continue
+      const timer = setInterval(() => void this.checkNyaaWatch(watch.id), Math.max(5, watch.intervalMinutes || 15) * 60_000)
+      this.nyaaWatchTimers.set(watch.id, timer)
+      void this.checkNyaaWatch(watch.id)
+    }
+  }
+
+  private async checkNyaaWatch(id: string): Promise<void> {
+    if (this.nyaaWatchRunning.has(id) || this.shuttingDown) return
+    this.nyaaWatchRunning.add(id)
+    try {
+      const watch = this.store.settings.nyaaWatchlist.find((item) => item.id === id && item.enabled)
+      if (!watch) return
+      const result = await getNyaaFeed(watch.query)
+      const known = new Set(watch.knownIds || [])
+      const fresh = watch.knownIds?.length ? result.items.filter((item) => !known.has(item.id)) : []
+      const updated = this.store.settings.nyaaWatchlist.map((item) => item.id === id ? { ...item, knownIds: [...new Set([...result.items.map((entry) => entry.id), ...item.knownIds])].slice(0, 500) } : item)
+      this.store.patchSettings({ nyaaWatchlist: updated })
+      if (fresh.length) {
+        this.emit({ type: 'toast', level: 'info', message: `Nyaa watch "${watch.query}" found ${fresh.length} new result(s).` })
+        if (this.store.settings.notifyOnComplete && Notification.isSupported()) new Notification({ title: 'Pulse · Nyaa', body: `${fresh.length} new result(s) for ${watch.query}` }).show()
+      }
+    } catch (error) {
+      console.warn('[nyaa-watch] check failed:', (error as Error).message)
+    } finally {
+      this.nyaaWatchRunning.delete(id)
+    }
+  }
+
+  private armTorrentRss(): void {
+    for (const timer of this.torrentRssTimers.values()) clearInterval(timer)
+    this.torrentRssTimers.clear()
+    for (const feed of this.store.settings.torrentRssFeeds || []) {
+      if (!feed.enabled || !feed.url) continue
+      const timer = setInterval(() => void this.checkTorrentRss(feed.id), Math.max(5, feed.intervalMinutes || 15) * 60_000)
+      this.torrentRssTimers.set(feed.id, timer)
+      void this.checkTorrentRss(feed.id)
+    }
+  }
+
+  private async checkTorrentRss(feedId: string): Promise<void> {
+    if (this.torrentRssRunning.has(feedId) || this.shuttingDown) return
+    this.torrentRssRunning.add(feedId)
+    try {
+      const feed = this.store.settings.torrentRssFeeds.find((item) => item.id === feedId && item.enabled)
+      if (!feed) return
+      const response = await fetch(feed.url, { signal: AbortSignal.timeout(20_000) })
+      if (!response.ok) throw new Error(`RSS HTTP ${response.status}`)
+      const xml = await response.text()
+      const entries = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((match) => {
+        const block = match[1]
+        const pick = (tag: string): string => {
+          const raw = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'))?.[1] || ''
+          return raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
+        }
+        const link = pick('link') || block.match(/<enclosure[^>]+url=["']([^"']+\.torrent[^"']*)/i)?.[1] || ''
+        const guid = pick('guid') || link
+        return { id: guid, title: pick('title'), link }
+      }).filter((item) => item.id && item.link && /^https?:\/\//i.test(item.link))
+      const known = new Set(feed.knownItems || [])
+      const fresh = feed.knownItems?.length ? entries.filter((entry) => !known.has(entry.id)) : []
+      const updated = this.store.settings.torrentRssFeeds.map((item) => item.id === feedId ? { ...item, knownItems: [...new Set([...entries.map((entry) => entry.id), ...item.knownItems])].slice(0, 500) } : item)
+      this.store.patchSettings({ torrentRssFeeds: updated })
+      for (const entry of fresh.slice(0, 10)) {
+        const exists = [...this.tasks.values()].some((task) => task.kind === 'torrent' && (task.url === entry.link || task.name === entry.title))
+        if (!exists) await this.addTorrent({ uri: entry.link, name: entry.title || undefined })
+      }
+      if (fresh.length) this.emit({ type: 'toast', level: 'info', message: `Torrent RSS: ${fresh.length} new item(s) added.` })
+    } catch (error) {
+      console.warn('[torrent-rss] feed check failed:', (error as Error).message)
+    } finally {
+      this.torrentRssRunning.delete(feedId)
+    }
+  }
+
   setSpeedLimit(bytes: number): void {
     this.updateSettings({ globalSpeedLimit: Math.max(0, bytes) })
   }
 
   private tick(): void {
     const now = Date.now()
+    this.normalizeQuota()
+    let releasedScheduled = false
+    for (const task of this.tasks.values()) {
+      if (task.status === 'scheduled' && (task.scheduledAt || 0) <= now) {
+        delete task.scheduledAt
+        this.patch(task, { status: 'queued' })
+        releasedScheduled = true
+      }
+    }
+    if (releasedScheduled) this.schedule()
     if (this.enforceQueueSchedules()) {
       this.schedule()
       this.armQueueTimer()
@@ -1202,6 +1418,10 @@ export class DownloadManager implements EngineHost {
       const isActive = task.status === 'downloading'
       if (isActive) {
         const delta = Math.max(0, task.downloaded - last)
+        if (delta > 0 && !(task.kind === 'ftp' && task.ftp?.direction === 'upload')) {
+          const settings = this.store.settings
+          this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
+        }
         // Exponential smoothing keeps the readout from jumping around.
         task.speed = task.speed ? Math.round(task.speed * 0.55 + delta * 0.45) : delta
         if (task.size > 0) {
@@ -1217,6 +1437,14 @@ export class DownloadManager implements EngineHost {
       this.lastDownloaded.set(task.id, task.downloaded)
     }
     this.emitStats(false, now)
+    if (this.quotaReached()) {
+      const active = [...this.tasks.values()].filter((task) => ACTIVE.includes(task.status))
+      for (const task of active) this.pause(task.id)
+      if (active.length) {
+        const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+        this.toast('info', copy.quotaReached)
+      }
+    }
   }
 
   stats(): GlobalStats {
@@ -1274,6 +1502,10 @@ export class DownloadManager implements EngineHost {
     this.queueTimer = null
     if (this.ticker) clearInterval(this.ticker)
     this.ticker = null
+    for (const timer of this.torrentRssTimers.values()) clearInterval(timer)
+    this.torrentRssTimers.clear()
+    for (const timer of this.nyaaWatchTimers.values()) clearInterval(timer)
+    this.nyaaWatchTimers.clear()
     // Remember transfers that were running so autoResume can continue them
     // after the next launch instead of leaving them paused.
     for (const task of this.tasks.values()) {

@@ -28,6 +28,10 @@ export function defaultSettings(): Settings {
     ffmpegPath: '',
     torrentPort: 0,
     seedAfterComplete: false,
+    torrentUploadLimit: 0,
+    torrentSeedRatio: 0,
+    torrentRssFeeds: [],
+    nyaaWatchlist: [],
     proxy: '',
     userAgent: DEFAULT_UA,
     autoResume: true,
@@ -40,7 +44,14 @@ export function defaultSettings(): Settings {
     multiNetwork: false,
     networkAdapters: [],
     queues: [makeDefaultQueue()],
-    defaultQueueId: DEFAULT_QUEUE_ID
+    defaultQueueId: DEFAULT_QUEUE_ID,
+    focusMode: false,
+    autoOrganize: false,
+    postDownloadDir: '',
+    organizeRules: [],
+    monthlyDownloadLimit: 0,
+    monthlyDownloadUsed: 0,
+    monthlyDownloadMonth: new Date().toISOString().slice(0, 7)
   }
 }
 
@@ -63,6 +74,9 @@ export class Store {
       const parsed = JSON.parse(raw) as Partial<Persisted>
       const defaults = defaultSettings()
       const settings = { ...defaults, ...(parsed.settings || {}) } as Settings
+      settings.organizeRules = Array.isArray(settings.organizeRules) ? settings.organizeRules : []
+      settings.torrentRssFeeds = Array.isArray(settings.torrentRssFeeds) ? settings.torrentRssFeeds : []
+      settings.nyaaWatchlist = Array.isArray(settings.nyaaWatchlist) ? settings.nyaaWatchlist : []
       settings.queues = normalizeQueues(settings.queues)
       settings.defaultQueueId = resolveQueueId(settings.queues, settings.defaultQueueId)
       const tasks = (Array.isArray(parsed.tasks) ? parsed.tasks : []).map((task) => ({

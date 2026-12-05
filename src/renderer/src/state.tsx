@@ -44,7 +44,7 @@ export type ViewId =
   | 'app'
   | 'other'
 
-export type SortId = 'newest' | 'oldest' | 'size' | 'name' | 'progress'
+export type SortId = 'newest' | 'oldest' | 'size' | 'name' | 'progress' | 'priority'
 
 export type UpdatePhase = 'idle' | 'checking' | 'downloading' | 'ready' | 'error'
 
@@ -133,6 +133,10 @@ const fallbackSettings: Settings = {
   ffmpegPath: '',
   torrentPort: 51413,
   seedAfterComplete: false,
+  torrentUploadLimit: 0,
+  torrentSeedRatio: 0,
+  torrentRssFeeds: [],
+  nyaaWatchlist: [],
   proxy: '',
   userAgent: '',
   autoResume: true,
@@ -145,7 +149,14 @@ const fallbackSettings: Settings = {
   multiNetwork: false,
   networkAdapters: [],
   queues: [makeDefaultQueue()],
-  defaultQueueId: DEFAULT_QUEUE_ID
+  defaultQueueId: DEFAULT_QUEUE_ID,
+  focusMode: false,
+  autoOrganize: false,
+  postDownloadDir: '',
+  organizeRules: [],
+  monthlyDownloadLimit: 0,
+  monthlyDownloadUsed: 0,
+  monthlyDownloadMonth: ''
 }
 
 const AppCtx = createContext<AppContextValue | null>(null)

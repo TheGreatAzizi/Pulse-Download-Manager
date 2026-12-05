@@ -55,6 +55,7 @@ const en = {
   },
   status: {
     queued: 'Queued',
+    scheduled: 'Scheduled',
     connecting: 'Connecting…',
     downloading: 'Downloading',
     uploading: 'Uploading',
@@ -117,9 +118,10 @@ const en = {
     channel: 'Channel',
     audio: 'Audio only',
     playlist: 'Playlist',
-    infoHash: 'Info hash',
+    infoHash: 'Info hash', peerDetails: 'Connected peers', peerAddress: 'Address', peerClient: 'Peer ID', peerDownload: 'Download', peerUpload: 'Upload', noPeers: 'No connected peers', torrentFiles: 'Torrent files', saveFiles: 'Save file selection', filesSaved: 'Torrent file selection updated.',
     views: 'views',
     more: 'more',
+    priority: 'Priority', priorityNormal: 'Normal', trackers: 'Trackers', trackerHint: 'One tracker URL per line (http, https or udp).', saveTrackers: 'Save trackers', trackerSaved: 'Trackers updated.',
     openFolder: 'Open folder',
     copyLink: 'Copy link',
     selectFile: 'Select a download to see details',
@@ -225,6 +227,7 @@ const en = {
     cookie: 'Cookie',
     start: 'Start download',
     startLater: 'Download later',
+    scheduleOnce: 'Schedule for later', scheduleOnceHint: 'Choose an optional date and local time. Leave empty to use the normal queue.', clearSchedule: 'Clear scheduled time',
     starting: 'Starting…',
     audioOnly: 'Audio only',
     quality: 'Quality',
@@ -314,7 +317,10 @@ const en = {
   },
   nyaa: {
     searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
-    results: 'results', download: 'Add torrent', open: 'Open on Nyaa', downloads: 'downloads', trusted: 'Trusted', added: 'Torrent added to downloads', error: 'Could not load the Nyaa RSS feed.'
+    results: 'results', download: 'Add torrent', open: 'Open on Nyaa', downloads: 'downloads', trusted: 'Trusted', added: 'Torrent added to downloads', error: 'Could not load the Nyaa RSS feed.',
+    minSeeders: 'Min seeders', trustedOnly: 'Trusted only', allCategories: 'All categories', noFilterResults: 'No results match these filters.', saved: 'Saved torrents', save: 'Save torrent', unsave: 'Remove saved torrent',
+    sortLabel: 'Sort by', sortNewest: 'Newest', sortSeeders: 'Most seeders', sortDownloads: 'Most downloaded', savedCount: '{count} saved',
+    quotaReached: 'Monthly download quota reached. Downloads are paused until the next month.', organizeFailed: 'Could not organize completed file: {error}', movedToCategory: 'Completed file moved to {category}.', watch: 'Watch query', watchInterval: 'Check interval', watchFound: 'Nyaa watch “{query}” found {count} new results.', watchSave: 'Save watch', watchSaved: 'Nyaa watchlist saved.', watchlist: 'Saved watches', removeWatch: 'Remove watch'
   },
   settings: {
     title: 'Settings',
@@ -354,7 +360,12 @@ const en = {
         'A proxy is configured. Multi-network is skipped while traffic goes through the proxy.',
       multiNetworkCount: '{count} adapters',
       multiNetworkKeep: 'Keep at least one adapter selected.',
-      refreshAdapters: 'Refresh adapters'
+      refreshAdapters: 'Refresh adapters',
+      focusMode: 'Focus mode', focusModeHint: 'Hide overview statistics and suppress completion notifications while enabled.',
+      afterDownload: 'After download', afterDownloadHint: 'Optionally organize completed files by category and/or move them to another drive or folder.',
+      autoOrganize: 'Organize completed files', autoOrganizeHint: 'Create category folders such as video, audio, image and archive.',
+      destinationPlaceholder: 'Optional destination folder or drive', destinationLabel: 'Completed-file destination', destinationEmpty: 'Leave the destination empty to keep files in the normal download folder.',
+      rules: 'File organization rules', rulesHint: 'Rules are checked from top to bottom. Matching rules move a file into a subfolder.', addRule: 'Add rule', removeRule: 'Remove rule', ruleAny: 'Any category', ruleContains: 'Filename contains', ruleFolder: 'Destination subfolder', ruleCategory: 'Category', invalidRule: 'Enter a destination subfolder for each rule.'
     },
     speed: {
       title: 'Global speed limit',
@@ -363,7 +374,8 @@ const en = {
       custom: 'Custom',
       mbps: 'MB/s',
       apply: 'Apply limit',
-      note: 'Set 0 for unlimited speed.'
+      note: 'Set 0 for unlimited speed.',
+      monthlyQuota: 'Monthly data quota', monthlyQuotaHint: "Pause new downloads when the current calendar month's download usage reaches this limit. Set 0 to disable.", monthlyQuotaUnit: 'GB / month', monthlyQuotaUsed: 'Used: {value} GB'
     },
     proxy: {
       title: 'Proxy server',
@@ -407,7 +419,8 @@ const en = {
       torrent: 'Torrent engine',
       torrentDesc: 'Built-in BitTorrent client (DHT, magnets, .torrent files).',
       port: 'Listening port',
-      seed: 'Keep seeding after download completes',
+      seed: 'Keep seeding after download completes', uploadLimit: 'Torrent upload limit', uploadLimitHint: '0 means unlimited.', seedRatio: 'Stop seeding at ratio', seedRatioHint: '0 means keep seeding indefinitely.',
+      torrentRss: 'Torrent RSS automation', rssUrl: 'RSS feed URL', rssInterval: 'Check interval (minutes)', rssEnabled: 'Enable and auto-add new torrents', rssAdd: 'Add feed', rssSave: 'Save RSS feeds', rssSaved: 'Torrent RSS feeds saved.',
       install: 'Install automatically',
       installing: 'Installing…',
       installed: 'Installed',
@@ -446,6 +459,7 @@ const en = {
       browserFolder: 'Open extension folder',
       browserCopyPath: 'Copy path',
       browserCopied: 'Extension path copied',
+      exportSettings: 'Export settings', importSettings: 'Import settings', settingsExported: 'Settings exported.', settingsImported: 'Settings imported.', settingsImportHint: 'Passwords, cookies and GitHub tokens are not included.', diagnostics: 'Diagnostics', copyDiagnostics: 'Copy diagnostic report', diagnosticsCopied: 'Diagnostic report copied.', diagnosticsFailed: 'Could not load diagnostics.',
       browserInstall: 'Load the extension in Chrome',
       browserInstallHint: 'Open chrome://extensions, turn on Developer mode, choose Load unpacked, and select this folder:',
       browserError: 'Could not start the browser bridge'
@@ -633,6 +647,7 @@ const fa: typeof en = {
   },
   status: {
     queued: 'در صف',
+    scheduled: 'زمان‌بندی‌شده',
     connecting: 'اتصال…',
     downloading: 'در حال دانلود',
     uploading: 'در حال آپلود',
@@ -695,9 +710,10 @@ const fa: typeof en = {
     channel: 'کانال',
     audio: 'فقط صدا',
     playlist: 'پلی‌لیست',
-    infoHash: 'هش اطلاعات',
+    infoHash: 'هش اطلاعات', peerDetails: 'همتاهای متصل', peerAddress: 'نشانی', peerClient: 'شناسهٔ همتا', peerDownload: 'دریافت', peerUpload: 'ارسال', noPeers: 'همتای متصلی وجود ندارد', torrentFiles: 'فایل‌های تورنت', saveFiles: 'ذخیرهٔ انتخاب فایل‌ها', filesSaved: 'انتخاب فایل‌های تورنت به‌روزرسانی شد.',
     views: 'بازدید',
     more: 'بیشتر',
+    priority: 'اولویت', priorityNormal: 'عادی', trackers: 'ترکرها', trackerHint: 'در هر خط یک آدرس ترکر وارد کنید (http، https یا udp).', saveTrackers: 'ذخیرهٔ ترکرها', trackerSaved: 'ترکرها به‌روزرسانی شدند.',
     openFolder: 'بازکردن پوشه',
     copyLink: 'کپی لینک',
     selectFile: 'یک دانلود را انتخاب کنید',
@@ -803,6 +819,7 @@ const fa: typeof en = {
     cookie: 'کوکی',
     start: 'شروع دانلود',
     startLater: 'دانلود بعداً',
+    scheduleOnce: 'زمان‌بندی برای آینده', scheduleOnceHint: 'تاریخ و ساعت محلی دلخواه را انتخاب کنید؛ برای صف عادی خالی بگذارید.', clearSchedule: 'پاک‌کردن زمان‌بندی',
     starting: 'در حال شروع…',
     audioOnly: 'فقط صدا',
     quality: 'کیفیت',
@@ -892,7 +909,10 @@ const fa: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
-    results: 'نتیجه', download: 'افزودن تورنت', open: 'باز کردن در Nyaa', downloads: 'دانلود', trusted: 'معتبر', added: 'تورنت به دانلودها اضافه شد', error: 'بارگذاری فید RSS نیا انجام نشد.'
+    results: 'نتیجه', download: 'افزودن تورنت', open: 'باز کردن در Nyaa', downloads: 'دانلود', trusted: 'معتبر', added: 'تورنت به دانلودها اضافه شد', error: 'بارگذاری فید RSS نیا انجام نشد.',
+    minSeeders: 'حداقل سید', trustedOnly: 'فقط موارد معتبر', allCategories: 'همه دسته‌ها', noFilterResults: 'نتیجه‌ای با این فیلترها پیدا نشد.', saved: 'تورنت‌های ذخیره‌شده', save: 'ذخیره تورنت', unsave: 'حذف از ذخیره‌شده‌ها',
+    sortLabel: 'مرتب‌سازی', sortNewest: 'جدیدترین', sortSeeders: 'بیشترین سید', sortDownloads: 'بیشترین دانلود', savedCount: '{count} ذخیره‌شده',
+    quotaReached: 'سقف دانلود ماهانه پر شد. دانلودها تا ماه آینده متوقف شدند.', organizeFailed: 'سازمان‌دهی فایل تکمیل‌شده ممکن نشد: {error}', movedToCategory: 'فایل تکمیل‌شده به دستهٔ {category} منتقل شد.', watch: 'پیگیری این جست‌وجو', watchInterval: 'بازهٔ بررسی', watchFound: 'جست‌وجوی Nyaa «{query}»، {count} نتیجهٔ تازه پیدا کرد.', watchSave: 'ذخیرهٔ پیگیری', watchSaved: 'فهرست پیگیری Nyaa ذخیره شد.', watchlist: 'پیگیری‌های ذخیره‌شده', removeWatch: 'حذف پیگیری'
   },
   settings: {
     title: 'تنظیمات',
@@ -931,7 +951,12 @@ const fa: typeof en = {
       multiNetworkProxy: 'پروکسی فعال است؛ تا وقتی ترافیک از پروکسی می‌رود، چندشبکه‌ای انجام نمی‌شود.',
       multiNetworkCount: '{count} کارت',
       multiNetworkKeep: 'حداقل یک کارت را انتخاب نگه دارید.',
-      refreshAdapters: 'تازه‌سازی کارت‌ها'
+       refreshAdapters: 'تازه‌سازی کارت‌ها',
+       focusMode: 'حالت تمرکز', focusModeHint: 'هنگام فعال‌بودن، آمار خلاصه پنهان و اعلان‌های پایان دانلود غیرفعال می‌شوند.',
+       afterDownload: 'پس از دانلود', afterDownloadHint: 'سازمان‌دهی فایل‌های تکمیل‌شده بر اساس دسته و/یا انتقال آن‌ها به درایو یا پوشه‌ای دیگر.',
+       autoOrganize: 'سازمان‌دهی فایل‌های تکمیل‌شده', autoOrganizeHint: 'ساخت پوشه‌هایی مانند ویدیو، صدا، تصویر و آرشیو.',
+       destinationPlaceholder: 'پوشه یا درایو مقصد (اختیاری)', destinationLabel: 'مسیر مقصد فایل‌های تکمیل‌شده', destinationEmpty: 'برای نگه‌داشتن فایل‌ها در مسیر معمول دانلود، مقصد را خالی بگذارید.',
+       rules: 'قوانین سازمان‌دهی فایل', rulesHint: 'قوانین از بالا به پایین بررسی می‌شوند و فایل منطبق به زیرپوشه منتقل می‌شود.', addRule: 'افزودن قانون', removeRule: 'حذف قانون', ruleAny: 'همهٔ دسته‌ها', ruleContains: 'نام فایل شامل', ruleFolder: 'زیرپوشهٔ مقصد', ruleCategory: 'دسته', invalidRule: 'برای هر قانون یک زیرپوشهٔ مقصد وارد کنید.'
     },
     speed: {
       title: 'محدودیت سرعت کل',
@@ -940,7 +965,8 @@ const fa: typeof en = {
       custom: 'دلخواه',
       mbps: 'مگابایت بر ثانیه',
       apply: 'اعمال محدودیت',
-      note: 'برای سرعت نامحدود مقدار ۰ را وارد کنید.'
+      note: 'برای سرعت نامحدود مقدار ۰ را وارد کنید.',
+      monthlyQuota: 'سقف مصرف ماهانه', monthlyQuotaHint: 'وقتی مصرف دانلود این ماه به سقف برسد، دانلودهای جدید متوقف می‌شوند. برای غیرفعال‌کردن، ۰ وارد کنید.', monthlyQuotaUnit: 'گیگابایت در ماه', monthlyQuotaUsed: 'مصرف‌شده: {value} گیگابایت'
     },
     proxy: {
       title: 'سرور پروکسی',
@@ -984,7 +1010,8 @@ const fa: typeof en = {
       torrent: 'موتور تورنت',
       torrentDesc: 'کلاینت بیت‌تورنت داخلی (DHT، مگنت، فایل .torrent).',
       port: 'پورت شنود',
-      seed: 'پس از پایان، اشتراک‌گذاری ادامه یابد',
+      seed: 'پس از پایان، اشتراک‌گذاری ادامه یابد', uploadLimit: 'محدودیت آپلود تورنت', uploadLimitHint: '۰ یعنی نامحدود.', seedRatio: 'توقف اشتراک‌گذاری در نسبت', seedRatioHint: '۰ یعنی اشتراک‌گذاری نامحدود.',
+      torrentRss: 'خودکارسازی RSS تورنت', rssUrl: 'نشانی خوراک RSS', rssInterval: 'بازهٔ بررسی (دقیقه)', rssEnabled: 'فعال‌سازی و افزودن خودکار تورنت‌های تازه', rssAdd: 'افزودن خوراک', rssSave: 'ذخیرهٔ خوراک‌های RSS', rssSaved: 'خوراک‌های RSS تورنت ذخیره شدند.',
       install: 'نصب خودکار',
       installing: 'در حال نصب…',
       installed: 'نصب‌شده',
@@ -1022,7 +1049,8 @@ const fa: typeof en = {
       browserNoClients: 'افزونه‌ای متصل نیست',
       browserFolder: 'باز کردن پوشه افزونه',
       browserCopyPath: 'کپی مسیر',
-      browserCopied: 'مسیر افزونه کپی شد',
+    browserCopied: 'مسیر افزونه کپی شد',
+    exportSettings: 'خروجی گرفتن از تنظیمات', importSettings: 'وارد کردن تنظیمات', settingsExported: 'تنظیمات خروجی گرفته شد.', settingsImported: 'تنظیمات وارد شد.', settingsImportHint: 'رمزها، کوکی‌ها و توکن‌های گیت‌هاب منتقل نمی‌شوند.', diagnostics: 'گزارش عیب‌یابی', copyDiagnostics: 'کپی گزارش عیب‌یابی', diagnosticsCopied: 'گزارش عیب‌یابی کپی شد.', diagnosticsFailed: 'بارگذاری گزارش عیب‌یابی ممکن نشد.',
       browserInstall: 'نصب افزونه در کروم',
       browserInstallHint: 'chrome://extensions را باز کنید، حالت Developer mode را روشن کنید، Load unpacked را بزنید و این پوشه را انتخاب کنید:',
       browserError: 'راه‌اندازی اتصال مرورگر ممکن نشد'
@@ -1210,6 +1238,7 @@ const ja: typeof en = {
   },
   status: {
     queued: 'キュー待ち',
+    scheduled: '予約済み',
     connecting: '接続中…',
     downloading: 'ダウンロード中',
     uploading: 'アップロード中',
@@ -1272,9 +1301,10 @@ const ja: typeof en = {
     channel: 'チャンネル',
     audio: '音声のみ',
     playlist: 'プレイリスト',
-    infoHash: '情報ハッシュ',
+    infoHash: '情報ハッシュ', peerDetails: '接続中のピア', peerAddress: 'アドレス', peerClient: 'ピア ID', peerDownload: 'ダウンロード', peerUpload: 'アップロード', noPeers: '接続中のピアはいません', torrentFiles: 'トレントファイル', saveFiles: 'ファイル選択を保存', filesSaved: 'トレントのファイル選択を更新しました。',
     views: '閲覧数',
     more: 'もっと見る',
+    priority: '優先度', priorityNormal: '標準', trackers: 'トラッカー', trackerHint: '1 行に 1 つの URL（http、https、udp）を入力してください。', saveTrackers: 'トラッカーを保存', trackerSaved: 'トラッカーを更新しました。',
     openFolder: 'フォルダーを開く',
     copyLink: 'リンクをコピー',
     selectFile: 'ダウンロードを選択してください',
@@ -1380,6 +1410,7 @@ const ja: typeof en = {
     cookie: 'クッキー',
     start: 'ダウンロード開始',
     startLater: '後でダウンロード',
+    scheduleOnce: '日時を指定', scheduleOnceHint: '開始する日時を選択します。通常のキューを使う場合は空欄にしてください。', clearSchedule: '日時をクリア',
     starting: '開始中…',
     audioOnly: '音声のみ',
     quality: '品質',
@@ -1468,7 +1499,10 @@ const ja: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
-    results: '件', download: 'トレント追加', open: 'Nyaa で開く', downloads: 'ダウンロード', trusted: '認証済み', added: 'トレントをダウンロードに追加しました', error: 'Nyaa RSS を読み込めませんでした。'
+    results: '件', download: 'トレント追加', open: 'Nyaa で開く', downloads: 'ダウンロード', trusted: '認証済み', added: 'トレントをダウンロードに追加しました', error: 'Nyaa RSS を読み込めませんでした。',
+    minSeeders: '最小シーダー数', trustedOnly: '認証済みのみ', allCategories: 'すべてのカテゴリ', noFilterResults: 'このフィルターに一致する結果はありません。', saved: '保存したトレント', save: 'トレントを保存', unsave: '保存から削除',
+    sortLabel: '並べ替え', sortNewest: '新着順', sortSeeders: 'シーダー数順', sortDownloads: 'ダウンロード数順', savedCount: '保存数: {count}',
+    quotaReached: '月間ダウンロード上限に達しました。ダウンロードは来月まで一時停止されます。', organizeFailed: '完了ファイルを整理できませんでした: {error}', movedToCategory: '完了ファイルを {category} に移動しました。', watch: '検索をウォッチ', watchInterval: '確認間隔', watchFound: 'Nyaa の検索「{query}」で新しい結果が {count} 件見つかりました。', watchSave: 'ウォッチを保存', watchSaved: 'Nyaa ウォッチリストを保存しました。', watchlist: '保存したウォッチ', removeWatch: 'ウォッチを削除'
   },
   settings: {
     title: '設定',
@@ -1507,7 +1541,12 @@ const ja: typeof en = {
       multiNetworkProxy: 'プロキシが設定されています。プロキシ経由の通信ではマルチネットワークは使用されません。',
       multiNetworkCount: '{count} アダプター',
       multiNetworkKeep: '少なくとも 1 つのアダプターを選択してください。',
-      refreshAdapters: 'アダプターを更新'
+       refreshAdapters: 'アダプターを更新',
+       focusMode: '集中モード', focusModeHint: '有効時は概要統計を隠し、完了通知を停止します。',
+       afterDownload: 'ダウンロード後', afterDownloadHint: '完了したファイルをカテゴリ別に整理したり、別のドライブやフォルダーへ移動したりできます。',
+       autoOrganize: '完了したファイルを整理', autoOrganizeHint: '動画、音声、画像、アーカイブなどのカテゴリフォルダーを作成します。',
+       destinationPlaceholder: '移動先フォルダーまたはドライブ（任意）', destinationLabel: '完了ファイルの移動先', destinationEmpty: '通常のダウンロードフォルダーに残す場合は空欄にしてください。',
+       rules: 'ファイル整理ルール', rulesHint: 'ルールは上から順に確認され、一致したファイルはサブフォルダーへ移動します。', addRule: 'ルールを追加', removeRule: 'ルールを削除', ruleAny: 'すべてのカテゴリ', ruleContains: 'ファイル名に含む文字', ruleFolder: '移動先サブフォルダー', ruleCategory: 'カテゴリ', invalidRule: '各ルールに移動先サブフォルダーを入力してください。'
     },
     speed: {
       title: '全体速度制限',
@@ -1516,7 +1555,8 @@ const ja: typeof en = {
       custom: 'カスタム',
       mbps: 'MB/s',
       apply: '制限を適用',
-      note: '無制限にする場合は 0 を設定してください。'
+       note: '無制限にする場合は 0 を設定してください。',
+       monthlyQuota: '月間データ上限', monthlyQuotaHint: '今月のダウンロード量が上限に達すると、新しいダウンロードを一時停止します。0 で無効です。', monthlyQuotaUnit: 'GB / 月', monthlyQuotaUsed: '使用量: {value} GB'
     },
     proxy: {
       title: 'プロキシサーバー',
@@ -1560,7 +1600,8 @@ const ja: typeof en = {
       torrent: 'トレントエンジン',
       torrentDesc: '組み込み BitTorrent クライアント（DHT、マグネット、.torrent ファイル）。',
       port: 'リッスンポート',
-      seed: 'ダウンロード完了後もシードを続ける',
+      seed: 'ダウンロード完了後もシードを続ける', uploadLimit: 'トレントのアップロード制限', uploadLimitHint: '0 は無制限です。', seedRatio: '停止するシード比率', seedRatioHint: '0 は無期限です。',
+      torrentRss: 'トレント RSS 自動化', rssUrl: 'RSS フィード URL', rssInterval: '確認間隔（分）', rssEnabled: '有効化して新着トレントを自動追加', rssAdd: 'フィードを追加', rssSave: 'RSS フィードを保存', rssSaved: 'トレント RSS フィードを保存しました。',
       install: '自動インストール',
       installing: 'インストール中…',
       installed: 'インストール済み',
@@ -1598,7 +1639,8 @@ const ja: typeof en = {
       browserNoClients: '拡張機能は未接続',
       browserFolder: '拡張機能フォルダーを開く',
       browserCopyPath: 'パスをコピー',
-      browserCopied: '拡張機能のパスをコピーしました',
+    browserCopied: '拡張機能のパスをコピーしました',
+    exportSettings: '設定をエクスポート', importSettings: '設定をインポート', settingsExported: '設定をエクスポートしました。', settingsImported: '設定をインポートしました。', settingsImportHint: 'パスワード、Cookie、GitHub トークンは含まれません。', diagnostics: '診断レポート', copyDiagnostics: '診断レポートをコピー', diagnosticsCopied: '診断レポートをコピーしました。', diagnosticsFailed: '診断レポートを読み込めませんでした。',
       browserInstall: 'Chrome に拡張機能を読み込む',
       browserInstallHint: 'chrome://extensions を開き、デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」からこのフォルダーを選択してください:',
       browserError: 'ブラウザ連携を開始できませんでした'
@@ -1786,6 +1828,7 @@ const ru: typeof en = {
   },
   status: {
     queued: 'В очереди',
+    scheduled: 'Запланировано',
     connecting: 'Подключение…',
     downloading: 'Загрузка',
     uploading: 'Выгрузка',
@@ -1848,9 +1891,10 @@ const ru: typeof en = {
     channel: 'Канал',
     audio: 'Только аудио',
     playlist: 'Плейлист',
-    infoHash: 'Инфо-хэш',
+    infoHash: 'Инфо-хэш', peerDetails: 'Подключённые пиры', peerAddress: 'Адрес', peerClient: 'ID пира', peerDownload: 'Загрузка', peerUpload: 'Отдача', noPeers: 'Нет подключённых пиров', torrentFiles: 'Файлы торрента', saveFiles: 'Сохранить выбор файлов', filesSaved: 'Выбор файлов торрента обновлён.',
     views: 'просмотров',
     more: 'ещё',
+    priority: 'Приоритет', priorityNormal: 'Обычный', trackers: 'Трекеры', trackerHint: 'Укажите по одному URL трекера в строке (http, https или udp).', saveTrackers: 'Сохранить трекеры', trackerSaved: 'Трекеры обновлены.',
     openFolder: 'Открыть папку',
     copyLink: 'Копировать ссылку',
     selectFile: 'Выберите загрузку',
@@ -1956,6 +2000,7 @@ const ru: typeof en = {
     cookie: 'Куки',
     start: 'Начать загрузку',
     startLater: 'Скачать позже',
+    scheduleOnce: 'Запланировать загрузку', scheduleOnceHint: 'Выберите местные дату и время начала. Оставьте пустым для обычной очереди.', clearSchedule: 'Очистить время',
     starting: 'Запуск…',
     audioOnly: 'Только аудио',
     quality: 'Качество',
@@ -2044,7 +2089,10 @@ const ru: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
-    results: 'результатов', download: 'Добавить торрент', open: 'Открыть на Nyaa', downloads: 'загрузок', trusted: 'Проверено', added: 'Торрент добавлен в загрузки', error: 'Не удалось загрузить RSS Nyaa.'
+    results: 'результатов', download: 'Добавить торрент', open: 'Открыть на Nyaa', downloads: 'загрузок', trusted: 'Проверено', added: 'Торрент добавлен в загрузки', error: 'Не удалось загрузить RSS Nyaa.',
+    minSeeders: 'Мин. сидов', trustedOnly: 'Только проверенные', allCategories: 'Все категории', noFilterResults: 'Нет результатов по этим фильтрам.', saved: 'Сохранённые торренты', save: 'Сохранить торрент', unsave: 'Удалить из сохранённых',
+    sortLabel: 'Сортировка', sortNewest: 'Сначала новые', sortSeeders: 'Больше сидов', sortDownloads: 'Больше загрузок', savedCount: 'Сохранено: {count}',
+    quotaReached: 'Достигнут месячный лимит загрузки. Загрузки приостановлены до следующего месяца.', organizeFailed: 'Не удалось упорядочить файл: {error}', movedToCategory: 'Файл перемещён в категорию {category}.', watch: 'Отслеживать запрос', watchInterval: 'Интервал проверки', watchFound: 'Запрос Nyaa «{query}»: найдено новых результатов — {count}.', watchSave: 'Сохранить отслеживание', watchSaved: 'Список отслеживания Nyaa сохранён.', watchlist: 'Сохранённые запросы', removeWatch: 'Удалить отслеживание'
   },
   settings: {
     title: 'Настройки',
@@ -2084,7 +2132,12 @@ const ru: typeof en = {
         'Настроен прокси. Пока трафик идёт через прокси, мультисеть не используется.',
       multiNetworkCount: 'Адаптеров: {count}',
       multiNetworkKeep: 'Оставьте выбранным хотя бы один адаптер.',
-      refreshAdapters: 'Обновить адаптеры'
+       refreshAdapters: 'Обновить адаптеры',
+       focusMode: 'Режим фокусировки', focusModeHint: 'Скрывает сводную статистику и отключает уведомления о завершении.',
+       afterDownload: 'После загрузки', afterDownloadHint: 'Можно сортировать завершённые файлы по категориям и/или перемещать их на другой диск или в папку.',
+       autoOrganize: 'Сортировать завершённые файлы', autoOrganizeHint: 'Создавать папки категорий: видео, аудио, изображения, архивы и другие.',
+       destinationPlaceholder: 'Папка или диск назначения (необязательно)', destinationLabel: 'Путь для завершённых файлов', destinationEmpty: 'Оставьте поле пустым, чтобы хранить файлы в обычной папке загрузок.',
+       rules: 'Правила сортировки файлов', rulesHint: 'Правила проверяются сверху вниз; совпавший файл перемещается в подпапку.', addRule: 'Добавить правило', removeRule: 'Удалить правило', ruleAny: 'Любая категория', ruleContains: 'Имя файла содержит', ruleFolder: 'Подпапка назначения', ruleCategory: 'Категория', invalidRule: 'Укажите папку назначения для каждого правила.'
     },
     speed: {
       title: 'Общий лимит скорости',
@@ -2093,7 +2146,8 @@ const ru: typeof en = {
       custom: 'Пользовательский',
       mbps: 'МБ/с',
       apply: 'Применить лимит',
-      note: 'Установите 0 для безлимитной скорости.'
+       note: 'Установите 0 для безлимитной скорости.',
+       monthlyQuota: 'Месячный лимит трафика', monthlyQuotaHint: 'Новые загрузки будут приостановлены при достижении месячного лимита. Установите 0, чтобы отключить.', monthlyQuotaUnit: 'ГБ / месяц', monthlyQuotaUsed: 'Использовано: {value} ГБ'
     },
     proxy: {
       title: 'Прокси-сервер',
@@ -2137,7 +2191,8 @@ const ru: typeof en = {
       torrent: 'Торрент-движок',
       torrentDesc: 'Встроенный BitTorrent-клиент (DHT, магнет-ссылки, файлы .torrent).',
       port: 'Порт прослушивания',
-      seed: 'Продолжать раздачу после завершения загрузки',
+      seed: 'Продолжать раздачу после завершения загрузки', uploadLimit: 'Лимит отдачи торрента', uploadLimitHint: '0 — без ограничений.', seedRatio: 'Остановить раздачу при соотношении', seedRatioHint: '0 — раздавать без ограничений.',
+      torrentRss: 'Автоматизация Torrent RSS', rssUrl: 'URL RSS-ленты', rssInterval: 'Интервал проверки (минуты)', rssEnabled: 'Включить и автоматически добавлять новые торренты', rssAdd: 'Добавить ленту', rssSave: 'Сохранить RSS-ленты', rssSaved: 'RSS-ленты торрентов сохранены.',
       install: 'Автоустановка',
       installing: 'Установка…',
       installed: 'Установлено',
@@ -2175,7 +2230,8 @@ const ru: typeof en = {
       browserNoClients: 'Расширение не подключено',
       browserFolder: 'Открыть папку расширения',
       browserCopyPath: 'Копировать путь',
-      browserCopied: 'Путь к расширению скопирован',
+    browserCopied: 'Путь к расширению скопирован',
+    exportSettings: 'Экспорт настроек', importSettings: 'Импорт настроек', settingsExported: 'Настройки экспортированы.', settingsImported: 'Настройки импортированы.', settingsImportHint: 'Пароли, куки и токены GitHub не включаются.', diagnostics: 'Диагностика', copyDiagnostics: 'Копировать отчёт диагностики', diagnosticsCopied: 'Отчёт диагностики скопирован.', diagnosticsFailed: 'Не удалось загрузить диагностику.',
       browserInstall: 'Загрузить расширение в Chrome',
       browserInstallHint: 'Откройте chrome://extensions, включите режим разработчика, выберите «Загрузить распакованное расширение» и укажите эту папку:',
       browserError: 'Не удалось запустить интеграцию с браузером'

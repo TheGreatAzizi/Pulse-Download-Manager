@@ -137,6 +137,7 @@ export function AddDownloadModal(): React.JSX.Element {
   const [magnet, setMagnet] = useState('')
   const [dir, setDir] = useState(settings.downloadDir)
   const [queueId, setQueueId] = useState(settings.defaultQueueId)
+  const [scheduleDate, setScheduleDate] = useState('')
   const [fileName, setFileName] = useState('')
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [yt, setYt] = useState<YoutubeProbe | null>(null)
@@ -572,7 +573,8 @@ export function AddDownloadModal(): React.JSX.Element {
         fileName: ftpMode === 'download' ? fileName.trim() || undefined : undefined,
         dir: ftpMode === 'download' ? ftpLocalPath || dir : dir,
         queueId,
-        start
+        start,
+        scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
       })
       finish(task.id, start)
     } catch (err) {
@@ -608,9 +610,10 @@ export function AddDownloadModal(): React.JSX.Element {
               videoId: videoIdFrom(entry.url),
               duration: entry.duration,
               playlistIndex: entry.index,
-              playlistCount: yt.playlistCount
+            playlistCount: yt.playlistCount
             },
-            start
+            start,
+            scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
           })
           lastId = task.id
           added++
@@ -655,7 +658,8 @@ export function AddDownloadModal(): React.JSX.Element {
           dir,
           queueId,
           connections,
-          start
+          start,
+          scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
         })
         lastId = task.id
         added++
@@ -721,7 +725,8 @@ export function AddDownloadModal(): React.JSX.Element {
           queueId,
           connections,
           headers: Object.keys(headers).length ? headers : undefined,
-          start
+          start,
+          scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
         })
         finish(task.id, start)
       } else if (tab === 'video' || tab === 'vod') {
@@ -766,7 +771,8 @@ export function AddDownloadModal(): React.JSX.Element {
             vod: vod || undefined,
             manifest: vod ? manifestKind(yt.url) || undefined : undefined
           },
-          start
+          start,
+          scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
         })
         finish(task.id, start)
       } else {
@@ -783,7 +789,8 @@ export function AddDownloadModal(): React.JSX.Element {
           dir,
           queueId,
           sequential,
-          start
+          start,
+          scheduledAt: scheduleDate ? new Date(scheduleDate).getTime() : undefined
         })
         finish(task.id, start)
       }
@@ -978,6 +985,19 @@ export function AddDownloadModal(): React.JSX.Element {
                 </div>
               </Labeled>
             </div>
+
+            <Labeled label={t.add.scheduleOnce} hint={t.add.scheduleOnceHint}>
+              <input
+                type="datetime-local"
+                value={scheduleDate}
+                min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
+                onChange={(event) => setScheduleDate(event.target.value)}
+                aria-label={t.add.scheduleOnce}
+                className="field h-9 w-full px-3 text-[11.5px] sm:w-72"
+                dir="ltr"
+              />
+              {scheduleDate ? <button type="button" onClick={() => setScheduleDate('')} className="mt-1 text-[10px] text-muted hover:text-ink">{t.add.clearSchedule}</button> : null}
+            </Labeled>
 
             <div className="rounded-xl border border-line bg-elev/30 px-3.5 py-3">
               <div className="flex items-center justify-between">

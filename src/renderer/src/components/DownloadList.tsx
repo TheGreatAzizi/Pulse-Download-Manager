@@ -29,7 +29,7 @@ function matchesView(task: DownloadTask, view: ViewId): boolean {
     case 'all':
       return true
     case 'active':
-      return isActive(task) || task.status === 'queued' || !!task.queuedForLater
+      return isActive(task) || task.status === 'queued' || task.status === 'scheduled' || !!task.queuedForLater
     case 'completed':
       return task.status === 'completed'
     case 'paused':
@@ -110,6 +110,9 @@ export function DownloadList(): React.JSX.Element {
         break
       case 'progress':
         sorted.sort((a, b) => percentOf(b) - percentOf(a))
+        break
+      case 'priority':
+        sorted.sort((a, b) => (b.priority || 0) - (a.priority || 0) || a.order - b.order)
         break
       default:
         break
@@ -217,12 +220,13 @@ export function DownloadList(): React.JSX.Element {
     { id: 'oldest', label: t.toolbar.sortOldest },
     { id: 'size', label: t.toolbar.sortSize },
     { id: 'name', label: t.toolbar.sortName },
-    { id: 'progress', label: t.toolbar.sortProgress }
+    { id: 'progress', label: t.toolbar.sortProgress },
+    { id: 'priority', label: t.detail.priority }
   ]
 
   const pauseCandidates = [...selectedIds].some((id) => {
     const task = tasks.find((item) => item.id === id)
-    return !!task && (isActive(task) || task.status === 'queued')
+    return !!task && (isActive(task) || task.status === 'queued' || task.status === 'scheduled')
   })
   const resumeCandidates = [...selectedIds].some((id) => {
     const task = tasks.find((item) => item.id === id)
@@ -677,6 +681,8 @@ function TaskRow({
                   ? queuedLater
                     ? t.status.queued
                     : `${formatBytes(task.downloaded)} / ${task.size ? formatBytes(task.size) : '?'}`
+                : task.status === 'scheduled'
+                  ? t.status.scheduled
                   : task.status === 'queued'
                     ? t.status.queued
                     : task.status === 'connecting'

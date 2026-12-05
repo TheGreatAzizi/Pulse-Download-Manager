@@ -136,7 +136,7 @@ export function ProgressBar({
     (task.status === 'connecting' || task.status === 'verifying') && task.size === 0
   const active = task.status === 'downloading'
   const done = task.status === 'completed'
-  const paused = task.status === 'paused' || task.status === 'queued'
+  const paused = task.status === 'paused' || task.status === 'queued' || task.status === 'scheduled'
   const error = task.status === 'error'
   return (
     <span className="progress-track block w-full" style={{ height }}>

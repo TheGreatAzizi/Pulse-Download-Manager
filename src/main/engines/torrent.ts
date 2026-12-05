@@ -29,6 +29,37 @@ export class TorrentEngine {
     this.host = host
   }
 
+  updateTrackers(id: string, trackers: string[]): string[] {
+    const session = this.sessions.get(id)
+    if (!session) throw new Error('Torrent is not active; trackers will apply when it is started.')
+    const normalized = [...new Set(trackers.map((value) => value.trim()).filter(Boolean))].slice(0, 50)
+    for (const tracker of normalized) {
+      let parsed: URL
+      try { parsed = new URL(tracker) } catch { throw new Error(`Invalid tracker URL: ${tracker}`) }
+      if (!['udp:', 'http:', 'https:'].includes(parsed.protocol)) throw new Error(`Unsupported tracker protocol: ${parsed.protocol}`)
+    }
+    for (const tracker of normalized) session.torrent.addTracker?.(tracker)
+    session.handle.patch({ torrent: { ...session.handle.task.torrent!, trackers: normalized } })
+    return normalized
+  }
+
+  updateFiles(id: string, fileIndices: number[]): TorrentFileEntry[] {
+    const session = this.sessions.get(id)
+    if (!session) throw new Error('Torrent is not active; file selection will apply when it is started.')
+    const files = session.torrent.files || []
+    const selected = new Set(fileIndices.filter((index) => Number.isInteger(index) && index >= 0 && index < files.length))
+    if (!selected.size) throw new Error('Select at least one Torrent file.')
+    files.forEach((file: any, index: number) => {
+      if (selected.has(index)) file.select?.()
+      else file.deselect?.()
+    })
+    return files.map((file: any) => ({
+      name: file.name, path: clean(file.path), length: file.length,
+      downloaded: typeof file.downloaded === 'number' ? file.downloaded : 0,
+      selected: selected.has(files.indexOf(file))
+    }))
+  }
+
   async init(): Promise<any> {
     if (this.client) return this.client
     if (this.initPromise) return this.initPromise
@@ -103,6 +134,7 @@ export class TorrentEngine {
         })
         this.client = client
         this.state = 'ready'
+        try { client.throttleUpload(Math.max(0, this.host.settings().torrentUploadLimit || 0)) } catch { /* older WebTorrent versions */ }
         this.startPolling()
         return client
       } catch (err) {
@@ -137,6 +169,12 @@ export class TorrentEngine {
       }))
       const totalLength = torrent.length || 0
       const downloaded = Math.min(torrent.downloaded || 0, totalLength || Number.MAX_SAFE_INTEGER)
+      const peerDetails = (torrent.wires || []).slice(0, 100).map((wire: any) => ({
+        address: String(wire.remoteAddress || wire.addr || 'unknown'),
+        client: wire.peerId ? String(wire.peerId).slice(0, 32) : undefined,
+        downloaded: Number(wire.downloaded || 0), uploaded: Number(wire.uploaded || 0),
+        downloadSpeed: Number(wire.downloadSpeed || 0), uploadSpeed: Number(wire.uploadSpeed || 0)
+      }))
       handle.patch({
         downloaded,
         size: totalLength || task.size,
@@ -152,7 +190,8 @@ export class TorrentEngine {
           ratio: torrent.ratio || 0,
           files: files.length ? files : task.torrent?.files || [],
           sequential: !!(torrent as any).sequential,
-          seeding: !!torrent.done
+          seeding: !!torrent.done,
+          peerDetails
         }
       })
       if (torrent.done && task.status !== 'completed') {
@@ -170,6 +209,9 @@ export class TorrentEngine {
         if (!this.host.settings().seedAfterComplete) {
           this.removeSilently(task)
         }
+      }
+      if (torrent.done && task.torrent?.seeding && this.host.settings().torrentSeedRatio > 0 && (torrent.ratio || 0) >= this.host.settings().torrentSeedRatio) {
+        this.removeSilently(task)
       }
     }
   }
@@ -216,10 +258,19 @@ export class TorrentEngine {
     await ensureDir(task.dir)
     const settings = this.host.settings()
 
-    const source: any =
+    let source: any =
       input.data ||
       input.torrentFile ||
       (input.uri?.startsWith('base64:') ? Buffer.from(input.uri.slice(7), 'base64') : input.uri)
+
+    if (!input.data && /^https?:/i.test(input.uri || '') && /\.torrent(?:$|[?#])/i.test(input.uri || '')) {
+      try {
+        source = await this.fetchTorrentSource(input.uri!, settings.userAgent)
+      } catch (error) {
+        handle.patch({ status: 'error', error: `Could not fetch torrent file: ${(error as Error).message}`, connections: 0 })
+        return
+      }
+    }
 
     handle.patch({ status: 'connecting', error: undefined })
 
@@ -233,7 +284,7 @@ export class TorrentEngine {
 
       const addOptions: Record<string, unknown> = {
         path: task.dir,
-        announce: []
+        announce: task.torrent?.trackers || []
       }
       if (input.sequential ?? true) addOptions.sequential = true
       if (settings.globalSpeedLimit > 0) {
@@ -409,7 +460,10 @@ export class TorrentEngine {
       try {
         if (typeof session.torrent.resume === 'function') session.torrent.resume()
         if (typeof session.torrent.select === 'function' && session.torrent.pieces?.length) {
-          session.torrent.select(0, session.torrent.pieces.length - 1, 1)
+          const wanted = input.fileIndices?.length ? new Set(input.fileIndices) : new Set(
+            (handle.task.torrent?.files || []).map((file, index) => file.selected ? index : -1).filter((index) => index >= 0)
+          )
+          session.torrent.files?.forEach((file: any, index: number) => wanted.size && !wanted.has(index) ? file.deselect?.() : file.select?.())
         }
         this.sessions.set(handle.task.id, session)
         handle.patch({ status: 'downloading', error: undefined, connections: session.torrent.numPeers || 0 })
@@ -440,10 +494,25 @@ export class TorrentEngine {
     if (!this.client) return
     try {
       this.client.throttleDownload(limit)
-      this.client.throttleUpload(0)
+      this.client.throttleUpload(Math.max(0, this.host.settings().torrentUploadLimit || 0))
     } catch {
       /* ignore */
     }
+  }
+
+  private async fetchTorrentSource(uri: string, userAgent: string): Promise<Buffer> {
+    const response = await fetch(uri, { headers: { 'user-agent': userAgent, accept: 'application/x-bittorrent, application/octet-stream, */*' }, signal: AbortSignal.timeout(30_000) })
+    if (!response.ok) throw new Error(`Torrent file returned HTTP ${response.status}`)
+    const bytes = Buffer.from(await response.arrayBuffer())
+    if (!bytes.length) throw new Error('Torrent file is empty.')
+    const preview = bytes.subarray(0, 32).toString('utf8').trimStart().toLowerCase()
+    if (preview.startsWith('<!doctype') || preview.startsWith('<html') || (response.headers.get('content-type') || '').includes('text/html')) throw new Error('The torrent site returned an HTML page instead of a .torrent file.')
+    return bytes
+  }
+
+  setUploadLimit(limit: number): void {
+    if (!this.client) return
+    try { this.client.throttleUpload(Math.max(0, limit)) } catch { /* ignore */ }
   }
 
   status(): 'idle' | 'ready' | 'starting' | 'unavailable' {

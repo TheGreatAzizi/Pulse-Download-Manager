@@ -24,7 +24,7 @@ import {
   Sun,
   Wrench
 } from 'lucide-react'
-import type { Settings, YtdlpUpdateInfo } from '@shared/types'
+import type { OrganizeRule, Settings, YtdlpUpdateInfo } from '@shared/types'
 import { parseProxy, proxyEndpoint } from '@shared/proxy'
 import { useApp } from '../state'
 import { dictionaries } from '../i18n'
@@ -59,14 +59,20 @@ export function SettingsModal(): React.JSX.Element {
   const [ytdlpUpdate, setYtdlpUpdate] = useState<YtdlpUpdateInfo | null>(null)
   const [checkingYtdlp, setCheckingYtdlp] = useState(false)
   const [customLimit, setCustomLimit] = useState('')
+  const [monthlyQuota, setMonthlyQuota] = useState('')
+  const [diagnosticText, setDiagnosticText] = useState('')
+  const [diagnosticsLoading, setDiagnosticsLoading] = useState(false)
+  const [rssFeeds, setRssFeeds] = useState<Settings['torrentRssFeeds']>([])
 
   useEffect(() => {
     if (!settingsOpen) return
     setDraft({})
+    setRssFeeds(settings.torrentRssFeeds || [])
     setTab('general')
     setCustomLimit(
       settings.globalSpeedLimit ? String(+(settings.globalSpeedLimit / (1024 * 1024)).toFixed(2)) : ''
     )
+    setMonthlyQuota(settings.monthlyDownloadLimit ? String(+(settings.monthlyDownloadLimit / (1024 * 1024 * 1024)).toFixed(2)) : '')
   }, [settingsOpen])
 
   useEffect(() => {
@@ -96,6 +102,10 @@ export function SettingsModal(): React.JSX.Element {
     setDraft((prev) => ({ ...prev, [key]: value }))
   }
 
+  const updateRule = (index: number, patch: Partial<OrganizeRule>): void => {
+    set('organizeRules', merged.organizeRules.map((rule, i) => i === index ? { ...rule, ...patch } : rule))
+  }
+
   const proxyActive = proxy.ok && !!proxy.proxy
   const selectedAdapters = useMemo(() => {
     if (!adapters.length) return []
@@ -122,6 +132,10 @@ export function SettingsModal(): React.JSX.Element {
       setTab('proxy')
       return
     }
+    if (merged.organizeRules.some((rule) => !rule.folder.trim())) {
+      pushToast('error', t.settings.general.invalidRule)
+      return
+    }
     patchSettings({ ...draft, proxy: proxy.proxy?.url ?? '' })
     pushToast('success', dictionaries[merged.language].toast.settingsSaved)
     setSettingsOpen(false)
@@ -134,6 +148,15 @@ export function SettingsModal(): React.JSX.Element {
       t.add.selectFolder
     )
     if (chosen) set('downloadDir', chosen)
+  }
+
+  const choosePostDownloadDir = async (): Promise<void> => {
+    const chosen = await window.pulse.chooseDir(
+      merged.postDownloadDir || merged.downloadDir,
+      t.settings.general.destinationLabel,
+      t.add.selectFolder
+    )
+    if (chosen) set('postDownloadDir', chosen)
   }
 
   const chooseCookies = async (): Promise<void> => {
@@ -174,6 +197,25 @@ export function SettingsModal(): React.JSX.Element {
     } finally {
       setInstalling(false)
     }
+  }
+
+  const loadDiagnostics = async (): Promise<void> => {
+    setDiagnosticsLoading(true)
+    try {
+      const data = await window.pulse.diagnostics()
+      setDiagnosticText(JSON.stringify({ ...data, generatedAt: new Date().toISOString() }, null, 2))
+    } catch {
+      pushToast('error', t.settings.tools.diagnosticsFailed)
+    } finally {
+      setDiagnosticsLoading(false)
+    }
+  }
+
+  const copyDiagnostics = async (): Promise<void> => {
+    if (!diagnosticText) await loadDiagnostics()
+    const text = diagnosticText || '{}'
+    await window.pulse.writeClipboard(text)
+    pushToast('success', t.settings.tools.diagnosticsCopied)
   }
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
@@ -238,6 +280,46 @@ export function SettingsModal(): React.JSX.Element {
                     <FolderOpen size={14} />
                     {t.add.browse}
                   </button>
+                </div>
+              </Group>
+
+              <Group title={t.settings.general.afterDownload} hint={t.settings.general.afterDownloadHint}>
+                <div className="space-y-2.5">
+                  <ToggleRow
+                    title={t.settings.general.autoOrganize}
+                    hint={t.settings.general.autoOrganizeHint}
+                    checked={merged.autoOrganize}
+                    onChange={(v) => set('autoOrganize', v)}
+                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      value={merged.postDownloadDir}
+                      onChange={(e) => set('postDownloadDir', e.target.value)}
+                      placeholder={t.settings.general.destinationPlaceholder}
+                      aria-label={t.settings.general.destinationLabel}
+                      className="field h-9 min-w-0 flex-1 px-3 text-[12.5px]"
+                      dir="ltr"
+                    />
+                    <button type="button" className="btn btn-ghost h-9 px-3 text-[12.5px]" onClick={() => void choosePostDownloadDir()}>
+                      <FolderOpen size={14} />
+                      {t.add.browse}
+                    </button>
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-faint">{t.settings.general.destinationEmpty}</p>
+                  <div className="border-t border-line/60 pt-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div><div className="text-[11px] font-semibold text-muted">{t.settings.general.rules}</div><p className="mt-0.5 text-[9.5px] text-faint">{t.settings.general.rulesHint}</p></div>
+                      <button type="button" className="btn btn-ghost h-7 shrink-0 px-2 text-[10px]" onClick={() => set('organizeRules', [...merged.organizeRules, { id: crypto.randomUUID(), category: 'any', contains: '', folder: '' }])}>{t.settings.general.addRule}</button>
+                    </div>
+                    <div className="mt-2 space-y-2">
+                      {merged.organizeRules.map((rule, index) => <div key={rule.id} className="grid gap-1.5 rounded-lg border border-line/60 p-2 sm:grid-cols-[120px_1fr_1fr_auto]">
+                        <select value={rule.category || 'any'} onChange={(event) => updateRule(index, { category: event.target.value })} aria-label={t.settings.general.ruleCategory} className="field h-8 w-full px-2 text-[10px]"><option value="any">{t.settings.general.ruleAny}</option>{['video','audio','image','archive','document','other'].map((cat) => <option key={cat} value={cat}>{cat}</option>)}</select>
+                        <input value={rule.contains} onChange={(event) => updateRule(index, { contains: event.target.value })} placeholder={t.settings.general.ruleContains} aria-label={t.settings.general.ruleContains} className="field h-8 min-w-0 px-2 text-[10px]" />
+                        <input value={rule.folder} onChange={(event) => updateRule(index, { folder: event.target.value })} placeholder={t.settings.general.ruleFolder} aria-label={t.settings.general.ruleFolder} className="field h-8 min-w-0 px-2 text-[10px]" />
+                        <button type="button" className="icon-btn h-8 w-8 text-bad" onClick={() => set('organizeRules', merged.organizeRules.filter((_, i) => i !== index))} aria-label={t.settings.general.removeRule}><span aria-hidden="true">×</span></button>
+                      </div>)}
+                    </div>
+                  </div>
                 </div>
               </Group>
 
@@ -381,6 +463,12 @@ export function SettingsModal(): React.JSX.Element {
                   onChange={(v) => set('clipboardWatch', v)}
                 />
                 <ToggleRow
+                  title={t.settings.general.focusMode}
+                  hint={t.settings.general.focusModeHint}
+                  checked={merged.focusMode}
+                  onChange={(v) => set('focusMode', v)}
+                />
+                <ToggleRow
                   title={t.settings.tools.seed}
                   checked={merged.seedAfterComplete}
                   onChange={(v) => set('seedAfterComplete', v)}
@@ -452,6 +540,29 @@ export function SettingsModal(): React.JSX.Element {
                     </div>
                   </div>
                   <div className="pb-2 text-[11.5px] text-faint">{t.settings.speed.note}</div>
+                </div>
+                <div className="mt-4 border-t border-line/60 pt-4">
+                  <div className="text-[11.5px] font-semibold text-muted">{t.settings.speed.monthlyQuota}</div>
+                  <p className="mt-1 text-[10px] leading-relaxed text-faint">{t.settings.speed.monthlyQuotaHint}</p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      value={monthlyQuota}
+                      onChange={(e) => {
+                        setMonthlyQuota(e.target.value)
+                        const n = Number(e.target.value)
+                        set('monthlyDownloadLimit', Number.isFinite(n) && n > 0 ? Math.round(n * 1024 * 1024 * 1024) : 0)
+                      }}
+                      placeholder="0"
+                      aria-label={t.settings.speed.monthlyQuota}
+                      className="field h-9 w-40 px-3 text-[13px] tabular"
+                      dir="ltr"
+                    />
+                    <span className="text-[11px] text-faint">{t.settings.speed.monthlyQuotaUnit}</span>
+                    <span className="ms-auto text-[10px] text-muted tabular">{t.settings.speed.monthlyQuotaUsed.replace('{value}', (merged.monthlyDownloadUsed / (1024 * 1024 * 1024)).toFixed(2))}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -683,6 +794,33 @@ export function SettingsModal(): React.JSX.Element {
                   )
                 }
               />
+              <Group title={t.settings.tools.torrent} hint={t.settings.tools.uploadLimitHint}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1 block text-[11px] font-medium text-muted">{t.settings.tools.uploadLimit} (KB/s)</span>
+                    <input type="number" min="0" value={merged.torrentUploadLimit ? Math.round(merged.torrentUploadLimit / 1024) : 0} onChange={(event) => set('torrentUploadLimit', Math.max(0, Number(event.target.value) || 0) * 1024)} className="field h-9 w-full px-3 text-[12px]" dir="ltr" />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[11px] font-medium text-muted">{t.settings.tools.seedRatio}</span>
+                    <input type="number" min="0" step="0.1" value={merged.torrentSeedRatio} onChange={(event) => set('torrentSeedRatio', Math.max(0, Number(event.target.value) || 0))} className="field h-9 w-full px-3 text-[12px]" dir="ltr" />
+                    <span className="mt-1 block text-[9px] text-faint">{t.settings.tools.seedRatioHint}</span>
+                  </label>
+                </div>
+              </Group>
+              <Group title={t.settings.tools.torrentRss} hint={t.settings.tools.rssEnabled}>
+                <div className="space-y-2">
+                  {rssFeeds.map((feed, index) => <div key={feed.id} className="grid gap-1.5 rounded-lg border border-line/60 p-2 sm:grid-cols-[1fr_110px_auto_auto]">
+                    <input value={feed.url} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, url: event.target.value } : item))} placeholder={t.settings.tools.rssUrl} aria-label={t.settings.tools.rssUrl} className="field h-8 px-2 text-[10px]" dir="ltr" />
+                    <input type="number" min="5" value={feed.intervalMinutes} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, intervalMinutes: Math.max(5, Number(event.target.value) || 5) } : item))} aria-label={t.settings.tools.rssInterval} className="field h-8 px-2 text-[10px]" dir="ltr" />
+                    <label className="flex items-center gap-1 text-[9px] text-muted"><input type="checkbox" checked={feed.enabled} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, enabled: event.target.checked } : item))} />{t.settings.tools.rssEnabled}</label>
+                    <button type="button" className="icon-btn h-8 w-8 text-bad" onClick={() => setRssFeeds((items) => items.filter((_, i) => i !== index))} aria-label={t.settings.general.removeRule}>×</button>
+                  </div>)}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => setRssFeeds((items) => [...items, { id: crypto.randomUUID(), url: '', enabled: true, intervalMinutes: 15, knownItems: [] }])}>{t.settings.tools.rssAdd}</button>
+                    <button type="button" className="btn btn-soft h-8 px-2 text-[10px]" onClick={async () => { await window.pulse.updateTorrentRss(rssFeeds); pushToast('success', t.settings.tools.rssSaved) }}>{t.settings.tools.rssSave}</button>
+                  </div>
+                </div>
+              </Group>
               <ToolCard
                 title={t.settings.tools.ffmpeg}
                 desc={t.settings.tools.ffmpegDesc}
@@ -879,6 +1017,22 @@ export function SettingsModal(): React.JSX.Element {
                   spellCheck={false}
                 />
               </div>
+              <div className="rounded-xl border border-line bg-elev/25 p-3">
+                <div className="text-[12.5px] font-semibold">{t.settings.tools.exportSettings}</div>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{t.settings.tools.settingsImportHint}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-ghost h-8 px-3 text-[11px]" onClick={async () => {
+                    try { if (await window.pulse.exportSettings()) pushToast('success', t.settings.tools.settingsExported) }
+                    catch { pushToast('error', t.settings.tools.settingsImportHint) }
+                  }}><Download size={12} />{t.settings.tools.exportSettings}</button>
+                  <button type="button" className="btn btn-ghost h-8 px-3 text-[11px]" onClick={async () => {
+                    try {
+                      const imported = await window.pulse.importSettings()
+                      if (imported) { patchSettings(imported); setDraft({}); pushToast('success', t.settings.tools.settingsImported) }
+                    } catch { pushToast('error', t.settings.tools.settingsImportHint) }
+                  }}><FolderOpen size={12} />{t.settings.tools.importSettings}</button>
+                </div>
+              </div>
               <div className="flex items-center justify-between rounded-xl border border-line bg-elev/25 px-3 py-2.5">
                 <div className="flex items-center gap-2 text-[12.5px] text-muted">
                   <Cpu size={13} className="text-faint" />
@@ -891,6 +1045,20 @@ export function SettingsModal(): React.JSX.Element {
                 >
                   <RefreshCw size={11} />
                   {t.settings.tools.rescan}
+                </button>
+              </div>
+              <div className="rounded-xl border border-line bg-elev/25 p-3">
+                <div className="flex items-center gap-2">
+                  <Activity size={13} className="text-faint" />
+                  <span className="text-[12.5px] font-semibold">{t.settings.tools.diagnostics}</span>
+                  <button type="button" className="btn btn-ghost ms-auto h-7 px-2 text-[11px]" onClick={() => void loadDiagnostics()} disabled={diagnosticsLoading}>
+                    {diagnosticsLoading ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+                    {t.settings.tools.rescan}
+                  </button>
+                </div>
+                {diagnosticText ? <pre className="mt-2 max-h-36 overflow-auto rounded-lg bg-black/10 p-2 text-start text-[9px] leading-relaxed text-faint" dir="ltr">{diagnosticText}</pre> : null}
+                <button type="button" className="btn btn-soft mt-2 h-8 px-2.5 text-[11px]" onClick={() => void copyDiagnostics()} disabled={diagnosticsLoading}>
+                  <Copy size={11} />{t.settings.tools.copyDiagnostics}
                 </button>
               </div>
             </div>

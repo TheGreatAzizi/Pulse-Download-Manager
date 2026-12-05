@@ -175,6 +175,7 @@ export type StatusTone = 'brand' | 'ok' | 'warn' | 'bad' | 'muted'
 
 export const STATUS_TONE: Record<TaskStatus, StatusTone> = {
   queued: 'muted',
+  scheduled: 'brand',
   connecting: 'brand',
   downloading: 'brand',
   paused: 'warn',
