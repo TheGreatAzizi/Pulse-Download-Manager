@@ -79,6 +79,8 @@ export interface Settings {
   cookiesFile: string
   /** Optional GitHub personal access token used by the repository search. */
   githubToken: string
+  /** Jamendo developer client ID, used for its opt-in downloadable catalog. */
+  jamendoClientId: string
   /** Accept downloads from the Pulse browser extension over a local WebSocket. */
   browserIntegration: boolean
   /** Split HTTP connections across the selected physical network adapters. */
@@ -529,6 +531,23 @@ export interface MangaSearchResult {
   items: MangaSearchItem[]
 }
 
+export interface JamendoTrack {
+  id: string
+  title: string
+  artist: string
+  album: string
+  duration: number
+  downloadUrl: string
+  coverUrl: string
+  pageUrl: string
+  licenseUrl: string
+}
+
+export interface JamendoSearchResult {
+  total: number
+  items: JamendoTrack[]
+}
+
 export interface NyaaItem {
   id: string
   title: string
@@ -676,6 +695,7 @@ export interface PulseAPI {
   mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
   mangaDetails(id: string, sourceId?: string, language?: string, offset?: number): Promise<MangaDetails>
   mangaChapterPages(chapterId: string): Promise<string[]>
+  jamendoSearch(query: string, index?: number): Promise<JamendoSearchResult>
   nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>

@@ -16,6 +16,7 @@ import { NewLinkModal } from './components/NewLinkModal'
 import { GithubBrowser } from './components/GithubBrowser'
 import { MangaBrowser } from './components/MangaBrowser'
 import { NyaaBrowser } from './components/NyaaBrowser'
+import { JamendoBrowser } from './components/JamendoBrowser'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
 import { cleanIpcError } from './lib/format'
@@ -121,6 +122,8 @@ export function App(): React.JSX.Element {
             <MangaBrowser />
           ) : view === 'nyaa' ? (
             <NyaaBrowser />
+          ) : view === 'jamendo' ? (
+            <JamendoBrowser />
           ) : (
             <>
               {!settings.focusMode ? <StatsStrip /> : null}

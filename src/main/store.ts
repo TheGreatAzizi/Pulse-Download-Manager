@@ -40,6 +40,7 @@ export function defaultSettings(): Settings {
     cookiesBrowser: '',
     cookiesFile: '',
     githubToken: '',
+    jamendoClientId: '',
     browserIntegration: true,
     multiNetwork: false,
     networkAdapters: [],

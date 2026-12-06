@@ -140,6 +140,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<Server size={16} />} label={t.nav.ftp} count={counts.ftp} active={view === 'ftp'} onClick={() => selectView('ftp')} />
           <Item icon={<GitBranch size={16} />} label={t.nav.github} count={0} active={view === 'github'} onClick={() => selectView('github')} />
           <Item icon={<BookOpen size={16} />} label={t.nav.manga} count={0} active={view === 'manga'} onClick={() => selectView('manga')} />
+          <Item icon={<Music size={16} />} label={t.nav.jamendo} count={0} active={view === 'jamendo'} onClick={() => selectView('jamendo')} />
           <Item icon={<Radio size={16} />} label={t.nav.nyaa} count={0} active={view === 'nyaa'} onClick={() => selectView('nyaa')} />
         </Section>
 

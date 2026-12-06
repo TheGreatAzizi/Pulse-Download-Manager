@@ -988,6 +988,34 @@ export function SettingsModal(): React.JSX.Element {
               <div className="rounded-xl border border-line bg-elev/25 p-3">
                 <div className="flex items-center gap-2">
                   <KeyRound size={13} className="text-faint" />
+                  <span className="text-[12.5px] font-semibold">Jamendo API</span>
+                  <button
+                    type="button"
+                    onClick={() => void window.pulse.openExternal('https://devportal.jamendo.com/')}
+                    className="ms-auto flex items-center gap-1 text-[11px] text-brand transition hover:underline"
+                  >
+                    <ExternalLink size={10} />
+                    devportal.jamendo.com
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-faint">
+                  Register a Jamendo developer app and paste its client ID. Only tracks whose artists allow downloads are shown. Use is subject to Jamendo's API terms and each track's license.
+                </p>
+                <input
+                  type="password"
+                  value={merged.jamendoClientId}
+                  onChange={(e) => set('jamendoClientId', e.target.value)}
+                  placeholder="Jamendo client ID"
+                  aria-label="Jamendo client ID"
+                  className="field mt-2 h-8 w-full px-2 text-[12px]"
+                  dir="ltr"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </div>
+              <div className="rounded-xl border border-line bg-elev/25 p-3">
+                <div className="flex items-center gap-2">
+                  <KeyRound size={13} className="text-faint" />
                   <span className="text-[12.5px] font-semibold">{t.settings.tools.githubToken}</span>
                   <button
                     type="button"

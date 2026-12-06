@@ -22,6 +22,7 @@ import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
+import { searchJamendo } from './jamendo'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -194,6 +195,7 @@ export function registerIpc(
   )
 
   handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
+  handle(IP.jamendoSearch, (query: string, index?: number) => searchJamendo(manager.settings().jamendoClientId, query, index))
   handle(IP.nyaaFeed, (query?: string) => getNyaaFeed(query))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())
@@ -276,7 +278,8 @@ export function registerIpc(
     const safe = { ...parsed.settings }
     delete safe.cookiesFile
     delete safe.githubToken
-    return manager.updateSettings({ ...safe, cookiesFile: current.cookiesFile, githubToken: current.githubToken } as Partial<Settings>)
+    delete safe.jamendoClientId
+    return manager.updateSettings({ ...safe, cookiesFile: current.cookiesFile, githubToken: current.githubToken, jamendoClientId: current.jamendoClientId } as Partial<Settings>)
   })
 
   handle(IP.revealDir, (dir: string) => manager.revealDir(dir))
