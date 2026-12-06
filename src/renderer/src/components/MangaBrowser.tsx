@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, Check, Download, ExternalLink, ImageOff, Loader2, RefreshCw, Search } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, Loader2, RefreshCw, Search, X } from 'lucide-react'
 import type { MangaChapter, MangaDetails, MangaSearchItem, MangaSearchResult } from '@shared/types'
 import { useApp } from '../state'
 import { cleanIpcError, cn } from '../lib/format'
@@ -15,6 +15,11 @@ export function MangaBrowser(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [reading, setReading] = useState<{ chapter: MangaChapter; pages: string[] } | null>(null)
+  const [readerLoading, setReaderLoading] = useState(false)
+  const [readerPage, setReaderPage] = useState(0)
+  const [readingDirection, setReadingDirection] = useState<'ltr' | 'rtl'>('ltr')
+  const [fitWidth, setFitWidth] = useState(true)
   const requestId = useRef(0)
 
   const search = useCallback(async (value: string, nextPage = 1): Promise<void> => {
@@ -62,6 +67,20 @@ export function MangaBrowser(): React.JSX.Element {
     } catch (err) { pushToast('error', cleanIpcError(err, t.manga.pageError)) }
   }
 
+  const openReader = async (chapter: MangaChapter): Promise<void> => {
+    setReaderLoading(true)
+    setReaderPage(0)
+    try {
+      const pages = await window.pulse.mangaChapterPages(chapter.id)
+      if (!pages.length) throw new Error(t.manga.pageError)
+      setReading({ chapter, pages })
+    } catch (err) {
+      pushToast('error', cleanIpcError(err, t.manga.pageError))
+    } finally {
+      setReaderLoading(false)
+    }
+  }
+
   const addSelected = async (): Promise<void> => {
     const chapters = selected?.chapters.filter((chapter) => chosen.has(chapter.id)) || []
     for (const chapter of chapters) await addChapter(chapter)
@@ -78,12 +97,13 @@ export function MangaBrowser(): React.JSX.Element {
       </form>
     </div>
     <div className="scroll-y min-h-0 flex-1 px-5 py-4">
-      {selected ? <Details details={selected} language={language} setLanguage={(next) => { setLanguage(next); void window.pulse.mangaDetails(selected.id, next).then(setSelected).catch((err) => pushToast('error', cleanIpcError(err, t.manga.error))) }} chosen={chosen} setChosen={setChosen} onBack={() => setSelected(null)} onAdd={addChapter} onAddSelected={() => void addSelected()} t={t.manga} />
+      {selected ? <Details details={selected} language={language} setLanguage={(next) => { setLanguage(next); void window.pulse.mangaDetails(selected.id, next).then(setSelected).catch((err) => pushToast('error', cleanIpcError(err, t.manga.error))) }} chosen={chosen} setChosen={setChosen} onBack={() => setSelected(null)} onAdd={addChapter} onRead={openReader} onAddSelected={() => void addSelected()} t={t.manga} />
         : error ? <div className="mx-auto mt-12 max-w-lg rounded-xl border border-bad/30 bg-bad/8 p-4 text-[11px] text-bad">{error}<button type="button" onClick={() => void search(term)} className="btn btn-soft mt-3 h-8 px-3 text-[10px]"><RefreshCw size={12} />{t.manga.retry}</button></div>
         : loading && !result ? <div className="mt-16 text-center text-muted"><Loader2 size={26} className="mx-auto animate-spin text-brand" /></div>
         : result ? <><div className="mb-3 flex items-baseline gap-2"><h2 className="text-[14px] font-bold">Asura Scans</h2><span className="text-[11px] text-faint">{result.total} {t.manga.results}</span></div><div className="grid grid-cols-1 gap-2.5 2xl:grid-cols-2">{result.items.map((item) => <MangaCard key={item.id} item={item} onOpen={() => void openManga(item)} t={t.manga} />)}</div>{result.items.length < result.total ? <button type="button" disabled={loading} onClick={() => void search(term, page + 1)} className="btn btn-ghost mx-auto mt-4 flex h-9 px-4 text-[12px]"><RefreshCw size={14} />{t.manga.loadMore}</button> : null}</> : null}
     </div>
-    {detailsLoading ? <div className="pointer-events-none fixed inset-0 z-30 grid place-items-center bg-app/30"><Loader2 size={28} className="animate-spin text-brand" /></div> : null}
+    {detailsLoading || readerLoading ? <div className="pointer-events-none fixed inset-0 z-30 grid place-items-center bg-app/30"><Loader2 size={28} className="animate-spin text-brand" /></div> : null}
+    {reading ? <Reader title={selected?.title || ''} chapter={reading.chapter} pages={reading.pages} page={readerPage} setPage={setReaderPage} direction={readingDirection} setDirection={setReadingDirection} fitWidth={fitWidth} setFitWidth={setFitWidth} onClose={() => setReading(null)} t={t.manga} /> : null}
   </div>
 }
 
@@ -94,8 +114,27 @@ function MangaCard({ item, onOpen, t }: { item: MangaSearchItem; onOpen: () => v
   return <article className="group rounded-xl border border-line/70 bg-panel/45 p-4 transition hover:border-brand/35 hover:bg-panel/70"><div className="flex gap-3.5"><div className="relative h-28 w-[74px] shrink-0 overflow-hidden rounded-lg border border-line/70 bg-elev2">{imageState !== 'ready' ? <div className="absolute inset-0 grid place-items-center text-faint">{imageState === 'loading' ? <Loader2 size={20} className="animate-spin" /> : <ImageOff size={20} />}</div> : null}{item.coverUrl ? <img src={item.coverUrl} alt="" className={cn('h-full w-full object-cover transition-opacity', imageState === 'ready' ? 'opacity-100' : 'opacity-0')} loading="lazy" onLoad={() => setImageState('ready')} onError={() => setImageState('error')} /> : null}</div><div className="min-w-0 flex-1"><button type="button" onClick={onOpen} className="text-start text-[15px] font-semibold leading-snug hover:text-brand">{item.title}</button><p className="mt-1.5 line-clamp-4 text-[13px] leading-relaxed text-muted">{item.description || '-'}</p><div className="mt-2 flex flex-wrap gap-1.5 text-[11.5px] text-faint">{item.status ? <span className="chip h-6 rounded-md! px-2!">{item.status}</span> : null}{item.year ? <span>{item.year}</span> : null}</div></div></div><button type="button" onClick={onOpen} className="btn btn-soft mt-3 h-9 px-3.5 text-[12px]"><BookOpen size={14} />{t.chapters}</button></article>
 }
 
-function Details({ details, language, setLanguage, chosen, setChosen, onBack, onAdd, onAddSelected, t }: { details: MangaDetails; language: string; setLanguage: (value: string) => void; chosen: Set<string>; setChosen: (value: Set<string>) => void; onBack: () => void; onAdd: (chapter: MangaChapter) => void; onAddSelected: () => void; t: any }): React.JSX.Element {
+function Details({ details, language, setLanguage, chosen, setChosen, onBack, onAdd, onRead, onAddSelected, t }: { details: MangaDetails; language: string; setLanguage: (value: string) => void; chosen: Set<string>; setChosen: (value: Set<string>) => void; onBack: () => void; onAdd: (chapter: MangaChapter) => void; onRead: (chapter: MangaChapter) => void; onAddSelected: () => void; t: any }): React.JSX.Element {
   const toggle = (id: string): void => { const next = new Set(chosen); next.has(id) ? next.delete(id) : next.add(id); setChosen(next) }
   const sourceUrl = `https://asurascans.com/comics/${details.id}`
-  return <div className="mx-auto max-w-4xl"><div className="flex items-start gap-3"><button type="button" onClick={onBack} className="icon-btn h-9 w-9"><ArrowLeft size={17} /></button>{details.coverUrl ? <img src={details.coverUrl} alt="" className="h-24 w-16 rounded-lg object-cover" /> : null}<div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold">{details.title}</h2><p className="mt-1.5 text-[13px] leading-relaxed text-muted">{details.description || '-'}</p><div className="mt-2 text-[11px] leading-relaxed text-faint">{details.authors.length ? `${t.authors}: ${details.authors.join(', ')}` : ''}{details.status ? ` · ${details.status}` : ''}{details.year ? ` · ${details.year}` : ''}</div></div><button type="button" onClick={() => void window.pulse.openExternal(sourceUrl)} className="btn btn-ghost h-9 px-3 text-[11px]"><ExternalLink size={14} />{t.openSource}</button></div><div className="mt-5 flex flex-wrap items-center gap-2"><h3 className="text-[14px] font-bold">{t.chapters}</h3><button type="button" onClick={() => setChosen(new Set(details.chapters.map((chapter) => chapter.id)))} className="btn btn-ghost ms-auto h-9 px-3 text-[11px]"><Check size={14} />{t.selectAll}</button>{chosen.size ? <button type="button" onClick={onAddSelected} className="btn btn-primary h-9 px-3 text-[11px]"><Download size={14} />{t.downloadSelected} ({chosen.size})</button> : null}</div><div className="mt-2 space-y-1.5">{details.chapters.length ? details.chapters.map((chapter) => <div key={chapter.id} className="flex items-center gap-2.5 rounded-lg border border-line/70 bg-panel/45 px-3 py-2.5"><button type="button" onClick={() => toggle(chapter.id)} className={cn('grid h-6 w-6 place-items-center rounded border', chosen.has(chapter.id) ? 'border-brand bg-brand text-white' : 'border-line2 text-transparent')}><Check size={14} /></button><span className="min-w-0 flex-1 truncate text-[12.5px]">{chapter.name}</span><span className="text-[11px] text-faint">{chapter.pages} {t.pages}</span><button type="button" onClick={() => onAdd(chapter)} className="btn btn-soft h-8 px-2.5 text-[10.5px]"><Download size={12} />{t.download}</button></div>) : <div className="rounded-xl border border-line/70 p-4 text-[12px] text-faint">{t.noChapters}</div>}</div></div>
+  return <div className="mx-auto max-w-4xl"><div className="flex items-start gap-3"><button type="button" onClick={onBack} className="icon-btn h-9 w-9"><ArrowLeft size={17} /></button>{details.coverUrl ? <img src={details.coverUrl} alt="" className="h-24 w-16 rounded-lg object-cover" /> : null}<div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold">{details.title}</h2><p className="mt-1.5 text-[13px] leading-relaxed text-muted">{details.description || '-'}</p><div className="mt-2 text-[11px] leading-relaxed text-faint">{details.authors.length ? `${t.authors}: ${details.authors.join(', ')}` : ''}{details.status ? ` · ${details.status}` : ''}{details.year ? ` · ${details.year}` : ''}</div></div><button type="button" onClick={() => void window.pulse.openExternal(sourceUrl)} className="btn btn-ghost h-9 px-3 text-[11px]"><ExternalLink size={14} />{t.openSource}</button></div><div className="mt-5 flex flex-wrap items-center gap-2"><h3 className="text-[14px] font-bold">{t.chapters}</h3><button type="button" onClick={() => setChosen(new Set(details.chapters.map((chapter) => chapter.id)))} className="btn btn-ghost ms-auto h-9 px-3 text-[11px]"><Check size={14} />{t.selectAll}</button>{chosen.size ? <button type="button" onClick={onAddSelected} className="btn btn-primary h-9 px-3 text-[11px]"><Download size={14} />{t.downloadSelected} ({chosen.size})</button> : null}</div><div className="mt-2 space-y-1.5">{details.chapters.length ? details.chapters.map((chapter) => <div key={chapter.id} className="flex items-center gap-2.5 rounded-lg border border-line/70 bg-panel/45 px-3 py-2.5"><button type="button" onClick={() => toggle(chapter.id)} aria-label={t.selectChapter} className={cn('grid h-6 w-6 place-items-center rounded border', chosen.has(chapter.id) ? 'border-brand bg-brand text-white' : 'border-line2 text-transparent')}><Check size={14} /></button><span className="min-w-0 flex-1 truncate text-[12.5px]">{chapter.name}</span><span className="text-[11px] text-faint">{chapter.pages} {t.pages}</span><button type="button" onClick={() => onRead(chapter)} className="btn btn-primary h-8 px-2.5 text-[10.5px]"><BookOpen size={12} />{t.read}</button><button type="button" onClick={() => onAdd(chapter)} className="btn btn-soft h-8 px-2.5 text-[10.5px]"><Download size={12} />{t.download}</button></div>) : <div className="rounded-xl border border-line/70 p-4 text-[12px] text-faint">{t.noChapters}</div>}</div></div>
+}
+
+function Reader({ title, chapter, pages, page, setPage, direction, setDirection, fitWidth, setFitWidth, onClose, t }: { title: string; chapter: MangaChapter; pages: string[]; page: number; setPage: (value: number) => void; direction: 'ltr' | 'rtl'; setDirection: (value: 'ltr' | 'rtl') => void; fitWidth: boolean; setFitWidth: (value: boolean) => void; onClose: () => void; t: any }): React.JSX.Element {
+  const next = (): void => setPage(Math.min(pages.length - 1, page + (direction === 'rtl' ? -1 : 1)))
+  const previous = (): void => setPage(Math.max(0, page + (direction === 'rtl' ? 1 : -1)))
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'ArrowRight') direction === 'rtl' ? previous() : next()
+      if (event.key === 'ArrowLeft') direction === 'rtl' ? next() : previous()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [direction, page, pages.length])
+  return <div className="fixed inset-0 z-50 flex flex-col bg-[#08090d] text-white" role="dialog" aria-modal="true" aria-label={t.reader}>
+    <header className="flex min-h-14 items-center gap-3 border-b border-white/10 bg-[#101116] px-4"><button type="button" onClick={onClose} className="icon-btn h-9 w-9 text-white/80" aria-label={t.close}><X size={18} /></button><div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{title}</div><div className="truncate text-[11px] text-white/55">{chapter.name}</div></div><button type="button" onClick={() => setDirection(direction === 'ltr' ? 'rtl' : 'ltr')} className="btn btn-ghost h-8 px-2.5 text-[11px] text-white/80">{direction === 'ltr' ? t.leftToRight : t.rightToLeft}</button><button type="button" onClick={() => setFitWidth(!fitWidth)} className="btn btn-ghost h-8 px-2.5 text-[11px] text-white/80">{fitWidth ? t.fitWidth : t.originalSize}</button><span className="min-w-16 text-center text-[11px] text-white/65">{page + 1} / {pages.length}</span></header>
+    <main className="scroll-y min-h-0 flex-1 text-center"><img key={pages[page]} src={pages[page]} alt={`${chapter.name} — ${page + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} /></main>
+    <footer className="flex min-h-14 items-center justify-center gap-4 border-t border-white/10 bg-[#101116] px-4"><button type="button" onClick={previous} disabled={direction === 'rtl' ? page === pages.length - 1 : page === 0} className="btn btn-ghost h-9 px-3 text-white/80 disabled:opacity-40"><ChevronLeft size={16} />{t.previousPage}</button><input aria-label={t.pageNumber} type="range" min="0" max={Math.max(0, pages.length - 1)} value={page} onChange={(event) => setPage(Number(event.target.value))} className="w-32 accent-brand sm:w-64" /><button type="button" onClick={next} disabled={direction === 'rtl' ? page === 0 : page === pages.length - 1} className="btn btn-ghost h-9 px-3 text-white/80 disabled:opacity-40">{t.nextPage}<ChevronRight size={16} /></button></footer>
+  </div>
 }

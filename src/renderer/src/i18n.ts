@@ -302,10 +302,10 @@ const en = {
   },
   manga: {
     title: 'Manhwa', subtitle: 'Search Asura Scans, explore chapters, and add them to your download queue.',
-    searchPlaceholder: 'Search manga titles…', search: 'Search', quick: 'Popular searches',
+    searchPlaceholder: 'Search manhwa titles…', search: 'Search', quick: 'Popular searches',
     popularQueries: ['One Piece', 'Naruto', 'Berserk', 'Spy x Family'], results: 'results',
-    loading: 'Searching Asura Scans…', empty: 'No manga found', emptyHint: 'Try another title or search by an alternate name.',
-    error: 'Manga search failed', retry: 'Try again', loadMore: 'Load more', chapters: 'Chapters',
+    loading: 'Searching Asura Scans…', empty: 'No manhwa found', emptyHint: 'Try another title or search by an alternate name.',
+    error: 'Manhwa search failed', retry: 'Try again', loadMore: 'Load more', chapters: 'Chapters',
     noChapters: 'No chapters are available for this language.', language: 'Chapter language',
     english: 'English', japanese: 'Japanese', persian: 'Persian', russian: 'Russian',
     authors: 'Authors', status: 'Status', year: 'Year', description: 'Description',
@@ -313,7 +313,9 @@ const en = {
     selected: 'selected', added: 'Chapter added to the download queue', openSource: 'Open on Asura Scans',
     pages: 'pages', source: 'Asura Scans', noCover: 'No cover',
     queuedCount: '{count} chapter(s) added to the download queue',
-    pageError: 'Could not get chapter pages from Asura Scans.', networkNote: 'If results or images do not load, enable a VPN. This may be especially necessary in Iran.'
+    pageError: 'Could not get chapter pages from Asura Scans.', networkNote: 'If results or images do not load, enable a VPN. This may be especially necessary in Iran.',
+    read: 'Read', reader: 'Manhwa reader', close: 'Close reader', previousPage: 'Previous', nextPage: 'Next', pageNumber: 'Page',
+    leftToRight: 'Read LTR', rightToLeft: 'Read RTL', fitWidth: 'Fit width', originalSize: 'Original size', imageLoadError: 'Could not load this page.', selectChapter: 'Select chapter'
   },
   nyaa: {
     searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
@@ -609,7 +611,7 @@ const fa: typeof en = {
     direct: 'لینک مستقیم',
     ftp: 'FTP',
     github: 'گیت‌هاب',
-    manga: 'منهوا', nyaa: 'Nyaa RSS',
+    manga: 'مانهوا', nyaa: 'Nyaa RSS',
     video: 'ویدیو',
     audio: 'موسیقی',
     image: 'تصاویر',
@@ -893,11 +895,11 @@ const fa: typeof en = {
     retry: 'تلاش دوباره'
   },
   manga: {
-    title: 'منهوا', subtitle: 'در Asura Scans جست‌وجو کنید، فصل‌ها را ببینید و به صف دانلود اضافه کنید.',
-    searchPlaceholder: 'جست‌وجوی عنوان مانگا…', search: 'جست‌وجو', quick: 'جست‌وجوهای محبوب',
+    title: 'مانهوا', subtitle: 'در Asura Scans جست‌وجو کنید، فصل‌ها را بخوانید و به صف دانلود اضافه کنید.',
+    searchPlaceholder: 'جست‌وجوی عنوان مانهوا…', search: 'جست‌وجو', quick: 'جست‌وجوهای محبوب',
     popularQueries: ['وان‌پیس', 'ناروتو', 'برزرک', 'Spy x Family'], results: 'نتیجه',
-    loading: 'در حال جست‌وجو در Asura Scans…', empty: 'مانگایی پیدا نشد', emptyHint: 'عنوان دیگری یا نام جایگزین آن را جست‌وجو کنید.',
-    error: 'جست‌وجوی مانگا ناموفق بود', retry: 'تلاش دوباره', loadMore: 'نمایش بیشتر', chapters: 'فصل‌ها',
+    loading: 'در حال جست‌وجو در Asura Scans…', empty: 'مانهوا پیدا نشد', emptyHint: 'عنوان دیگری یا نام جایگزین آن را جست‌وجو کنید.',
+    error: 'جست‌وجوی مانهوا ناموفق بود', retry: 'تلاش دوباره', loadMore: 'نمایش بیشتر', chapters: 'فصل‌ها',
     noChapters: 'برای این زبان فصلی موجود نیست.', language: 'زبان فصل',
     english: 'انگلیسی', japanese: 'ژاپنی', persian: 'فارسی', russian: 'روسی',
     authors: 'نویسندگان', status: 'وضعیت', year: 'سال', description: 'توضیحات',
@@ -905,7 +907,9 @@ const fa: typeof en = {
     selected: 'انتخاب‌شده', added: 'فصل به صف دانلود افزوده شد', openSource: 'باز کردن در Asura Scans',
     pages: 'صفحه', source: 'Asura Scans', noCover: 'بدون جلد',
     queuedCount: 'تعداد فصل‌های افزوده‌شده به صف: {count}',
-    pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.', networkNote: 'اگر نتایج یا تصاویر بارگذاری نشدند، VPN را روشن کنید؛ به‌خصوص در ایران ممکن است لازم باشد.'
+    pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.', networkNote: 'اگر نتایج یا تصاویر بارگذاری نشدند، VPN را روشن کنید؛ به‌خصوص در ایران ممکن است لازم باشد.',
+    read: 'خواندن', reader: 'مانهواخوان', close: 'بستن', previousPage: 'صفحهٔ قبل', nextPage: 'صفحهٔ بعد', pageNumber: 'شمارهٔ صفحه',
+    leftToRight: 'راست‌به‌چپ', rightToLeft: 'چپ‌به‌راست', fitWidth: 'اندازهٔ پنجره', originalSize: 'اندازهٔ اصلی', imageLoadError: 'بارگذاری این صفحه ممکن نشد.', selectChapter: 'انتخاب فصل'
   },
   nyaa: {
     searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
@@ -1484,18 +1488,19 @@ const ja: typeof en = {
     retry: '再試行'
   },
   manga: {
-    title: 'マンファ', subtitle: 'Asura Scans で検索し、チャプターをダウンロードキューに追加します。',
-    searchPlaceholder: 'マンガのタイトルを検索…', search: '検索', quick: '人気の検索',
+    title: 'マンファ', subtitle: 'Asura Scans で検索し、チャプターを読んだりダウンロードキューに追加したりできます。',
+    searchPlaceholder: 'マンファのタイトルを検索…', search: '検索', quick: '人気の検索',
     popularQueries: ['ワンピース', 'NARUTO', 'ベルセルク', 'SPY×FAMILY'], results: '件',
-    loading: 'Asura Scans を検索中…', empty: 'マンガが見つかりません', emptyHint: '別のタイトルや別名を試してください。',
-    error: 'マンガ検索に失敗しました', retry: '再試行', loadMore: 'もっと見る', chapters: 'チャプター',
+    loading: 'Asura Scans を検索中…', empty: 'マンファが見つかりません', emptyHint: '別のタイトルや別名を試してください。',
+    error: 'マンファ検索に失敗しました', retry: '再試行', loadMore: 'もっと見る', chapters: 'チャプター',
     noChapters: 'この言語のチャプターはありません。', language: 'チャプターの言語',
     english: '英語', japanese: '日本語', persian: 'ペルシャ語', russian: 'ロシア語',
     authors: '作者', status: '状態', year: '年', description: '説明', download: 'チャプターをダウンロード',
     downloadSelected: '選択した項目をダウンロード', selectAll: 'すべて選択', selected: '選択済み',
     added: 'チャプターをダウンロードキューに追加しました', openSource: 'Asura Scans で開く', pages: 'ページ',
     source: 'Asura Scans', noCover: '表紙なし', queuedCount: '{count} 件をキューに追加しました',
-    pageError: 'Asura Scans からページを取得できませんでした。', networkNote: '結果や画像が読み込まれない場合は VPN を有効にしてください。特にイランでは必要になることがあります。'
+    pageError: 'Asura Scans からページを取得できませんでした。', networkNote: '結果や画像が読み込まれない場合は VPN を有効にしてください。特にイランでは必要になることがあります。',
+    read: '読む', reader: 'マンファリーダー', close: '閉じる', previousPage: '前へ', nextPage: '次へ', pageNumber: 'ページ', leftToRight: '左から右', rightToLeft: '右から左', fitWidth: '幅に合わせる', originalSize: '原寸大', imageLoadError: 'ページを読み込めません。', selectChapter: 'チャプターを選択'
   },
   nyaa: {
     searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
@@ -2074,18 +2079,19 @@ const ru: typeof en = {
     retry: 'Повторить'
   },
   manga: {
-    title: 'Манхва', subtitle: 'Ищите на Asura Scans, просматривайте главы и добавляйте их в очередь загрузок.',
-    searchPlaceholder: 'Поиск манги…', search: 'Найти', quick: 'Популярные запросы',
+    title: 'Манхва', subtitle: 'Ищите на Asura Scans, читайте главы и добавляйте их в очередь загрузок.',
+    searchPlaceholder: 'Поиск манхвы…', search: 'Найти', quick: 'Популярные запросы',
     popularQueries: ['One Piece', 'Наруто', 'Берсерк', 'Spy x Family'], results: 'результатов',
-    loading: 'Поиск на Asura Scans…', empty: 'Манга не найдена', emptyHint: 'Попробуйте другое название или альтернативное имя.',
-    error: 'Не удалось найти мангу', retry: 'Повторить', loadMore: 'Показать ещё', chapters: 'Главы',
+    loading: 'Поиск на Asura Scans…', empty: 'Манхва не найдена', emptyHint: 'Попробуйте другое название или альтернативное имя.',
+    error: 'Не удалось найти манхву', retry: 'Повторить', loadMore: 'Показать ещё', chapters: 'Главы',
     noChapters: 'Для этого языка глав нет.', language: 'Язык глав',
     english: 'Английский', japanese: 'Японский', persian: 'Персидский', russian: 'Русский',
     authors: 'Авторы', status: 'Статус', year: 'Год', description: 'Описание', download: 'Скачать главу',
     downloadSelected: 'Скачать выбранное', selectAll: 'Выбрать все', selected: 'выбрано',
     added: 'Глава добавлена в очередь загрузок', openSource: 'Открыть на Asura Scans', pages: 'стр.',
     source: 'Asura Scans', noCover: 'Нет обложки', queuedCount: 'Добавлено в очередь: {count}',
-    pageError: 'Не удалось получить страницы главы с Asura Scans.', networkNote: 'Если результаты или изображения не загружаются, включите VPN. Особенно это может потребоваться в Иране.'
+    pageError: 'Не удалось получить страницы главы с Asura Scans.', networkNote: 'Если результаты или изображения не загружаются, включите VPN. Особенно это может потребоваться в Иране.',
+    read: 'Читать', reader: 'Читалка манхвы', close: 'Закрыть', previousPage: 'Назад', nextPage: 'Вперёд', pageNumber: 'Страница', leftToRight: 'Слева направо', rightToLeft: 'Справа налево', fitWidth: 'По ширине', originalSize: 'Исходный размер', imageLoadError: 'Не удалось загрузить страницу.', selectChapter: 'Выбрать главу'
   },
   nyaa: {
     searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
