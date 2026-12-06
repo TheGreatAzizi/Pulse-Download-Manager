@@ -15,6 +15,13 @@ interface TorrentSession {
 
 const clean = (name: string): string => name.replace(/[\\/]+/g, '/')
 
+/**
+ * WebTorrent v3 treats 0 as a real throttle rate, pausing the whole transfer
+ * (including handshakes and peer discovery) instead of meaning "unlimited".
+ * Its own default is -1, so map 0/unset to -1 before touching the limiter.
+ */
+const throttleRate = (limit: number): number => (limit > 0 ? Math.round(limit) : -1)
+
 // Magnets often contain only an info hash (notably those synthesized from
 // Nyaa RSS). Without default announce URLs these depend entirely on DHT, which
 // is blocked on some networks. Per-torrent announce URLs are preserved too.
@@ -164,7 +171,7 @@ export class TorrentEngine {
         })
         this.client = client
         this.state = 'ready'
-        try { client.throttleUpload(Math.max(0, this.host.settings().torrentUploadLimit || 0)) } catch { /* older WebTorrent versions */ }
+        try { client.throttleUpload(throttleRate(this.host.settings().torrentUploadLimit || 0)) } catch { /* older WebTorrent versions */ }
         this.startPolling()
         return client
       } catch (err) {
@@ -318,12 +325,10 @@ export class TorrentEngine {
         announce: trackers
       }
       if (input.sequential ?? true) addOptions.sequential = true
-      if (settings.globalSpeedLimit > 0) {
-        try {
-          client.throttleDownload(settings.globalSpeedLimit)
-        } catch {
-          /* older versions */
-        }
+      try {
+        client.throttleDownload(throttleRate(settings.globalSpeedLimit))
+      } catch {
+        /* older versions */
       }
 
       let torrent: AnyTorrent
@@ -539,8 +544,8 @@ export class TorrentEngine {
   setLimit(limit: number): void {
     if (!this.client) return
     try {
-      this.client.throttleDownload(limit)
-      this.client.throttleUpload(Math.max(0, this.host.settings().torrentUploadLimit || 0))
+      this.client.throttleDownload(throttleRate(limit))
+      this.client.throttleUpload(throttleRate(this.host.settings().torrentUploadLimit || 0))
     } catch {
       /* ignore */
     }
@@ -558,7 +563,7 @@ export class TorrentEngine {
 
   setUploadLimit(limit: number): void {
     if (!this.client) return
-    try { this.client.throttleUpload(Math.max(0, limit)) } catch { /* ignore */ }
+    try { this.client.throttleUpload(throttleRate(limit)) } catch { /* ignore */ }
   }
 
   status(): 'idle' | 'ready' | 'starting' | 'unavailable' {
