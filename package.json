@@ -1,6 +1,6 @@
 {
   "name": "pulse-download-manager",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "description": "Pulse is a cross-platform download manager for direct links, YouTube videos, torrents and FTP transfers.",
   "main": "./out/main/index.js",
   "author": "TheGreatAzizi",

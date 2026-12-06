@@ -132,29 +132,68 @@ function Details({ details, language, setLanguage, chosen, setChosen, onBack, on
 }
 
 function Reader({ title, chapter, pages, page, setPage, direction, setDirection, fitWidth, setFitWidth, continuous, setContinuous, fullscreen, setFullscreen, onClose, onChapter, chapters, t }: { title: string; chapter: MangaChapter; pages: string[]; page: number; setPage: (value: number) => void; direction: 'ltr' | 'rtl'; setDirection: (value: 'ltr' | 'rtl') => void; fitWidth: boolean; setFitWidth: (value: boolean) => void; continuous: boolean; setContinuous: (value: boolean) => void; fullscreen: boolean; setFullscreen: (value: boolean) => void; onClose: () => void; onChapter: (chapter: MangaChapter) => void; chapters: MangaChapter[]; t: any }): React.JSX.Element {
-  const next = (): void => setPage(Math.min(pages.length - 1, page + (direction === 'rtl' ? -1 : 1)))
-  const previous = (): void => setPage(Math.max(0, page + (direction === 'rtl' ? 1 : -1)))
+  const [zoom, setZoom] = useState(1)
   const [showControls, setShowControls] = useState(true)
-  const currentIndex = chapters.findIndex((entry) => entry.id === chapter.id)
   const orderedChapters = [...chapters].reverse()
   const orderedIndex = orderedChapters.findIndex((entry) => entry.id === chapter.id)
   const adjacentChapter = (step: number): MangaChapter | undefined => orderedChapters[orderedIndex + step]
+  const pageElements = useRef<(HTMLImageElement | null)[]>([])
+  const mainRef = useRef<HTMLElement | null>(null)
+
+  const jumpToPage = (target: number): void => {
+    const normalized = Math.max(0, Math.min(pages.length - 1, target))
+    setPage(normalized)
+    if (continuous) pageElements.current[normalized]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const next = (): void => jumpToPage(page + (direction === 'rtl' ? -1 : 1))
+  const previous = (): void => jumpToPage(page + (direction === 'rtl' ? 1 : -1))
+
+  useEffect(() => {
+    if (!continuous || !mainRef.current) return
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+      if (!visible) return
+      const index = Number((visible.target as HTMLElement).dataset.pageIndex)
+      if (Number.isFinite(index)) setPage(index)
+    }, { root: mainRef.current, threshold: [0.1, 0.35, 0.6, 0.85] })
+    for (const image of pageElements.current) if (image) observer.observe(image)
+    return () => observer.disconnect()
+  }, [continuous, pages])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return
       if (event.key === 'Escape') onClose()
       if (event.key === 'f' || event.key === 'F') setFullscreen(!fullscreen)
       if (event.key === 'c' || event.key === 'C') setContinuous(!continuous)
-      if (event.key === 'Home') setPage(0)
-      if (event.key === 'End') setPage(pages.length - 1)
+      if (event.key === '+' || event.key === '=') setZoom((current) => Math.min(2.5, current + 0.1))
+      if (event.key === '-') setZoom((current) => Math.max(0.5, current - 0.1))
+      if (event.key === '0') setZoom(1)
+      if (event.key === 'Home') jumpToPage(0)
+      if (event.key === 'End') jumpToPage(pages.length - 1)
       if (event.key === 'ArrowRight') direction === 'rtl' ? previous() : next()
       if (event.key === 'ArrowLeft') direction === 'rtl' ? next() : previous()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [direction, page, pages.length, fullscreen, continuous])
+
+  useEffect(() => {
+    if (!continuous) pageElements.current[page]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [continuous, page])
+
+  const onWheel = (event: React.WheelEvent<HTMLElement>): void => {
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault()
+      setZoom((current) => Math.max(0.5, Math.min(2.5, current + (event.deltaY < 0 ? 0.1 : -0.1))))
+    }
+  }
+
   return <div className={`fixed inset-0 z-50 flex flex-col bg-[#08090d] text-white ${fullscreen ? '' : 'p-3 sm:p-6'}`} role="dialog" aria-modal="true" aria-label={t.reader} onMouseMove={() => setShowControls(true)}>
-    <header className={`z-10 flex min-h-14 items-center gap-2 border-b border-white/10 bg-[#101116]/95 px-3 transition-opacity sm:gap-3 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={onClose} className="icon-btn h-9 w-9 text-white/80" aria-label={t.close}><X size={18} /></button><div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{title}</div><div className="truncate text-[11px] text-white/55">{chapter.name}</div></div><select aria-label={t.chapters} value={chapter.id} onChange={(event) => { const selectedChapter = chapters.find((entry) => entry.id === event.target.value); if (selectedChapter) onChapter(selectedChapter) }} className="field h-8 max-w-36 bg-[#101116] px-2 text-[10px] text-white sm:max-w-56 sm:text-[11px]">{chapters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><button type="button" onClick={() => setDirection(direction === 'ltr' ? 'rtl' : 'ltr')} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{direction === 'ltr' ? t.leftToRight : t.rightToLeft}</button><button type="button" onClick={() => setFitWidth(!fitWidth)} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{fitWidth ? t.fitWidth : t.originalSize}</button><button type="button" onClick={() => setContinuous(!continuous)} className="btn btn-ghost hidden h-8 px-2.5 text-[11px] text-white/80 sm:inline-flex">{continuous ? t.singlePage : t.continuous}</button><button type="button" onClick={() => setFullscreen(!fullscreen)} className="icon-btn h-8 w-8 text-white/80" aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button><span className="min-w-12 text-center text-[10px] text-white/65 sm:min-w-16 sm:text-[11px]">{page + 1} / {pages.length}</span></header>
-    <main className="scroll-y min-h-0 flex-1 text-center" onClick={() => setShowControls(!showControls)}>{continuous ? pages.map((url, index) => <img key={url} src={url} loading={index < page + 3 ? 'eager' : 'lazy'} alt={`${chapter.name} — ${index + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} />) : <img key={pages[page]} src={pages[page]} alt={`${chapter.name} — ${page + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} />}</main>
-    <footer className={`z-10 flex min-h-14 items-center justify-center gap-2 border-t border-white/10 bg-[#101116]/95 px-2 transition-opacity sm:gap-4 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={() => adjacentChapter(-1) && onChapter(adjacentChapter(-1)!)} disabled={!adjacentChapter(-1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousChapter}</button><button type="button" onClick={previous} disabled={direction === 'rtl' ? page === pages.length - 1 : page === 0} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousPage}</button><input aria-label={t.pageNumber} type="range" min="0" max={Math.max(0, pages.length - 1)} value={page} onChange={(event) => setPage(Number(event.target.value))} className="w-20 accent-brand sm:w-64" /><button type="button" onClick={next} disabled={direction === 'rtl' ? page === 0 : page === pages.length - 1} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextPage}<ChevronRight size={16} /></button><button type="button" onClick={() => adjacentChapter(1) && onChapter(adjacentChapter(1)!)} disabled={!adjacentChapter(1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextChapter}</button></footer>
+    <header className={`z-10 flex min-h-14 items-center gap-2 border-b border-white/10 bg-[#101116]/95 px-3 transition-opacity sm:gap-3 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={onClose} className="icon-btn h-9 w-9 text-white/80" aria-label={t.close}><X size={18} /></button><div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{title}</div><div className="truncate text-[11px] text-white/55">{chapter.name}</div></div><select aria-label={t.chapters} value={chapter.id} onChange={(event) => { const selectedChapter = chapters.find((entry) => entry.id === event.target.value); if (selectedChapter) onChapter(selectedChapter) }} className="field h-8 max-w-36 bg-[#101116] px-2 text-[10px] text-white sm:max-w-56 sm:text-[11px]">{chapters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><button type="button" onClick={() => setDirection(direction === 'ltr' ? 'rtl' : 'ltr')} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{direction === 'ltr' ? t.leftToRight : t.rightToLeft}</button><button type="button" onClick={() => setFitWidth(!fitWidth)} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{fitWidth ? t.fitWidth : t.originalSize}</button><button type="button" onClick={() => setZoom((current) => Math.max(0.5, current - 0.1))} className="btn btn-ghost h-8 px-2 text-[11px] text-white/80">−</button><button type="button" onClick={() => setZoom((current) => Math.min(2.5, current + 0.1))} className="btn btn-ghost h-8 px-2 text-[11px] text-white/80">{Math.round(zoom * 100)}%</button><button type="button" onClick={() => setZoom(1)} className="btn btn-ghost hidden h-8 px-2 text-[10px] text-white/80 sm:inline-flex">{t.resetZoom}</button><button type="button" onClick={() => setContinuous(!continuous)} className="btn btn-ghost hidden h-8 px-2.5 text-[11px] text-white/80 sm:inline-flex">{continuous ? t.singlePage : t.continuous}</button><button type="button" onClick={() => setFullscreen(!fullscreen)} className="icon-btn h-8 w-8 text-white/80" aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button><span className="min-w-12 text-center text-[10px] text-white/65 sm:min-w-16 sm:text-[11px]">{page + 1} / {pages.length}</span></header>
+    <main ref={mainRef} className="scroll-y min-h-0 flex-1 text-center" onClick={() => setShowControls(!showControls)} onWheel={onWheel}>{continuous ? pages.map((url, index) => <img ref={(element) => { pageElements.current[index] = element }} data-page-index={index} key={url} src={url} loading={index < page + 3 ? 'eager' : 'lazy'} alt={`${chapter.name} — ${index + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', marginBottom: zoom > 1 ? `${(zoom - 1) * 100}%` : undefined }} />) : <img ref={(element) => { pageElements.current[page] = element }} data-page-index={page} key={pages[page]} src={pages[page]} alt={`${chapter.name} — ${page + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }} />}</main>
+    <footer className={`z-10 flex min-h-14 items-center justify-center gap-2 border-t border-white/10 bg-[#101116]/95 px-2 transition-opacity sm:gap-4 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={() => adjacentChapter(-1) && onChapter(adjacentChapter(-1)!)} disabled={!adjacentChapter(-1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousChapter}</button><button type="button" onClick={previous} disabled={direction === 'rtl' ? page === pages.length - 1 : page === 0} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousPage}</button><input aria-label={t.pageNumber} type="range" min="0" max={Math.max(0, pages.length - 1)} value={page} onChange={(event) => jumpToPage(Number(event.target.value))} className="w-20 accent-brand sm:w-64" /><button type="button" onClick={next} disabled={direction === 'rtl' ? page === 0 : page === pages.length - 1} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextPage}<ChevronRight size={16} /></button><button type="button" onClick={() => adjacentChapter(1) && onChapter(adjacentChapter(1)!)} disabled={!adjacentChapter(1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextChapter}</button></footer>
   </div>
 }
