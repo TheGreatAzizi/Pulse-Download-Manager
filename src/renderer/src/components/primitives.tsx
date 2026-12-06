@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Magnet,
   Music,
+  Podcast,
   Server,
   Video as Youtube
 } from 'lucide-react'
@@ -54,7 +55,9 @@ export function KindIcon({ task, size = 42 }: { task: DownloadTask; size?: numbe
 
   let Icon: typeof Globe = Globe
 
-  if (task.kind === 'youtube') {
+  if (task.kind === 'podcast') {
+    Icon = Podcast
+  } else if (task.kind === 'youtube') {
     Icon = Youtube
   } else if (task.kind === 'torrent') {
     Icon = Magnet

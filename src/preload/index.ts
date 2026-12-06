@@ -15,7 +15,7 @@ import type {
   GithubSearchResult,
   MangaDetails,
   MangaSearchResult,
-  JamendoSearchResult,
+  PodcastSearchResult,
   NyaaResult,
   LocalDirResult,
   MainEvent,
@@ -99,8 +99,8 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.mangaDetails, id, sourceId, language, offset) as Promise<MangaDetails>,
   mangaChapterPages: (chapterId: string) =>
     ipcRenderer.invoke(IP.mangaChapterPages, chapterId) as Promise<string[]>,
-  jamendoSearch: (query: string, index?: number) =>
-    ipcRenderer.invoke(IP.jamendoSearch, query, index) as Promise<JamendoSearchResult>,
+  castboxSearch: (query: string) =>
+    ipcRenderer.invoke(IP.castboxSearch, query) as Promise<PodcastSearchResult>,
   nyaaFeed: (query?: string) => ipcRenderer.invoke(IP.nyaaFeed, query) as Promise<NyaaResult>,
   openExternal: (url: string) => ipcRenderer.invoke(IP.openExternal, url) as Promise<void>,
   revealDir: (dir: string) => ipcRenderer.invoke(IP.revealDir, dir) as Promise<void>,

@@ -359,6 +359,13 @@ export function DetailPanel(): React.JSX.Element {
                   />
                 </>
               ) : null}
+              {task.kind === 'podcast' && task.podcast ? (
+                <div className="mt-3 rounded-lg border border-line/70 bg-panel/50 p-3">
+                  <div className="text-[11px] font-semibold">{task.podcast.showTitle}</div>
+                  {task.podcast.publisher ? <div className="mt-1 text-[10px] text-muted">{task.podcast.publisher}</div> : null}
+                  {task.podcast.publishedAt ? <div className="mt-1 text-[10px] text-faint">{task.podcast.publishedAt}</div> : null}
+                </div>
+              ) : null}
               {task.kind === 'torrent' && task.torrent ? (
                 <>
                   <Meta label={t.detail.infoHash} value={task.torrent.infoHash.slice(0, 16) + '…'} mono />

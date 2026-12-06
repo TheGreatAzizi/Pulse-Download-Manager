@@ -18,6 +18,7 @@ import {
   BookOpen,
   Radio,
   Music,
+  Podcast,
   PauseCircle,
   Server,
   Settings,
@@ -57,6 +58,7 @@ export function Sidebar(): React.JSX.Element {
       paused: 0,
       error: 0,
       youtube: 0,
+      podcast: 0,
       torrents: 0,
       direct: 0,
       ftp: 0,
@@ -74,6 +76,7 @@ export function Sidebar(): React.JSX.Element {
       if (task.status === 'paused' && !task.queuedForLater) c.paused++
       if (task.status === 'error') c.error++
       if (task.kind === 'youtube') c.youtube++
+      else if (task.kind === 'podcast') c.podcast++
       else if (task.kind === 'torrent') c.torrents++
       else if (task.kind === 'ftp') c.ftp++
       else c.direct++
@@ -135,12 +138,12 @@ export function Sidebar(): React.JSX.Element {
 
         <Section title={t.nav.sources}>
           <Item icon={<Youtube size={16} />} label={t.nav.youtube} count={counts.youtube} active={view === 'youtube'} onClick={() => selectView('youtube')} />
+          <Item icon={<Podcast size={16} />} label={t.nav.podcast} count={counts.podcast} active={view === 'podcast'} onClick={() => selectView('podcast')} />
           <Item icon={<Magnet size={16} />} label={t.nav.torrents} count={counts.torrents} active={view === 'torrents'} onClick={() => selectView('torrents')} />
           <Item icon={<Globe size={16} />} label={t.nav.direct} count={counts.direct} active={view === 'direct'} onClick={() => selectView('direct')} />
           <Item icon={<Server size={16} />} label={t.nav.ftp} count={counts.ftp} active={view === 'ftp'} onClick={() => selectView('ftp')} />
           <Item icon={<GitBranch size={16} />} label={t.nav.github} count={0} active={view === 'github'} onClick={() => selectView('github')} />
           <Item icon={<BookOpen size={16} />} label={t.nav.manga} count={0} active={view === 'manga'} onClick={() => selectView('manga')} />
-          <Item icon={<Music size={16} />} label={t.nav.jamendo} count={0} active={view === 'jamendo'} onClick={() => selectView('jamendo')} />
           <Item icon={<Radio size={16} />} label={t.nav.nyaa} count={0} active={view === 'nyaa'} onClick={() => selectView('nyaa')} />
         </Section>
 

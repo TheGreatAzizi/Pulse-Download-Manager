@@ -9,6 +9,7 @@ import {
   Link2,
   ListChecks,
   Pause,
+  Podcast,
   Play,
   Plus,
   RotateCw,
@@ -38,6 +39,8 @@ function matchesView(task: DownloadTask, view: ViewId): boolean {
       return task.status === 'error' || task.status === 'canceled'
     case 'youtube':
       return task.kind === 'youtube'
+    case 'podcast':
+      return task.kind === 'podcast'
     case 'torrents':
       return task.kind === 'torrent'
     case 'direct':
@@ -539,7 +542,7 @@ function TaskRow({
   const paused = task.status === 'paused' || task.status === 'error' || task.status === 'canceled'
   const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const completed = task.status === 'completed'
-  const expiredLink = task.kind === 'http' && !!task.linkExpired
+  const expiredLink = (task.kind === 'http' || task.kind === 'podcast') && !!task.linkExpired
   const statusText = queuedLater
     ? t.status.queued
     : uploading
@@ -553,6 +556,10 @@ function TaskRow({
     if (task.youtube?.quality) metaParts.push(task.youtube.quality)
     if (task.youtube?.duration) metaParts.push(`${Math.floor(task.youtube.duration / 60)}:${String(Math.floor(task.youtube.duration % 60)).padStart(2, '0')}`)
     if (task.youtube?.uploader) metaParts.push(task.youtube.uploader)
+  } else if (task.kind === 'podcast') {
+    if (task.podcast?.showTitle) metaParts.push(task.podcast.showTitle)
+    if (task.podcast?.publisher) metaParts.push(task.podcast.publisher)
+    if (task.podcast?.duration) metaParts.push(`${Math.floor(task.podcast.duration / 60)}:${String(Math.floor(task.podcast.duration % 60)).padStart(2, '0')}`)
   } else if (task.kind === 'torrent') {
     metaParts.push(`${task.torrent?.peers ?? 0} ${t.row.peers}`)
     if (task.torrent?.files?.length) metaParts.push(`${task.torrent.files.length} ${t.detail.files}`)
@@ -633,6 +640,7 @@ function TaskRow({
               {task.heldByQueue ? (
                 <span className="chip py-0! text-[9px]! text-warn!">{queueCopy[lang].held}</span>
               ) : null}
+              {task.kind === 'podcast' ? <Podcast size={13} className="text-brand" /> : null}
               {task.kind === 'youtube' && task.youtube?.audioOnly ? (
                 <span className="chip py-0! text-[9px]!">audio</span>
               ) : null}

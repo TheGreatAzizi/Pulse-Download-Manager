@@ -43,7 +43,7 @@ export const IP = {
   mangaSearch: 'pulse:manga-search',
   mangaDetails: 'pulse:manga-details',
   mangaChapterPages: 'pulse:manga-chapter-pages',
-  jamendoSearch: 'pulse:jamendo-search',
+  castboxSearch: 'pulse:castbox-search',
   nyaaFeed: 'pulse:nyaa-feed',
   openExternal: 'pulse:open-external',
   revealDir: 'pulse:reveal-dir',

@@ -397,8 +397,10 @@ export class DownloadManager implements EngineHost {
 
     const manifest = manifestKind(url)
     const vod = input.kind === 'vod' || input.youtube?.vod === true || !!manifest
-    const kind: TaskKind =
-      vod || input.kind === 'youtube' || (input.kind !== 'http' && isYoutubeUrl(url))
+    const isPodcast = Boolean(input.podcast)
+    const kind: TaskKind = isPodcast
+      ? 'podcast'
+      : vod || input.kind === 'youtube' || (input.kind !== 'http' && isYoutubeUrl(url))
         ? 'youtube'
         : 'http'
 
@@ -412,7 +414,9 @@ export class DownloadManager implements EngineHost {
       (vod ? manifestTitle(url) : 'video')
     ).trim()
     const fileName = sanitizeFileName(
-      vod
+      isPodcast
+        ? sanitizeFileName(input.fileName || fallbackName)
+        : vod
         ? `${sanitizeFileName(requestedTitle || 'video')}.${input.youtube?.audioOnly ? 'm4a' : 'mp4'}`
         : input.fileName ||
             (kind === 'youtube'
@@ -424,7 +428,7 @@ export class DownloadManager implements EngineHost {
       id: randomUUID(),
       kind,
       url,
-      name: input.title || (vod ? requestedTitle || fileName : fileName),
+      name: input.podcast ? input.podcast.episodeTitle : input.title || (vod ? requestedTitle || fileName : fileName),
       fileName,
       dir,
       status: input.scheduledAt && input.scheduledAt > Date.now() ? 'scheduled' : input.start === false ? 'paused' : 'queued',
@@ -437,6 +441,7 @@ export class DownloadManager implements EngineHost {
       updatedAt: Date.now(),
       headers: input.headers,
       thumbnail: input.thumbnail,
+      podcast: input.podcast,
       maxConnections: input.connections,
       category: categoryFor(fileName),
       order: this.nextOrder(),
@@ -800,7 +805,7 @@ export class DownloadManager implements EngineHost {
     this.patch(task, { status: 'connecting', error: undefined, speed: 0, eta: 0 })
     this.emitStats(true)
     try {
-      if (task.kind === 'http') {
+      if (task.kind === 'http' || task.kind === 'podcast') {
         const resume = this.resumeFlags.has(task.id) || task.downloaded > 0
         await this.http.start(handle, resume)
       } else if (task.kind === 'youtube') {
@@ -1002,7 +1007,7 @@ export class DownloadManager implements EngineHost {
   async resumeWithUrl(id: string, rawUrl: string): Promise<ResumeWithUrlResult> {
     const task = this.tasks.get(id)
     if (!task) return { ok: false, error: 'Download not found.' }
-    if (task.kind !== 'http') {
+    if (task.kind !== 'http' && task.kind !== 'podcast') {
       return { ok: false, error: 'Only direct HTTP downloads can use a new link.' }
     }
     if (task.status === 'completed') {

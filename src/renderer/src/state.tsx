@@ -35,7 +35,7 @@ export type ViewId =
   | 'ftp'
   | 'github'
   | 'manga'
-  | 'jamendo'
+  | 'podcast'
   | 'nyaa'
   | 'video'
   | 'audio'
@@ -146,7 +146,6 @@ const fallbackSettings: Settings = {
   cookiesBrowser: '',
   cookiesFile: '',
   githubToken: '',
-  jamendoClientId: '',
   browserIntegration: true,
   multiNetwork: false,
   networkAdapters: [],

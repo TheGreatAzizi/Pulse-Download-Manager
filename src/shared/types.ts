@@ -3,7 +3,7 @@
  * React renderer. Keep this file free of Node / DOM specific imports.
  */
 
-export type TaskKind = 'http' | 'youtube' | 'torrent' | 'ftp'
+export type TaskKind = 'http' | 'youtube' | 'podcast' | 'torrent' | 'ftp'
 
 export type TaskStatus =
   | 'queued'
@@ -79,8 +79,6 @@ export interface Settings {
   cookiesFile: string
   /** Optional GitHub personal access token used by the repository search. */
   githubToken: string
-  /** Jamendo developer client ID, used for its opt-in downloadable catalog. */
-  jamendoClientId: string
   /** Accept downloads from the Pulse browser extension over a local WebSocket. */
   browserIntegration: boolean
   /** Split HTTP connections across the selected physical network adapters. */
@@ -229,6 +227,32 @@ export interface YoutubeProbe {
   manifest?: 'hls' | 'dash'
 }
 
+export interface PodcastShow {
+  id: string
+  title: string
+  publisher: string
+  description: string
+  imageUrl: string
+  feedUrl: string
+  castboxUrl: string
+  episodes: PodcastEpisode[]
+}
+
+export interface PodcastEpisode {
+  id: string
+  title: string
+  description: string
+  audioUrl: string
+  publishedAt?: string
+  duration?: number
+  imageUrl?: string
+}
+
+export interface PodcastSearchResult {
+  total: number
+  items: PodcastShow[]
+}
+
 export interface TorrentFileEntry {
   name: string
   path: string
@@ -358,6 +382,14 @@ export interface DownloadTask {
   thumbnail?: string
   category?: string
   youtube?: YoutubeMeta
+  podcast?: {
+    showTitle: string
+    episodeTitle: string
+    publisher?: string
+    publishedAt?: string
+    duration?: number
+    feedUrl?: string
+  }
   torrent?: TorrentMeta
   ftp?: FtpMeta
   checksum?: string
@@ -412,6 +444,14 @@ export interface ProbeResult {
 export interface AddDownloadInput {
   url: string
   kind?: 'auto' | 'http' | 'youtube' | 'vod'
+  podcast?: {
+    showTitle: string
+    episodeTitle: string
+    publisher?: string
+    publishedAt?: string
+    duration?: number
+    feedUrl?: string
+  }
   fileName?: string
   dir?: string
   connections?: number
@@ -529,23 +569,6 @@ export interface MangaDetails extends MangaSearchItem {
 export interface MangaSearchResult {
   total: number
   items: MangaSearchItem[]
-}
-
-export interface JamendoTrack {
-  id: string
-  title: string
-  artist: string
-  album: string
-  duration: number
-  downloadUrl: string
-  coverUrl: string
-  pageUrl: string
-  licenseUrl: string
-}
-
-export interface JamendoSearchResult {
-  total: number
-  items: JamendoTrack[]
 }
 
 export interface NyaaItem {
@@ -695,7 +718,7 @@ export interface PulseAPI {
   mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
   mangaDetails(id: string, sourceId?: string, language?: string, offset?: number): Promise<MangaDetails>
   mangaChapterPages(chapterId: string): Promise<string[]>
-  jamendoSearch(query: string, index?: number): Promise<JamendoSearchResult>
+  castboxSearch(query: string): Promise<PodcastSearchResult>
   nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>
