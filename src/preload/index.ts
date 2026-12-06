@@ -94,8 +94,8 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.githubRepo, fullName) as Promise<GithubRepoDetails>,
   mangaSearch: (query: string, page?: number) =>
     ipcRenderer.invoke(IP.mangaSearch, query, page) as Promise<MangaSearchResult>,
-  mangaDetails: (id: string, language?: string, offset?: number) =>
-    ipcRenderer.invoke(IP.mangaDetails, id, language, offset) as Promise<MangaDetails>,
+  mangaDetails: (id: string, sourceId?: string, language?: string, offset?: number) =>
+    ipcRenderer.invoke(IP.mangaDetails, id, sourceId, language, offset) as Promise<MangaDetails>,
   mangaChapterPages: (chapterId: string) =>
     ipcRenderer.invoke(IP.mangaChapterPages, chapterId) as Promise<string[]>,
   nyaaFeed: (query?: string) => ipcRenderer.invoke(IP.nyaaFeed, query) as Promise<NyaaResult>,

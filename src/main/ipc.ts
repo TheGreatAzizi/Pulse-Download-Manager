@@ -189,8 +189,8 @@ export function registerIpc(
 
   handle(IP.mangaSearch, (query: string, page?: number) => searchManga(query, page))
 
-  handle(IP.mangaDetails, (id: string, language?: string, offset?: number) =>
-    getMangaDetails(id, language, offset)
+  handle(IP.mangaDetails, (id: string, sourceId?: string, language?: string, offset?: number) =>
+    getMangaDetails(id, sourceId, language, offset)
   )
 
   handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))

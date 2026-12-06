@@ -4,7 +4,7 @@ import { proxiedFetch } from './proxy'
 const API = 'https://api.asurascans.com/api/series'
 const USER_AGENT = 'Pulse-Download-Manager/1.0'
 
-interface Series { slug: string; title: string; description?: string; status?: string; release_year?: number; type?: string; cover?: string; cover_url?: string; cover_image?: string; genres?: Array<{ name?: string }> }
+interface Series { id?: number | string; slug: string; title: string; description?: string; status?: string; release_year?: number; type?: string; cover?: string; cover_url?: string; cover_image?: string; genres?: Array<{ name?: string }> }
 const clean = (value?: string): string | undefined => value?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || undefined
 async function api<T>(path: string): Promise<T> {
   const response = await proxiedFetch(`${API}${path}`, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(25_000) })
@@ -12,7 +12,7 @@ async function api<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 function item(series: Series): MangaSearchItem {
-  return { id: series.slug, source: 'asura', title: series.title, description: clean(series.description), status: series.status, year: series.release_year, tags: [series.type, ...(series.genres || []).map((genre) => genre.name)].filter((tag): tag is string => Boolean(tag)).slice(0, 8), coverUrl: series.cover || series.cover_url || series.cover_image }
+  return { id: series.slug, sourceId: series.id === undefined ? undefined : String(series.id), source: 'asura', title: series.title, description: clean(series.description), status: series.status, year: series.release_year, tags: [series.type, ...(series.genres || []).map((genre) => genre.name)].filter((tag): tag is string => Boolean(tag)).slice(0, 8), coverUrl: series.cover || series.cover_url || series.cover_image }
 }
 
 export async function searchManga(query: string, page = 1): Promise<MangaSearchResult> {
@@ -32,9 +32,13 @@ export async function searchManga(query: string, page = 1): Promise<MangaSearchR
   const pageSize = first.meta?.per_page || 20
   const pages = Math.ceil(total / pageSize)
   const batches: Series[][] = [first.data || []]
-  for (let batch = 1; batch < pages; batch += 1) {
-    const result = await api<{ data?: Series[] }>(`?sort=newest&order=desc&limit=${pageSize}&offset=${batch * pageSize}`)
-    batches.push(result.data || [])
+  // Fetch catalogue pages concurrently rather than serially; the old behavior
+  // could take several minutes and then leave some search results stale.
+  for (let start = 1; start < pages; start += 8) {
+    const batchResults = await Promise.all(Array.from({ length: Math.min(8, pages - start) }, (_, index) =>
+      api<{ data?: Series[] }>(`?sort=newest&order=desc&limit=${pageSize}&offset=${(start + index) * pageSize}`)
+    ))
+    batches.push(...batchResults.map((result) => result.data || []))
   }
   const matches = batches.flat().filter((series) => {
     const text = `${series.title} ${series.slug} ${series.description || ''}`.toLowerCase()
@@ -43,20 +47,27 @@ export async function searchManga(query: string, page = 1): Promise<MangaSearchR
   return { total: matches.length, items: matches.slice(offset, offset + limit).map(item) }
 }
 
-export async function getMangaDetails(id: string, _language = 'en', _offset = 0): Promise<MangaDetails> {
-  if (!/^[a-z0-9-]+$/i.test(id)) throw new Error('Invalid Asura Scans series identifier.')
+export async function getMangaDetails(id: string, sourceId?: string, _language = 'en', _offset = 0): Promise<MangaDetails> {
+  if (!/^[a-z0-9-]+$/i.test(id) || (sourceId !== undefined && !/^\d+$/.test(sourceId))) throw new Error('Invalid Asura Scans series identifier.')
   const [info, feed] = await Promise.all([
-    api<{ series?: Series & { author?: string; artist?: string } }>(`/${encodeURIComponent(id)}`),
-    api<{ data?: Array<{ number?: number | string; title?: string; page_count?: number; is_premium?: boolean; published_at?: string }> }>(`/${encodeURIComponent(id)}/chapters`)
+    api<{ series?: Series & { author?: string; artist?: string }; data?: { series?: Series & { author?: string; artist?: string } } }>(`/${encodeURIComponent(sourceId || id)}`)
+      .catch(async (firstError) => {
+        if (!sourceId) throw firstError
+        return api<{ series?: Series & { author?: string; artist?: string }; data?: { series?: Series & { author?: string; artist?: string } } }>(`/${encodeURIComponent(id)}`)
+      }),
+    api<{ data?: Array<{ id?: number | string; slug?: string; number?: number | string; title?: string; page_count?: number; is_premium?: boolean; published_at?: string }> }>(`/${encodeURIComponent(id)}/chapters`)
   ])
-  const series = info.series
-  if (!series) throw new Error('Manga was not found on Asura Scans.')
-  const chapters: MangaChapter[] = (feed.data || []).filter((chapter) => !chapter.is_premium && chapter.number !== undefined).map((chapter) => ({ id: `${id}/chapters/${chapter.number}`, source: 'asura', name: `Chapter ${chapter.number}${chapter.title ? ` - ${chapter.title}` : ''}`, number: String(chapter.number), language: 'en', pages: chapter.page_count || 0, publishedAt: chapter.published_at }))
+  const series = info.data?.series || info.series
+  if (!series) throw new Error('This series is listed, but Asura Scans did not return its details. Try opening it on the source website.')
+  const chapters: MangaChapter[] = (feed.data || []).filter((chapter) => !chapter.is_premium && (chapter.number !== undefined || chapter.slug || chapter.id !== undefined)).map((chapter) => {
+    const key = String(chapter.number ?? chapter.slug ?? chapter.id)
+    return { id: `${id}/chapters/${key}`, source: 'asura', name: `Chapter ${chapter.number ?? chapter.title ?? key}${chapter.title && chapter.number !== undefined ? ` - ${chapter.title}` : ''}`, number: chapter.number === undefined ? undefined : String(chapter.number), language: 'en', pages: chapter.page_count || 0, publishedAt: chapter.published_at }
+  })
   return { ...item(series), authors: [series.author, series.artist].filter((value): value is string => Boolean(value)), chapters }
 }
 
 export async function getMangaChapterPages(chapterId: string): Promise<string[]> {
-  const match = /^([a-z0-9-]+)\/chapters\/(\d+(?:\.\d+)?)$/i.exec(chapterId)
+  const match = /^([a-z0-9-]+)\/chapters\/(\d+(?:\.\d+)?|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(chapterId)
   if (!match) throw new Error('Invalid Asura Scans chapter identifier.')
   const response = await api<{ data?: { access_gate?: string; chapter?: { pages?: Array<{ url?: string }> } } }>(`/${encodeURIComponent(match[1])}/chapters/${encodeURIComponent(match[2])}`)
   const pages = (response.data?.chapter?.pages || []).map((page) => page.url).filter((url): url is string => Boolean(url))

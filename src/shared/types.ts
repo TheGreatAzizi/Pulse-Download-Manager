@@ -498,6 +498,7 @@ export interface GithubSearchResult {
 
 export interface MangaSearchItem {
   id: string
+  sourceId?: string
   source: 'asura'
   title: string
   description?: string
@@ -673,7 +674,7 @@ export interface PulseAPI {
   githubSearch(query: string, page?: number): Promise<GithubSearchResult>
   githubRepo(fullName: string): Promise<GithubRepoDetails>
   mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
-  mangaDetails(id: string, language?: string, offset?: number): Promise<MangaDetails>
+  mangaDetails(id: string, sourceId?: string, language?: string, offset?: number): Promise<MangaDetails>
   mangaChapterPages(chapterId: string): Promise<string[]>
   nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>

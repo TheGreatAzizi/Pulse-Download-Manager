@@ -314,8 +314,9 @@ const en = {
     pages: 'pages', source: 'Asura Scans', noCover: 'No cover',
     queuedCount: '{count} chapter(s) added to the download queue',
     pageError: 'Could not get chapter pages from Asura Scans.', networkNote: 'If results or images do not load, enable a VPN. This may be especially necessary in Iran.',
-    read: 'Read', reader: 'Manhwa reader', close: 'Close reader', previousPage: 'Previous', nextPage: 'Next', pageNumber: 'Page',
-    leftToRight: 'Read LTR', rightToLeft: 'Read RTL', fitWidth: 'Fit width', originalSize: 'Original size', imageLoadError: 'Could not load this page.', selectChapter: 'Select chapter'
+    read: 'Read', reader: 'Manhwa reader', close: 'Close reader', previousPage: 'Previous page', nextPage: 'Next page', pageNumber: 'Page',
+    leftToRight: 'Read LTR', rightToLeft: 'Read RTL', fitWidth: 'Fit width', originalSize: 'Original size', imageLoadError: 'Could not load this page.', selectChapter: 'Select chapter',
+    continuous: 'Continuous', singlePage: 'Single page', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', previousChapter: 'Previous chapter', nextChapter: 'Next chapter', detailOpenFailed: 'Could not open this series. Try again or open it on Asura Scans.'
   },
   nyaa: {
     searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
@@ -909,7 +910,8 @@ const fa: typeof en = {
     queuedCount: 'تعداد فصل‌های افزوده‌شده به صف: {count}',
     pageError: 'دریافت صفحه‌های فصل از Asura Scans ممکن نشد.', networkNote: 'اگر نتایج یا تصاویر بارگذاری نشدند، VPN را روشن کنید؛ به‌خصوص در ایران ممکن است لازم باشد.',
     read: 'خواندن', reader: 'مانهواخوان', close: 'بستن', previousPage: 'صفحهٔ قبل', nextPage: 'صفحهٔ بعد', pageNumber: 'شمارهٔ صفحه',
-    leftToRight: 'راست‌به‌چپ', rightToLeft: 'چپ‌به‌راست', fitWidth: 'اندازهٔ پنجره', originalSize: 'اندازهٔ اصلی', imageLoadError: 'بارگذاری این صفحه ممکن نشد.', selectChapter: 'انتخاب فصل'
+    leftToRight: 'چپ‌به‌راست', rightToLeft: 'راست‌به‌چپ', fitWidth: 'اندازهٔ پنجره', originalSize: 'اندازهٔ اصلی', imageLoadError: 'بارگذاری این صفحه ممکن نشد.', selectChapter: 'انتخاب فصل',
+    continuous: 'پیوسته', singlePage: 'تک‌صفحه‌ای', fullscreen: 'تمام‌صفحه', exitFullscreen: 'خروج از تمام‌صفحه', previousChapter: 'فصل قبل', nextChapter: 'فصل بعد', detailOpenFailed: 'بازکردن این عنوان ممکن نشد؛ دوباره تلاش کنید یا آن را در Asura Scans باز کنید.'
   },
   nyaa: {
     searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
@@ -1500,7 +1502,7 @@ const ja: typeof en = {
     added: 'チャプターをダウンロードキューに追加しました', openSource: 'Asura Scans で開く', pages: 'ページ',
     source: 'Asura Scans', noCover: '表紙なし', queuedCount: '{count} 件をキューに追加しました',
     pageError: 'Asura Scans からページを取得できませんでした。', networkNote: '結果や画像が読み込まれない場合は VPN を有効にしてください。特にイランでは必要になることがあります。',
-    read: '読む', reader: 'マンファリーダー', close: '閉じる', previousPage: '前へ', nextPage: '次へ', pageNumber: 'ページ', leftToRight: '左から右', rightToLeft: '右から左', fitWidth: '幅に合わせる', originalSize: '原寸大', imageLoadError: 'ページを読み込めません。', selectChapter: 'チャプターを選択'
+    read: '読む', reader: 'マンファリーダー', close: '閉じる', previousPage: '前のページ', nextPage: '次のページ', pageNumber: 'ページ', leftToRight: '左から右', rightToLeft: '右から左', fitWidth: '幅に合わせる', originalSize: '原寸大', imageLoadError: 'ページを読み込めません。', selectChapter: 'チャプターを選択', continuous: '連続', singlePage: '単ページ', fullscreen: '全画面表示', exitFullscreen: '全画面表示を終了', previousChapter: '前のチャプター', nextChapter: '次のチャプター', detailOpenFailed: 'この作品を開けません。もう一度試すか、Asura Scans で開いてください。'
   },
   nyaa: {
     searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
@@ -2091,7 +2093,7 @@ const ru: typeof en = {
     added: 'Глава добавлена в очередь загрузок', openSource: 'Открыть на Asura Scans', pages: 'стр.',
     source: 'Asura Scans', noCover: 'Нет обложки', queuedCount: 'Добавлено в очередь: {count}',
     pageError: 'Не удалось получить страницы главы с Asura Scans.', networkNote: 'Если результаты или изображения не загружаются, включите VPN. Особенно это может потребоваться в Иране.',
-    read: 'Читать', reader: 'Читалка манхвы', close: 'Закрыть', previousPage: 'Назад', nextPage: 'Вперёд', pageNumber: 'Страница', leftToRight: 'Слева направо', rightToLeft: 'Справа налево', fitWidth: 'По ширине', originalSize: 'Исходный размер', imageLoadError: 'Не удалось загрузить страницу.', selectChapter: 'Выбрать главу'
+    read: 'Читать', reader: 'Читалка манхвы', close: 'Закрыть', previousPage: 'Предыдущая', nextPage: 'Следующая', pageNumber: 'Страница', leftToRight: 'Слева направо', rightToLeft: 'Справа налево', fitWidth: 'По ширине', originalSize: 'Исходный размер', imageLoadError: 'Не удалось загрузить страницу.', selectChapter: 'Выбрать главу', continuous: 'Непрерывно', singlePage: 'Одна страница', fullscreen: 'На весь экран', exitFullscreen: 'Выйти из полноэкранного режима', previousChapter: 'Предыдущая глава', nextChapter: 'Следующая глава', detailOpenFailed: 'Не удалось открыть серию. Попробуйте ещё раз или откройте её на Asura Scans.'
   },
   nyaa: {
     searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
