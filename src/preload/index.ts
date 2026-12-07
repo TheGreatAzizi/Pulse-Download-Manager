@@ -101,6 +101,7 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.mangaChapterPages, chapterId) as Promise<string[]>,
   castboxSearch: (query: string) =>
     ipcRenderer.invoke(IP.castboxSearch, query) as Promise<PodcastSearchResult>,
+  castboxSuggestions: () => ipcRenderer.invoke(IP.castboxSuggestions) as Promise<PodcastSearchResult>,
   nyaaFeed: (query?: string) => ipcRenderer.invoke(IP.nyaaFeed, query) as Promise<NyaaResult>,
   openExternal: (url: string) => ipcRenderer.invoke(IP.openExternal, url) as Promise<void>,
   revealDir: (dir: string) => ipcRenderer.invoke(IP.revealDir, dir) as Promise<void>,

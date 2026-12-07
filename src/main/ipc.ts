@@ -22,7 +22,7 @@ import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
-import { searchCastbox } from './castbox'
+import { getCastboxSuggestions, searchCastbox } from './castbox'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -196,6 +196,7 @@ export function registerIpc(
 
   handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
   handle(IP.castboxSearch, (query: string) => searchCastbox(query))
+  handle(IP.castboxSuggestions, () => getCastboxSuggestions())
   handle(IP.nyaaFeed, (query?: string) => getNyaaFeed(query))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())

@@ -322,7 +322,8 @@ const en = {
     title: 'Castbox Podcasts', subtitle: 'Search the podcast directory and download episodes from public RSS feeds.', searchPlaceholder: 'Search podcasts…', search: 'Search',
     loading: 'Searching podcasts…', empty: 'No podcasts found', error: 'Podcast search failed', results: 'shows', download: 'Download episode',
     open: 'Open in Castbox', episode: 'Episodes', noEpisodes: 'No public RSS episodes available for this show.', queued: 'Podcast episode added to download queue',
-    downloadError: 'Could not queue this episode', next: 'Load more', searchHint: 'Search uses the public Apple Podcasts directory; audio is downloaded from the podcast publisher’s public RSS enclosure.'
+    downloadError: 'Could not queue this episode', next: 'Load more', searchHint: 'Search uses the public Apple Podcasts directory; audio is downloaded from the podcast publisher’s public RSS enclosure.',
+    suggestionsHint: 'Popular English-language podcasts to get you started.', play: 'Play', preview: 'Now playing', playError: 'Could not play this episode. The publisher may block playback.',
   },
   nyaa: {
     searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
@@ -923,7 +924,8 @@ const fa: typeof en = {
     title: 'پادکست‌های Castbox', subtitle: 'جست‌وجوی برنامه‌ها و دانلود قسمت‌ها از RSS عمومی آن‌ها.', searchPlaceholder: 'جست‌وجوی پادکست…', search: 'جست‌وجو',
     loading: 'در حال جست‌وجوی پادکست…', empty: 'پادکستی پیدا نشد', error: 'جست‌وجوی پادکست ناموفق بود', results: 'برنامه', download: 'دانلود قسمت',
     open: 'بازکردن در Castbox', episode: 'قسمت‌ها', noEpisodes: 'قسمتی از RSS عمومی این پادکست پیدا نشد.', queued: 'قسمت پادکست به صف دانلود افزوده شد',
-    downloadError: 'افزودن قسمت به صف ممکن نشد', next: 'نمایش بیشتر', searchHint: 'جست‌وجو از فهرست عمومی Apple Podcasts انجام می‌شود؛ فایل صوتی از پیوست RSS عمومی ناشر دریافت می‌شود.'
+    downloadError: 'افزودن قسمت به صف ممکن نشد', next: 'نمایش بیشتر', searchHint: 'جست‌وجو از فهرست عمومی Apple Podcasts انجام می‌شود؛ فایل صوتی از پیوست RSS عمومی ناشر دریافت می‌شود.',
+    suggestionsHint: 'چند پادکست محبوب انگلیسی برای شروع.', play: 'پخش', preview: 'در حال پخش', playError: 'پخش این قسمت ممکن نشد؛ ممکن است ناشر پخش را محدود کرده باشد.',
   },
   nyaa: {
     searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
@@ -1520,7 +1522,8 @@ const ja: typeof en = {
     title: 'Castbox ポッドキャスト', subtitle: '番組を検索し、公開 RSS からエピソードをダウンロードします。', searchPlaceholder: 'ポッドキャストを検索…', search: '検索',
     loading: 'ポッドキャストを検索中…', empty: 'ポッドキャストが見つかりません', error: '検索に失敗しました', results: '番組', download: 'エピソードを保存',
     open: 'Castbox で開く', episode: 'エピソード', noEpisodes: '公開 RSS エピソードがありません。', queued: 'エピソードをダウンロードキューに追加しました',
-    downloadError: 'エピソードをキューに追加できませんでした', next: 'さらに表示', searchHint: '検索は公開 Apple Podcasts ディレクトリを使用し、音声は配信元の公開 RSS から取得します。'
+    downloadError: 'エピソードをキューに追加できませんでした', next: 'さらに表示', searchHint: '検索は公開 Apple Podcasts ディレクトリを使用し、音声は配信元の公開 RSS から取得します。',
+    suggestionsHint: 'まずは人気の英語ポッドキャストをお試しください。', play: '再生', preview: '再生中', playError: '再生できません。配信元が再生を制限している可能性があります。',
   },
   nyaa: {
     searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
@@ -2117,7 +2120,8 @@ const ru: typeof en = {
     title: 'Подкасты Castbox', subtitle: 'Ищите шоу и скачивайте выпуски из их публичных RSS-лент.', searchPlaceholder: 'Поиск подкастов…', search: 'Поиск',
     loading: 'Поиск подкастов…', empty: 'Подкасты не найдены', error: 'Не удалось найти подкасты', results: 'шоу', download: 'Скачать выпуск',
     open: 'Открыть в Castbox', episode: 'Выпуски', noEpisodes: 'В публичном RSS этого шоу нет выпусков.', queued: 'Выпуск добавлен в очередь загрузки',
-    downloadError: 'Не удалось добавить выпуск в очередь', next: 'Показать ещё', searchHint: 'Поиск использует публичный каталог Apple Podcasts; аудио загружается из публичного RSS издателя.'
+    downloadError: 'Не удалось добавить выпуск в очередь', next: 'Показать ещё', searchHint: 'Поиск использует публичный каталог Apple Podcasts; аудио загружается из публичного RSS издателя.',
+    suggestionsHint: 'Популярные англоязычные подкасты для начала.', play: 'Слушать', preview: 'Сейчас играет', playError: 'Не удалось воспроизвести выпуск. Возможно, издатель ограничил доступ.',
   },
   nyaa: {
     searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
