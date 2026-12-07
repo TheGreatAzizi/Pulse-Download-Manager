@@ -15,6 +15,7 @@ import type {
   GithubSearchResult,
   MangaDetails,
   MangaSearchResult,
+  PodcastEpisode,
   PodcastSearchResult,
   NyaaResult,
   LocalDirResult,
@@ -99,9 +100,13 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.mangaDetails, id, sourceId, language, offset) as Promise<MangaDetails>,
   mangaChapterPages: (chapterId: string) =>
     ipcRenderer.invoke(IP.mangaChapterPages, chapterId) as Promise<string[]>,
-  castboxSearch: (query: string) =>
-    ipcRenderer.invoke(IP.castboxSearch, query) as Promise<PodcastSearchResult>,
-  castboxSuggestions: () => ipcRenderer.invoke(IP.castboxSuggestions) as Promise<PodcastSearchResult>,
+  podcastSearch: (query: string) =>
+    ipcRenderer.invoke(IP.podcastSearch, query) as Promise<PodcastSearchResult>,
+  podcastSuggestions: () => ipcRenderer.invoke(IP.podcastSuggestions) as Promise<PodcastSearchResult>,
+  podcastEpisodes: (feedUrl: string, showId: string, imageUrl: string) =>
+    ipcRenderer.invoke(IP.podcastEpisodes, feedUrl, showId, imageUrl) as Promise<PodcastEpisode[]>,
+  podcastArtwork: (url: string) => ipcRenderer.invoke(IP.podcastArtwork, url) as Promise<string | undefined>,
+  podcastAudioPreview: (url: string) => ipcRenderer.invoke(IP.podcastAudioPreview, url) as Promise<{ data: string; type: string }>,
   nyaaFeed: (query?: string) => ipcRenderer.invoke(IP.nyaaFeed, query) as Promise<NyaaResult>,
   openExternal: (url: string) => ipcRenderer.invoke(IP.openExternal, url) as Promise<void>,
   revealDir: (dir: string) => ipcRenderer.invoke(IP.revealDir, dir) as Promise<void>,

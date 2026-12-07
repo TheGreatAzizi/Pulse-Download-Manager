@@ -234,7 +234,6 @@ export interface PodcastShow {
   description: string
   imageUrl: string
   feedUrl: string
-  castboxUrl: string
   episodes: PodcastEpisode[]
   /** External image URLs are loaded through the app's main-process image proxy. */
   imageDataUrl?: string
@@ -721,8 +720,11 @@ export interface PulseAPI {
   mangaSearch(query: string, page?: number): Promise<MangaSearchResult>
   mangaDetails(id: string, sourceId?: string, language?: string, offset?: number): Promise<MangaDetails>
   mangaChapterPages(chapterId: string): Promise<string[]>
-  castboxSearch(query: string): Promise<PodcastSearchResult>
-  castboxSuggestions(): Promise<PodcastSearchResult>
+  podcastSearch(query: string): Promise<PodcastSearchResult>
+  podcastSuggestions(): Promise<PodcastSearchResult>
+  podcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastEpisode[]>
+  podcastArtwork(url: string): Promise<string | undefined>
+  podcastAudioPreview(url: string): Promise<{ data: string; type: string }>
   nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>

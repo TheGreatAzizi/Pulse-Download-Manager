@@ -22,7 +22,7 @@ import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
-import { getCastboxSuggestions, searchCastbox } from './castbox'
+import { getPodcastEpisodes, getPodcastSuggestions, podcastArtwork, podcastAudioResponse, searchPodcasts } from './podcasts'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -195,8 +195,11 @@ export function registerIpc(
   )
 
   handle(IP.mangaChapterPages, (chapterId: string) => getMangaChapterPages(chapterId))
-  handle(IP.castboxSearch, (query: string) => searchCastbox(query))
-  handle(IP.castboxSuggestions, () => getCastboxSuggestions())
+  handle(IP.podcastSearch, (query: string) => searchPodcasts(query))
+  handle(IP.podcastSuggestions, () => getPodcastSuggestions())
+  handle(IP.podcastEpisodes, (feedUrl: string, showId: string, imageUrl: string) => getPodcastEpisodes(feedUrl, showId, imageUrl))
+  handle(IP.podcastArtwork, (url: string) => podcastArtwork(url))
+  handle(IP.podcastAudioPreview, (url: string) => podcastAudioResponse(url))
   handle(IP.nyaaFeed, (query?: string) => getNyaaFeed(query))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())
