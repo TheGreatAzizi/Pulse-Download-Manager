@@ -76,19 +76,24 @@ async function ghFetch<T>(url: string, token: string, attempt = 0): Promise<T> {
   try {
     res = await proxiedFetch(url, {
       headers: headers(token),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(12_000),
       redirect: 'follow'
     })
   } catch (err) {
     // GitHub occasionally drops the first connection (especially on flaky or
     // proxied networks). A short retry makes the browser far more reliable.
-    if (attempt < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+    if (attempt < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)))
       return ghFetch<T>(url, token, attempt + 1)
     }
-    throw new Error('Could not reach GitHub. Check your connection and try again.')
+    throw new Error('Could not reach GitHub. Check your connection or proxy, then try again.')
   }
   if (!res.ok) {
+    if (res.status >= 500 && attempt < 1) {
+      await res.body?.cancel()
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      return ghFetch<T>(url, token, attempt + 1)
+    }
     let message = ''
     try {
       const body = (await res.json()) as { message?: string }

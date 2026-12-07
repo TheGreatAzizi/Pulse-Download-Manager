@@ -33,6 +33,7 @@ type PodcastCopy = {
   playError: string
   episode: string
   noEpisodes: string
+  noFeed: string
   feedError: string
   retry: string
   loadingEpisodes: string
@@ -102,7 +103,7 @@ export function PodcastBrowser(): React.JSX.Element {
       const data = await window.pulse.podcastSuggestions()
       if (sequence === searchSequence.current) setResult(data)
     } catch (err) {
-      if (sequence === searchSequence.current) setError(cleanIpcError(err, copy.error))
+      if (sequence === searchSequence.current) setError(friendlyPodcastError(err, copy.error))
     } finally {
       if (sequence === searchSequence.current) setLoading(false)
     }
@@ -156,7 +157,7 @@ export function PodcastBrowser(): React.JSX.Element {
       const data = await window.pulse.podcastSearch(term)
       if (sequence === searchSequence.current) setResult(data)
     } catch (err) {
-      if (sequence === searchSequence.current) setError(cleanIpcError(err, copy.error))
+      if (sequence === searchSequence.current) setError(friendlyPodcastError(err, copy.error))
     } finally {
       if (sequence === searchSequence.current) setSearching(false)
     }
@@ -190,7 +191,7 @@ export function PodcastBrowser(): React.JSX.Element {
       setEpisodesById((current) => ({ ...current, [show.id]: episodes }))
       setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: false, error: '' } }))
     } catch (err) {
-      setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: false, error: cleanIpcError(err, copy.feedError) } }))
+      setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: false, error: friendlyPodcastError(err, copy.feedError) } }))
     } finally {
       episodeRequests.current.delete(show.id)
     }
@@ -237,7 +238,7 @@ export function PodcastBrowser(): React.JSX.Element {
       await audio.play()
     } catch (err) {
       if (playingIdRef.current === episodeId) {
-        setPlayer((state) => ({ ...state, paused: true, error: cleanIpcError(err, copy.playError) }))
+        setPlayer((state) => ({ ...state, paused: true, error: friendlyPodcastError(err, copy.playError) }))
       }
     } finally {
       if (playingIdRef.current === episodeId) setPlayer((state) => ({ ...state, busy: false }))
@@ -436,13 +437,20 @@ export function PodcastBrowser(): React.JSX.Element {
             onWaiting={() => setPlayer((state) => ({ ...state, busy: true }))}
             onCanPlay={() => setPlayer((state) => ({ ...state, busy: false }))}
             onPlaying={() => setPlayer((state) => ({ ...state, paused: false, busy: false }))}
-            onTimeUpdate={(event) => setPlayer((state) => ({ ...state, current: event.currentTarget.currentTime }))}
+            onTimeUpdate={(event) => {
+              const current = event.currentTarget.currentTime
+              setPlayer((state) => ({ ...state, current }))
+            }}
             onLoadedMetadata={(event) => {
               const duration = event.currentTarget.duration
               setPlayer((state) => ({ ...state, duration: Number.isFinite(duration) ? duration : state.duration, busy: false }))
             }}
             onEnded={playNext}
-            onVolumeChange={(event) => setPlayer((state) => ({ ...state, volume: event.currentTarget.volume, muted: event.currentTarget.muted }))}
+            onVolumeChange={(event) => {
+              const volume = event.currentTarget.volume
+              const muted = event.currentTarget.muted
+              setPlayer((state) => ({ ...state, volume, muted }))
+            }}
             onError={() => {
               const audio = audioRef.current
               const src = audio?.getAttribute('src') || ''
@@ -508,7 +516,9 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
       </div>
       {expanded ? (
         <div className="border-t border-line/60 px-3 py-2">
-          {episodesLoading && !episodes.length ? (
+          {!show.feedUrl ? (
+            <p className="py-3 text-center text-[10.5px] text-faint" dir="auto">{copy.noFeed}</p>
+          ) : episodesLoading && !episodes.length ? (
             <p className="flex items-center justify-center gap-2 py-3 text-[10.5px] text-faint">
               <Loader2 size={13} className="animate-spin" />
               {copy.loadingEpisodes}
@@ -545,6 +555,15 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
       ) : null}
     </article>
   )
+}
+
+function friendlyPodcastError(error: unknown, fallback: string): string {
+  const message = cleanIpcError(error, fallback)
+  // Network failures are not useful in the UI, especially in non-English
+  // locales. Keep specific publisher/status messages, localize the rest.
+  return /fetch failed|network|timed out|timeout|ECONN|ENOTFOUND|Castbox|Apple podcast|RSS request failed|RSS feed/i.test(message)
+    ? fallback
+    : message
 }
 
 function safeName(value: string): string {

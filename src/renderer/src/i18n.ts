@@ -321,8 +321,8 @@ const en = {
   podcast: {
     title: 'Podcasts', subtitle: 'Search podcasts and download episodes from their public RSS feeds.', searchPlaceholder: 'Search podcasts…', search: 'Search',
     loading: 'Searching podcasts…', empty: 'No podcasts found', error: 'Podcast search failed', results: 'shows', download: 'Download',
-    openFeed: 'Open RSS feed', episode: 'Episodes', noEpisodes: 'No public RSS episodes available for this show.', feedError: 'Could not load episodes from this show’s RSS feed.', retry: 'Retry', loadingEpisodes: 'Loading episodes…', queued: 'Podcast episode added to download queue',
-    downloadError: 'Could not queue this episode', next: 'Load more', searchHint: 'Search uses the public Apple Podcasts directory; audio comes from each publisher’s public RSS feed. Castbox has no public search API, so its catalog is not queried directly.',
+    openFeed: 'Open RSS feed', episode: 'Episodes', noEpisodes: 'No public RSS episodes available for this show.', noFeed: 'This show has no public RSS feed, so episodes cannot be loaded.', feedError: 'Could not load episodes from this show’s RSS feed.', retry: 'Retry', loadingEpisodes: 'Loading episodes…', queued: 'Podcast episode added to download queue',
+    downloadError: 'Could not queue this episode', next: 'Load more', searchHint: 'Search is powered by Castbox. Audio and show notes come from each publisher’s public RSS feed.',
     suggestionsHint: 'Popular podcasts to get you started.', play: 'Play', pause: 'Pause', nowPlaying: 'Now playing', playError: 'Could not play this episode. The publisher may block playback.', audioLoading: 'Preparing playback…',
     skipBack: 'Back 15 seconds', skipForward: 'Forward 30 seconds', mute: 'Mute', unmute: 'Unmute', volume: 'Volume', closePlayer: 'Close player',
   },
@@ -924,8 +924,8 @@ const fa: typeof en = {
   podcast: {
     title: 'پادکست‌ها', subtitle: 'جست‌وجوی پادکست و دانلود قسمت‌ها از RSS عمومی ناشران.', searchPlaceholder: 'جست‌وجوی پادکست…', search: 'جست‌وجو',
     loading: 'در حال جست‌وجوی پادکست…', empty: 'پادکستی پیدا نشد', error: 'جست‌وجوی پادکست ناموفق بود', results: 'برنامه', download: 'دانلود',
-    openFeed: 'بازکردن فید RSS', episode: 'قسمت‌ها', noEpisodes: 'قسمتی از RSS عمومی این پادکست پیدا نشد.', feedError: 'بارگذاری قسمت‌ها از فید RSS این برنامه ممکن نشد.', retry: 'تلاش دوباره', loadingEpisodes: 'در حال بارگذاری قسمت‌ها…', queued: 'قسمت پادکست به صف دانلود افزوده شد',
-    downloadError: 'افزودن قسمت به صف ممکن نشد', next: 'نمایش بیشتر', searchHint: 'جست‌وجو با فهرست عمومی Apple Podcasts انجام می‌شود و صدا از RSS عمومی ناشر می‌آید. Castbox API جست‌وجوی عمومی ندارد، بنابراین فهرستش مستقیماً جست‌وجو نمی‌شود.',
+    openFeed: 'بازکردن فید RSS', episode: 'قسمت‌ها', noEpisodes: 'قسمتی از RSS عمومی این پادکست پیدا نشد.', noFeed: 'این برنامه فید RSS عمومی ندارد، بنابراین قسمت‌ها قابل بارگذاری نیستند.', feedError: 'بارگذاری قسمت‌ها از فید RSS این برنامه ممکن نشد.', retry: 'تلاش دوباره', loadingEpisodes: 'در حال بارگذاری قسمت‌ها…', queued: 'قسمت پادکست به صف دانلود افزوده شد',
+    downloadError: 'افزودن قسمت به صف ممکن نشد', next: 'نمایش بیشتر', searchHint: 'جست‌وجو با Castbox انجام می‌شود و صدا و توضیحات از RSS عمومی ناشر می‌آید.',
     suggestionsHint: 'پادکست‌های محبوب برای شروع.', play: 'پخش', pause: 'توقف موقت', nowPlaying: 'در حال پخش', playError: 'پخش این قسمت ممکن نشد؛ ممکن است ناشر پخش را محدود کرده باشد.', audioLoading: 'آماده‌سازی پخش…',
     skipBack: '۱۵ ثانیه عقب', skipForward: '۳۰ ثانیه جلو', mute: 'بی‌صدا', unmute: 'باصدا', volume: 'صدا', closePlayer: 'بستن پلیر',
   },
@@ -1523,8 +1523,8 @@ const ja: typeof en = {
   podcast: {
     title: 'ポッドキャスト', subtitle: 'ポッドキャストを検索し、公開 RSS からエピソードをダウンロードします。', searchPlaceholder: 'ポッドキャストを検索…', search: '検索',
     loading: 'ポッドキャストを検索中…', empty: 'ポッドキャストが見つかりません', error: '検索に失敗しました', results: '番組', download: 'ダウンロード',
-    openFeed: 'RSS フィードを開く', episode: 'エピソード', noEpisodes: '公開 RSS エピソードがありません。', feedError: 'この番組の RSS フィードからエピソードを読み込めませんでした。', retry: '再試行', loadingEpisodes: 'エピソードを読み込み中…', queued: 'エピソードをダウンロードキューに追加しました',
-    downloadError: 'エピソードをキューに追加できませんでした', next: 'さらに表示', searchHint: '検索には公開 Apple Podcasts ディレクトリを使用し、音声は配信元の公開 RSS から取得します。Castbox には公開検索 API がないため、Castbox のカタログを直接検索するものではありません。',
+    openFeed: 'RSS フィードを開く', episode: 'エピソード', noEpisodes: '公開 RSS エピソードがありません。', noFeed: 'この番組には公開 RSS フィードがないため、エピソードを読み込めません。', feedError: 'この番組の RSS フィードからエピソードを読み込めませんでした。', retry: '再試行', loadingEpisodes: 'エピソードを読み込み中…', queued: 'エピソードをダウンロードキューに追加しました',
+    downloadError: 'エピソードをキューに追加できませんでした', next: 'さらに表示', searchHint: '検索は Castbox を使用し、音声と番組情報は配信元の公開 RSS から取得します。',
     suggestionsHint: '人気のポッドキャストから始めましょう。', play: '再生', pause: '一時停止', nowPlaying: '再生中', playError: '再生できません。配信元が再生を制限している可能性があります。', audioLoading: '再生を準備中…',
     skipBack: '15 秒戻る', skipForward: '30 秒進む', mute: 'ミュート', unmute: 'ミュート解除', volume: '音量', closePlayer: 'プレーヤーを閉じる',
   },
@@ -2122,8 +2122,8 @@ const ru: typeof en = {
   podcast: {
     title: 'Подкасты', subtitle: 'Ищите подкасты и скачивайте выпуски из их публичных RSS-лент.', searchPlaceholder: 'Поиск подкастов…', search: 'Поиск',
     loading: 'Поиск подкастов…', empty: 'Подкасты не найдены', error: 'Не удалось найти подкасты', results: 'шоу', download: 'Скачать',
-    openFeed: 'Открыть RSS-ленту', episode: 'Выпуски', noEpisodes: 'В публичном RSS этого шоу нет выпусков.', feedError: 'Не удалось загрузить выпуски из RSS-ленты этого шоу.', retry: 'Повторить', loadingEpisodes: 'Загрузка выпусков…', queued: 'Выпуск добавлен в очередь загрузки',
-    downloadError: 'Не удалось добавить выпуск в очередь', next: 'Показать ещё', searchHint: 'Поиск использует публичный каталог Apple Podcasts, аудио загружается из публичного RSS издателя. У Castbox нет публичного API поиска, поэтому его каталог напрямую не запрашивается.',
+    openFeed: 'Открыть RSS-ленту', episode: 'Выпуски', noEpisodes: 'В публичном RSS этого шоу нет выпусков.', noFeed: 'У этого шоу нет публичной RSS-ленты, поэтому выпуски недоступны.', feedError: 'Не удалось загрузить выпуски из RSS-ленты этого шоу.', retry: 'Повторить', loadingEpisodes: 'Загрузка выпусков…', queued: 'Выпуск добавлен в очередь загрузки',
+    downloadError: 'Не удалось добавить выпуск в очередь', next: 'Показать ещё', searchHint: 'Поиск выполняется через Castbox, аудио и описание — из публичного RSS издателя.',
     suggestionsHint: 'Популярные подкасты для начала.', play: 'Слушать', pause: 'Пауза', nowPlaying: 'Сейчас играет', playError: 'Не удалось воспроизвести выпуск. Возможно, издатель ограничил доступ.', audioLoading: 'Подготовка воспроизведения…',
     skipBack: 'Назад на 15 секунд', skipForward: 'Вперёд на 30 секунд', mute: 'Выключить звук', unmute: 'Включить звук', volume: 'Громкость', closePlayer: 'Закрыть плеер',
   },
