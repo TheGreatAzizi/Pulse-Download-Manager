@@ -1,5 +1,17 @@
 import { XMLParser } from 'fast-xml-parser'
-import type { PodcastEpisode, PodcastSearchResult, PodcastShow } from '@shared/types'
+import type {
+  PodcastChapter,
+  PodcastEpisode,
+  PodcastFeed,
+  PodcastFunding,
+  PodcastPerson,
+  PodcastSearchResult,
+  PodcastShow,
+  PodcastTranscript,
+  PodcastTranscriptCue,
+  PodcastTranscriptFormat,
+  PodcastTranscriptResult
+} from '@shared/types'
 import { proxiedFetch } from './proxy'
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', textNodeName: '#text', trimValues: true })
@@ -12,6 +24,10 @@ const ARTWORK_CACHE_SIZE = 120
 const SUGGESTION_TTL = 10 * 60_000
 const EPISODE_TTL = 10 * 60_000
 const MAX_FEED_BYTES = 30 * 1024 * 1024
+const MAX_EXTRAS_BYTES = 4 * 1024 * 1024
+const EXTRAS_TTL = 10 * 60_000
+const MAX_TRANSCRIPT_CUES = 4000
+const MAX_CHAPTERS = 400
 const MZSTATIC_HOSTS = ['is3-ssl', 'is2-ssl', 'is4-ssl', 'is5-ssl', 'is1-ssl']
 
 type RecordValue = Record<string, unknown>
@@ -24,16 +40,117 @@ const text = (value: unknown): string => {
 }
 const attribute = (value: unknown, key: string): string => text(asRecord(value)[`@_${key}`])
 const firstText = (...values: unknown[]): string => values.map(text).find(Boolean) || ''
-const htmlText = (value: unknown): string => text(value)
-  .replace(/<[^>]*>/g, ' ')
-  .replace(/&nbsp;/g, ' ')
-  .replace(/&amp;/g, '&')
-  .replace(/&lt;/g, '<')
-  .replace(/&gt;/g, '>')
-  .replace(/&quot;/g, '"')
-  .replace(/&#39;/g, "'")
+const decodeEntities = (value: string): string => value
+  .replace(/&nbsp;/gi, ' ')
+  .replace(/&amp;/gi, '&')
+  .replace(/&lt;/gi, '<')
+  .replace(/&gt;/gi, '>')
+  .replace(/&quot;/gi, '"')
+  .replace(/&#39;|&apos;/gi, "'")
+  .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
+  .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+
+const htmlText = (value: unknown): string => decodeEntities(
+  text(value)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(p|div|li)>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+)
   .replace(/\s+/g, ' ')
   .trim()
+
+const resolveUrl = (raw: string, base: URL): string => {
+  const value = raw.trim()
+  if (!value) return ''
+  try {
+    const url = new URL(value, base)
+    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
+/** Podcast 2.0 tags are published by feeds as attributes with optional text. */
+function parseFunding(value: unknown, base: URL): PodcastFunding[] {
+  const items: PodcastFunding[] = []
+  const seen = new Set<string>()
+  for (const raw of asList(value)) {
+    const entry = asRecord(raw)
+    const url = resolveUrl(attribute(entry, 'url'), base)
+    if (!url || seen.has(url)) continue
+    seen.add(url)
+    const message = htmlText(text(entry)) || undefined
+    items.push({ url, ...(message ? { message } : {}) })
+  }
+  return items
+}
+
+function parsePersons(value: unknown, base: URL): PodcastPerson[] {
+  const items: PodcastPerson[] = []
+  const seen = new Set<string>()
+  for (const raw of asList(value)) {
+    const entry = asRecord(raw)
+    const name = htmlText(text(entry))
+    if (!name) continue
+    const role = text(attribute(entry, 'role')).trim() || undefined
+    const key = `${name.toLocaleLowerCase()}|${role || ''}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const href = resolveUrl(attribute(entry, 'href'), base) || undefined
+    const img = resolveUrl(attribute(entry, 'img'), base) || undefined
+    items.push({ name, ...(role ? { role } : {}), ...(href ? { href } : {}), ...(img ? { img } : {}) })
+  }
+  return items
+}
+
+function parseTranscripts(value: unknown, base: URL): PodcastTranscript[] {
+  const items: PodcastTranscript[] = []
+  const seen = new Set<string>()
+  for (const raw of asList(value)) {
+    const entry = asRecord(raw)
+    const url = resolveUrl(attribute(entry, 'url'), base)
+    if (!url || seen.has(url)) continue
+    seen.add(url)
+    const lang = attribute(entry, 'language').trim() || undefined
+    const rel = attribute(entry, 'rel').trim() || undefined
+    const explicit = attribute(entry, 'type').trim()
+    const guessed = /\.vtt(?:$|\?)/i.test(url)
+      ? 'text/vtt'
+      : /\.srt(?:$|\?)/i.test(url)
+        ? 'application/x-subrip'
+        : /\.json(?:$|\?)/i.test(url)
+          ? 'application/json'
+          : 'text/plain'
+    items.push({ url, type: explicit || guessed, ...(lang ? { language: lang } : {}), ...(rel ? { rel } : {}) })
+  }
+  return items
+}
+
+function parseChaptersSource(value: unknown, base: URL): { url: string; type?: string } | null {
+  for (const raw of asList(value)) {
+    const entry = asRecord(raw)
+    const url = resolveUrl(attribute(entry, 'url'), base)
+    if (!url) continue
+    const type = attribute(entry, 'type').trim() || undefined
+    return { url, ...(type ? { type } : {}) }
+  }
+  return null
+}
+
+function positiveInteger(value: unknown): number | undefined {
+  const parsed = Number.parseInt(text(value), 10)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
+}
+
+function secondsFromTimestamp(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, value)
+  const raw = text(value).trim().replace(',', '.')
+  if (!raw) return undefined
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return Number(raw)
+  const parts = raw.split(':').map(Number)
+  if (!parts.length || parts.some((part) => !Number.isFinite(part))) return undefined
+  return Math.max(0, parts.reduce((total, part) => total * 60 + part, 0))
+}
 
 const artworkCache = new Map<string, string | undefined>()
 let artworkActive = 0
@@ -52,7 +169,9 @@ async function withArtworkSlot<T>(task: () => Promise<T>): Promise<T> {
 }
 
 let suggestionCache: { at: number; result: PodcastSearchResult } | null = null
-const episodeCache = new Map<string, { at: number; episodes: PodcastEpisode[] }>()
+const episodeCache = new Map<string, { at: number; feed: PodcastFeed }>()
+const transcriptCache = new Map<string, { at: number; result: PodcastTranscriptResult }>()
+const chapterCache = new Map<string, { at: number; chapters: PodcastChapter[] }>()
 
 export async function searchPodcasts(query: string): Promise<PodcastSearchResult> {
   const term = query.trim()
@@ -194,12 +313,12 @@ export async function getPodcastSuggestions(): Promise<PodcastSearchResult> {
   return result
 }
 
-export async function getPodcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastEpisode[]> {
+export async function getPodcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastFeed> {
   const cached = episodeCache.get(feedUrl)
-  if (cached && Date.now() - cached.at < EPISODE_TTL) return cached.episodes
-  const episodes = await getFeedEpisodes(feedUrl, showId, imageUrl)
-  if (episodes.length) episodeCache.set(feedUrl, { at: Date.now(), episodes })
-  return episodes
+  if (cached && Date.now() - cached.at < EPISODE_TTL) return cached.feed
+  const feed = await getFeedEpisodes(feedUrl, showId, imageUrl)
+  if (feed.episodes.length) episodeCache.set(feedUrl, { at: Date.now(), feed })
+  return feed
 }
 
 function normalizeFeedUrl(rawUrl: string): string {
@@ -344,7 +463,7 @@ export async function podcastAudioResponse(rawUrl: string): Promise<{ data: stri
   return { data: `data:${type};base64,${bytes.toString('base64')}`, type }
 }
 
-async function getFeedEpisodes(feedUrl: string, showId: string, showImage: string): Promise<PodcastEpisode[]> {
+async function getFeedEpisodes(feedUrl: string, showId: string, showImage: string): Promise<PodcastFeed> {
   let safeFeedUrl: URL
   try { safeFeedUrl = new URL(feedUrl) } catch { throw new Error('Invalid RSS feed URL.') }
   if (!['http:', 'https:'].includes(safeFeedUrl.protocol)) throw new Error('RSS feed must use HTTP or HTTPS.')
@@ -398,8 +517,12 @@ async function getFeedEpisodes(feedUrl: string, showId: string, showImage: strin
   const rssChannel = asRecord(asRecord(parsed.rss).channel)
   const atomFeed = asRecord(parsed.feed)
   const isAtom = Object.keys(atomFeed).length > 0
+  const channel = isAtom ? atomFeed : rssChannel
   const rawItems = isAtom ? asList(atomFeed.entry) : asList(rssChannel.item)
-  return rawItems.slice(0, 40).flatMap((raw, index) => {
+  const feedFunding = parseFunding(channel['podcast:funding'], safeFeedUrl)
+  const feedPersons = parsePersons(channel['podcast:person'], safeFeedUrl)
+  const feedGuid = firstText(channel['podcast:guid']) || undefined
+  const episodes = rawItems.slice(0, 40).flatMap((raw, index): PodcastEpisode[] => {
     const item = asRecord(raw)
     const enclosure = asList(item.enclosure).map(asRecord).find((entry) => attribute(entry, 'url'))
     const atomEnclosure = asList(item.link).map(asRecord).find((entry) => attribute(entry, 'rel') === 'enclosure')
@@ -407,7 +530,10 @@ async function getFeedEpisodes(feedUrl: string, showId: string, showImage: strin
     let audioUrl = ''
     try { audioUrl = new URL(candidate, safeFeedUrl).toString() } catch { /* malformed enclosure */ }
     if (!audioUrl || !['http:', 'https:'].includes(new URL(audioUrl).protocol)) return []
-    const guid = firstText(item.guid, item.id) || audioUrl
+    const podcastGuid = firstText(item['podcast:guid'])
+    // Keep using the RSS guid for the internal id so ids stay stable for
+    // downloads created by earlier versions; podcast:guid is exposed separately.
+    const guid = firstText(item.guid, item.id) || podcastGuid || audioUrl
     const durationText = firstText(item['itunes:duration'], item.duration)
     const durationParts = durationText.split(':').map(Number)
     const duration = durationText && durationParts.every(Number.isFinite)
@@ -415,6 +541,13 @@ async function getFeedEpisodes(feedUrl: string, showId: string, showImage: strin
       : undefined
     const imageTag = asRecord(item['itunes:image'])
     const image = attribute(imageTag, 'href') || text(imageTag.href) || showImage
+    const transcripts = parseTranscripts(item['podcast:transcript'], safeFeedUrl)
+    const funding = parseFunding(item['podcast:funding'], safeFeedUrl)
+    const persons = parsePersons(item['podcast:person'], safeFeedUrl)
+    const chapters = parseChaptersSource(item['podcast:chapters'], safeFeedUrl)
+    const seasonNumber = positiveInteger(item['podcast:season'])
+    const episodeNumber = positiveInteger(item['podcast:episode'])
+    const episodeType = firstText(item['podcast:episodeType']).trim().toLowerCase() || undefined
     return [{
       id: `${showId}:${guid || index}`,
       title: htmlText(item.title) || `Episode ${index + 1}`,
@@ -422,7 +555,261 @@ async function getFeedEpisodes(feedUrl: string, showId: string, showImage: strin
       audioUrl,
       publishedAt: firstText(item.pubDate, item.published, item.updated) || undefined,
       duration,
-      imageUrl: normalizeArtwork(image)
+      imageUrl: normalizeArtwork(image),
+      ...(podcastGuid ? { guid: podcastGuid } : {}),
+      ...(seasonNumber != null ? { seasonNumber } : {}),
+      ...(episodeNumber != null ? { episodeNumber } : {}),
+      ...(episodeType ? { episodeType } : {}),
+      ...(transcripts.length ? { transcripts } : {}),
+      ...(chapters ? { chaptersUrl: chapters.url, ...(chapters.type ? { chaptersType: chapters.type } : {}) } : {}),
+      ...(funding.length ? { funding } : {}),
+      ...(persons.length ? { persons } : {})
     }]
   })
+  return {
+    episodes,
+    funding: feedFunding,
+    persons: feedPersons,
+    ...(feedGuid ? { podcastGuid: feedGuid } : {})
+  }
+}
+
+async function fetchPodcastExtra(
+  rawUrl: string,
+  accept: string,
+  label: string
+): Promise<{ body: string; contentType: string; pathname: string; base: URL }> {
+  let url: URL
+  try { url = new URL(rawUrl) } catch { throw new Error(`Invalid ${label} URL.`) }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`${label} must use HTTP or HTTPS.`)
+  const response = await proxiedFetch(url, {
+    headers: { Accept: accept, 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': BROWSER_AGENT },
+    signal: AbortSignal.timeout(20_000),
+    redirect: 'follow'
+  })
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw new Error(`${label} returned HTTP ${response.status}.`)
+  }
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error(`${label} response is empty.`)
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_EXTRAS_BYTES) {
+        await reader.cancel()
+        throw new Error(`${label} is too large.`)
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return {
+    body: new TextDecoder().decode(Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)))),
+    contentType: response.headers.get('content-type')?.split(';')[0].trim() || '',
+    pathname: url.pathname,
+    base: url
+  }
+}
+
+function detectTranscriptFormat(
+  body: string,
+  declaredType: string,
+  contentType: string,
+  pathname: string
+): PodcastTranscriptFormat {
+  const hints = `${declaredType} ${contentType} ${pathname}`.toLowerCase()
+  const head = body.slice(0, 400).trimStart()
+  if (/^\s*WEBVTT/i.test(head) || hints.includes('vtt')) return 'vtt'
+  if (hints.includes('srt') || hints.includes('subrip')) return 'srt'
+  if (/^\s*\d+\s*\r?\n\s*\d{1,2}:\d{2}[^>]*-->/.test(head)) return 'srt'
+  if (hints.includes('json') || /^[\[{]/.test(head)) return 'json'
+  if (hints.includes('html') || /^</.test(head)) return 'html'
+  return 'text'
+}
+
+function cueText(raw: string): { text: string; speaker?: string } {
+  const voice = /^\s*<v(?:\.[^\s>]+)?\s+([^>]+)>/i.exec(raw)
+  const speaker = voice ? decodeEntities(voice[1]).trim() || undefined : undefined
+  const cleaned = decodeEntities(raw.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return { text: cleaned, ...(speaker ? { speaker } : {}) }
+}
+
+function parseTimedText(body: string): PodcastTranscriptCue[] {
+  const normalized = body.replace(/\r\n?/g, '\n')
+  const blocks = normalized.split(/\n{2,}/)
+  const cues: PodcastTranscriptCue[] = []
+  for (const block of blocks) {
+    const lines = block.split('\n').filter((line) => line.trim())
+    const timeIndex = lines.findIndex((line) => line.includes('-->'))
+    if (timeIndex === -1) continue
+    const [fromPart, toPart = ''] = lines[timeIndex].split('-->')
+    const start = secondsFromTimestamp(fromPart)
+    if (start == null) continue
+    const end = secondsFromTimestamp(toPart.trim().split(/\s+/)[0])
+    const content = cueText(lines.slice(timeIndex + 1).join(' '))
+    if (!content.text) continue
+    cues.push({
+      start,
+      ...(end != null && end >= start ? { end } : {}),
+      text: content.text,
+      ...(content.speaker ? { speaker: content.speaker } : {})
+    })
+    if (cues.length >= MAX_TRANSCRIPT_CUES) break
+  }
+  return cues
+}
+
+function parseTranscriptJson(value: unknown): PodcastTranscriptCue[] {
+  const root = asRecord(value)
+  const raw = Array.isArray(value)
+    ? value
+    : asList(root.segments ?? root.transcript ?? root.cues ?? root.results ?? root.items)
+  const cues: PodcastTranscriptCue[] = []
+  for (const item of raw) {
+    const entry = asRecord(item)
+    const start = secondsFromTimestamp(entry.startTime ?? entry.start ?? entry.time ?? entry.from)
+    if (start == null) continue
+    const end = secondsFromTimestamp(entry.endTime ?? entry.end ?? entry.to)
+    const content = htmlText(entry.text ?? entry.content ?? entry.caption ?? entry.body ?? entry.words)
+    if (!content) continue
+    const speaker = text(entry.speaker ?? entry.voice).trim() || undefined
+    cues.push({
+      start,
+      ...(end != null && end >= start ? { end } : {}),
+      text: content,
+      ...(speaker ? { speaker } : {})
+    })
+    if (cues.length >= MAX_TRANSCRIPT_CUES) break
+  }
+  return cues
+}
+
+function htmlDocumentText(value: string): string {
+  return decodeEntities(
+    value
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+      .replace(/<[^>]*>/g, ' ')
+  )
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .trim()
+}
+
+function jsonText(value: unknown): string {
+  const root = asRecord(value)
+  const plain = text(root.text ?? root.content ?? root.transcript ?? root.body)
+  return plain ? htmlDocumentText(plain) : ''
+}
+
+export async function getPodcastTranscript(rawUrl: string, declaredType = ''): Promise<PodcastTranscriptResult> {
+  const cached = transcriptCache.get(rawUrl)
+  if (cached && Date.now() - cached.at < EXTRAS_TTL) return cached.result
+  const { body, contentType, pathname } = await fetchPodcastExtra(
+    rawUrl,
+    'text/vtt, application/json, application/x-subrip, text/plain;q=0.9, text/html;q=0.8, */*;q=0.5',
+    'Podcast transcript'
+  )
+  let format = detectTranscriptFormat(body, declaredType, contentType, pathname)
+  let cues: PodcastTranscriptCue[] = []
+  let plain = ''
+  if (format === 'vtt' || format === 'srt') {
+    cues = parseTimedText(body)
+  } else if (format === 'json') {
+    try {
+      const parsed = JSON.parse(body) as unknown
+      cues = parseTranscriptJson(parsed)
+      if (!cues.length) plain = jsonText(parsed)
+    } catch {
+      format = 'text'
+      plain = body.trim()
+    }
+  } else if (format === 'html') {
+    plain = htmlDocumentText(body)
+  } else {
+    plain = body.trim()
+  }
+  if (!cues.length && !plain) throw new Error('This transcript is empty.')
+  const result: PodcastTranscriptResult = {
+    format,
+    cues: cues.slice(0, MAX_TRANSCRIPT_CUES),
+    text: (cues.length ? cues.map((cue) => cue.text).join('\n') : plain).slice(0, 240_000)
+  }
+  if (transcriptCache.size >= 80) transcriptCache.clear()
+  transcriptCache.set(rawUrl, { at: Date.now(), result })
+  return result
+}
+
+function parseChaptersJson(value: unknown, base: URL): PodcastChapter[] {
+  const root = asRecord(value)
+  const raw = Array.isArray(value) ? value : asList(root.chapters ?? root.items ?? root.data)
+  const chapters: PodcastChapter[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    const entry = asRecord(item)
+    const startTime = secondsFromTimestamp(entry.startTime ?? entry.start ?? entry.time ?? entry.from)
+    const title = htmlText(entry.title ?? entry.name ?? entry.text ?? entry.label)
+    if (startTime == null || !title) continue
+    const key = `${startTime}|${title}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const imageUrl = resolveUrl(text(entry.img ?? entry.image ?? entry.imageUrl ?? entry.artwork), base) || undefined
+    const url = resolveUrl(text(entry.url ?? entry.link), base) || undefined
+    chapters.push({ startTime, title, ...(imageUrl ? { imageUrl } : {}), ...(url ? { url } : {}) })
+    if (chapters.length >= MAX_CHAPTERS) break
+  }
+  return chapters
+}
+
+function parseSimpleChapters(body: string): PodcastChapter[] {
+  const chapters: PodcastChapter[] = []
+  const seen = new Set<string>()
+  for (const rawLine of body.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const match = /^((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\s+(.+?)\s*$/.exec(line)
+    if (!match) continue
+    const startTime = secondsFromTimestamp(match[1])
+    const title = htmlText(match[2])
+    if (startTime == null || !title) continue
+    const key = `${startTime}|${title}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    chapters.push({ startTime, title })
+    if (chapters.length >= MAX_CHAPTERS) break
+  }
+  return chapters
+}
+
+export async function getPodcastChapters(rawUrl: string, declaredType = ''): Promise<PodcastChapter[]> {
+  const cached = chapterCache.get(rawUrl)
+  if (cached && Date.now() - cached.at < EXTRAS_TTL) return cached.chapters
+  const { body, contentType, pathname, base } = await fetchPodcastExtra(
+    rawUrl,
+    'application/json, text/plain;q=0.9, text/vtt;q=0.8, */*;q=0.5',
+    'Podcast chapters'
+  )
+  const hints = `${declaredType} ${contentType} ${pathname}`.toLowerCase()
+  let chapters: PodcastChapter[] = []
+  if (hints.includes('json') || /^[\[{]/.test(body.trimStart())) {
+    try { chapters = parseChaptersJson(JSON.parse(body) as unknown, base) } catch { chapters = [] }
+  }
+  if (!chapters.length && body.includes('-->')) {
+    chapters = parseTimedText(body).map((cue) => ({ startTime: cue.start, title: cue.text }))
+  }
+  if (!chapters.length) chapters = parseSimpleChapters(body)
+  chapters = chapters
+    .filter((chapter) => Number.isFinite(chapter.startTime) && chapter.title)
+    .sort((a, b) => a.startTime - b.startTime)
+    .slice(0, MAX_CHAPTERS)
+  if (!chapters.length) throw new Error('This episode has no chapters.')
+  if (chapterCache.size >= 80) chapterCache.clear()
+  chapterCache.set(rawUrl, { at: Date.now(), chapters })
+  return chapters
 }

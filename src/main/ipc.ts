@@ -22,7 +22,15 @@ import { listNetworkAdapters } from './network'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
-import { getPodcastEpisodes, getPodcastSuggestions, podcastArtwork, podcastAudioResponse, searchPodcasts } from './podcasts'
+import {
+  getPodcastChapters,
+  getPodcastEpisodes,
+  getPodcastSuggestions,
+  getPodcastTranscript,
+  podcastArtwork,
+  podcastAudioResponse,
+  searchPodcasts
+} from './podcasts'
 import * as updater from './updater'
 
 interface BrowserIpc {
@@ -200,6 +208,14 @@ export function registerIpc(
   handleQuiet(IP.podcastEpisodes, (feedUrl: string, showId: string, imageUrl: string) => getPodcastEpisodes(feedUrl, showId, imageUrl))
   handleQuiet(IP.podcastArtwork, (url: string) => podcastArtwork(url))
   handleQuiet(IP.podcastAudioPreview, (url: string) => podcastAudioResponse(url))
+
+  handleQuiet(IP.podcastTranscript, (url: string, type?: unknown) =>
+    getPodcastTranscript(url, typeof type === 'string' ? type : '')
+  )
+
+  handleQuiet(IP.podcastChapters, (url: string, type?: unknown) =>
+    getPodcastChapters(url, typeof type === 'string' ? type : '')
+  )
   handle(IP.nyaaFeed, (query?: string) => getNyaaFeed(query))
 
   handle(IP.readClipboard, () => manager.readClipboardUrl())

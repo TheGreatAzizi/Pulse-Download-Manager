@@ -319,6 +319,12 @@ const en = {
     continuous: 'Continuous', singlePage: 'Single page', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', previousChapter: 'Previous chapter', nextChapter: 'Next chapter', resetZoom: 'Reset zoom', detailOpenFailed: 'Could not open this series. Try again or open it on Asura Scans.'
   },
   podcast: {
+    details: 'Details', episodeDetails: 'Episode details', showNotes: 'Show notes', chapters: 'Chapters', transcripts: 'Transcripts',
+    people: 'People', support: 'Support this show', podcastTwo: 'Podcast 2.0', seasonEpisode: 'S{season} · E{episode}',
+    episodeTypeTrailer: 'Trailer', episodeTypeBonus: 'Bonus',
+    loadingExtras: 'Loading…', chaptersError: 'Could not load chapters for this episode.', transcriptsError: 'Could not load this transcript.',
+    transcriptEmpty: 'This transcript is empty.', noChapters: 'No chapters are available for this episode.', noTranscripts: 'No transcripts are available for this episode.',
+    back: 'Back', playFromHere: 'Play from here', openTranscript: 'Open transcript',
     title: 'Podcasts', subtitle: 'Search podcasts and download episodes from their public RSS feeds.', searchPlaceholder: 'Search podcasts…', search: 'Search',
     loading: 'Searching podcasts…', empty: 'No podcasts found', error: 'Podcast search failed', results: 'shows', download: 'Download',
     openFeed: 'Open RSS feed', episode: 'Episodes', noEpisodes: 'No public RSS episodes available for this show.', noFeed: 'This show has no public RSS feed, so episodes cannot be loaded.', feedError: 'Could not load episodes from this show’s RSS feed.', retry: 'Retry', loadingEpisodes: 'Loading episodes…', queued: 'Podcast episode added to download queue',
@@ -922,6 +928,12 @@ const fa: typeof en = {
     continuous: 'پیوسته', singlePage: 'تک‌صفحه‌ای', fullscreen: 'تمام‌صفحه', exitFullscreen: 'خروج از تمام‌صفحه', previousChapter: 'فصل قبل', nextChapter: 'فصل بعد', resetZoom: 'اندازهٔ پیش‌فرض', detailOpenFailed: 'بازکردن این عنوان ممکن نشد؛ دوباره تلاش کنید یا آن را در Asura Scans باز کنید.'
   },
   podcast: {
+    details: 'جزئیات', episodeDetails: 'جزئیات قسمت', showNotes: 'توضیحات', chapters: 'فصل‌ها', transcripts: 'متن گفتار',
+    people: 'افراد', support: 'حمایت از این پادکست', podcastTwo: 'پادکست ۲.۰', seasonEpisode: 'فصل {season} · قسمت {episode}',
+    episodeTypeTrailer: 'تیزر', episodeTypeBonus: 'ویژه',
+    loadingExtras: 'در حال بارگذاری…', chaptersError: 'دریافت فصل‌های این قسمت ممکن نشد.', transcriptsError: 'دریافت متن این قسمت ممکن نشد.',
+    transcriptEmpty: 'این متن خالی است.', noChapters: 'برای این قسمت فصلی موجود نیست.', noTranscripts: 'برای این قسمت متنی موجود نیست.',
+    back: 'بازگشت', playFromHere: 'پخش از اینجا', openTranscript: 'بازکردن متن',
     title: 'پادکست‌ها', subtitle: 'جست‌وجوی پادکست و دانلود قسمت‌ها از RSS عمومی ناشران.', searchPlaceholder: 'جست‌وجوی پادکست…', search: 'جست‌وجو',
     loading: 'در حال جست‌وجوی پادکست…', empty: 'پادکستی پیدا نشد', error: 'جست‌وجوی پادکست ناموفق بود', results: 'برنامه', download: 'دانلود',
     openFeed: 'بازکردن فید RSS', episode: 'قسمت‌ها', noEpisodes: 'قسمتی از RSS عمومی این پادکست پیدا نشد.', noFeed: 'این برنامه فید RSS عمومی ندارد، بنابراین قسمت‌ها قابل بارگذاری نیستند.', feedError: 'بارگذاری قسمت‌ها از فید RSS این برنامه ممکن نشد.', retry: 'تلاش دوباره', loadingEpisodes: 'در حال بارگذاری قسمت‌ها…', queued: 'قسمت پادکست به صف دانلود افزوده شد',
@@ -1521,6 +1533,12 @@ const ja: typeof en = {
     read: '読む', reader: 'マンファリーダー', close: '閉じる', previousPage: '前のページ', nextPage: '次のページ', pageNumber: 'ページ', leftToRight: '左から右', rightToLeft: '右から左', fitWidth: '幅に合わせる', originalSize: '原寸大', imageLoadError: 'ページを読み込めません。', selectChapter: 'チャプターを選択', continuous: '連続', singlePage: '単ページ', fullscreen: '全画面表示', exitFullscreen: '全画面表示を終了', previousChapter: '前のチャプター', nextChapter: '次のチャプター', resetZoom: 'ズームをリセット', detailOpenFailed: 'この作品を開けません。もう一度試すか、Asura Scans で開いてください。'
   },
   podcast: {
+    details: '詳細', episodeDetails: 'エピソードの詳細', showNotes: '番組メモ', chapters: 'チャプター', transcripts: '文字起こし',
+    people: '出演者', support: 'この番組を支援', podcastTwo: 'Podcast 2.0', seasonEpisode: 'S{season} · E{episode}',
+    episodeTypeTrailer: '予告編', episodeTypeBonus: 'ボーナス',
+    loadingExtras: '読み込み中…', chaptersError: 'このエピソードのチャプターを読み込めませんでした。', transcriptsError: '文字起こしを読み込めませんでした。',
+    transcriptEmpty: 'この文字起こしは空です。', noChapters: 'このエピソードにはチャプターがありません。', noTranscripts: 'このエピソードには文字起こしがありません。',
+    back: '戻る', playFromHere: 'ここから再生', openTranscript: '文字起こしを開く',
     title: 'ポッドキャスト', subtitle: 'ポッドキャストを検索し、公開 RSS からエピソードをダウンロードします。', searchPlaceholder: 'ポッドキャストを検索…', search: '検索',
     loading: 'ポッドキャストを検索中…', empty: 'ポッドキャストが見つかりません', error: '検索に失敗しました', results: '番組', download: 'ダウンロード',
     openFeed: 'RSS フィードを開く', episode: 'エピソード', noEpisodes: '公開 RSS エピソードがありません。', noFeed: 'この番組には公開 RSS フィードがないため、エピソードを読み込めません。', feedError: 'この番組の RSS フィードからエピソードを読み込めませんでした。', retry: '再試行', loadingEpisodes: 'エピソードを読み込み中…', queued: 'エピソードをダウンロードキューに追加しました',
@@ -2120,6 +2138,12 @@ const ru: typeof en = {
     read: 'Читать', reader: 'Читалка манхвы', close: 'Закрыть', previousPage: 'Предыдущая', nextPage: 'Следующая', pageNumber: 'Страница', leftToRight: 'Слева направо', rightToLeft: 'Справа налево', fitWidth: 'По ширине', originalSize: 'Исходный размер', imageLoadError: 'Не удалось загрузить страницу.', selectChapter: 'Выбрать главу', continuous: 'Непрерывно', singlePage: 'Одна страница', fullscreen: 'На весь экран', exitFullscreen: 'Выйти из полноэкранного режима', previousChapter: 'Предыдущая глава', nextChapter: 'Следующая глава', resetZoom: 'Сбросить масштаб', detailOpenFailed: 'Не удалось открыть серию. Попробуйте ещё раз или откройте её на Asura Scans.'
   },
   podcast: {
+    details: 'Подробности', episodeDetails: 'О выпуске', showNotes: 'Описание выпуска', chapters: 'Главы', transcripts: 'Транскрипции',
+    people: 'Люди', support: 'Поддержать шоу', podcastTwo: 'Podcast 2.0', seasonEpisode: 'Сезон {season} · Серия {episode}',
+    episodeTypeTrailer: 'Трейлер', episodeTypeBonus: 'Бонус',
+    loadingExtras: 'Загрузка…', chaptersError: 'Не удалось загрузить главы этого выпуска.', transcriptsError: 'Не удалось загрузить транскрипцию.',
+    transcriptEmpty: 'Эта транскрипция пуста.', noChapters: 'Для этого выпуска нет глав.', noTranscripts: 'Для этого выпуска нет транскрипций.',
+    back: 'Назад', playFromHere: 'Воспроизвести отсюда', openTranscript: 'Открыть транскрипцию',
     title: 'Подкасты', subtitle: 'Ищите подкасты и скачивайте выпуски из их публичных RSS-лент.', searchPlaceholder: 'Поиск подкастов…', search: 'Поиск',
     loading: 'Поиск подкастов…', empty: 'Подкасты не найдены', error: 'Не удалось найти подкасты', results: 'шоу', download: 'Скачать',
     openFeed: 'Открыть RSS-ленту', episode: 'Выпуски', noEpisodes: 'В публичном RSS этого шоу нет выпусков.', noFeed: 'У этого шоу нет публичной RSS-ленты, поэтому выпуски недоступны.', feedError: 'Не удалось загрузить выпуски из RSS-ленты этого шоу.', retry: 'Повторить', loadingEpisodes: 'Загрузка выпусков…', queued: 'Выпуск добавлен в очередь загрузки',

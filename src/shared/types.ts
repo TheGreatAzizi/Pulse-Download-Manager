@@ -227,6 +227,47 @@ export interface YoutubeProbe {
   manifest?: 'hls' | 'dash'
 }
 
+export interface PodcastFunding {
+  url: string
+  message?: string
+}
+
+export interface PodcastPerson {
+  name: string
+  role?: string
+  href?: string
+  img?: string
+}
+
+export interface PodcastTranscript {
+  url: string
+  type: string
+  language?: string
+  rel?: string
+}
+
+export interface PodcastChapter {
+  startTime: number
+  title: string
+  imageUrl?: string
+  url?: string
+}
+
+export interface PodcastTranscriptCue {
+  start: number
+  end?: number
+  text: string
+  speaker?: string
+}
+
+export type PodcastTranscriptFormat = 'vtt' | 'srt' | 'json' | 'text' | 'html'
+
+export interface PodcastTranscriptResult {
+  format: PodcastTranscriptFormat
+  cues: PodcastTranscriptCue[]
+  text: string
+}
+
 export interface PodcastShow {
   id: string
   title: string
@@ -239,6 +280,14 @@ export interface PodcastShow {
   imageDataUrl?: string
 }
 
+/** Podcast 2.0 metadata that applies to the whole feed. */
+export interface PodcastFeed {
+  episodes: PodcastEpisode[]
+  funding: PodcastFunding[]
+  persons: PodcastPerson[]
+  podcastGuid?: string
+}
+
 export interface PodcastEpisode {
   id: string
   title: string
@@ -248,6 +297,16 @@ export interface PodcastEpisode {
   duration?: number
   imageUrl?: string
   imageDataUrl?: string
+  /** Podcast 2.0 metadata. All fields are optional and depend on the publisher. */
+  guid?: string
+  seasonNumber?: number
+  episodeNumber?: number
+  episodeType?: 'full' | 'trailer' | 'bonus' | string
+  transcripts?: PodcastTranscript[]
+  chaptersUrl?: string
+  chaptersType?: string
+  funding?: PodcastFunding[]
+  persons?: PodcastPerson[]
 }
 
 export interface PodcastSearchResult {
@@ -722,9 +781,11 @@ export interface PulseAPI {
   mangaChapterPages(chapterId: string): Promise<string[]>
   podcastSearch(query: string): Promise<PodcastSearchResult>
   podcastSuggestions(): Promise<PodcastSearchResult>
-  podcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastEpisode[]>
+  podcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastFeed>
   podcastArtwork(url: string): Promise<string | undefined>
   podcastAudioPreview(url: string): Promise<{ data: string; type: string }>
+  podcastTranscript(url: string, type?: string): Promise<PodcastTranscriptResult>
+  podcastChapters(url: string, type?: string): Promise<PodcastChapter[]>
   nyaaFeed(query?: string): Promise<NyaaResult>
   openExternal(url: string): Promise<void>
   revealDir(dir: string): Promise<void>

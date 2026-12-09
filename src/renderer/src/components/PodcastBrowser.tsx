@@ -1,21 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  ArrowLeft,
+  Captions,
   Download,
   ExternalLink,
   FastForward,
+  Heart,
+  Info,
+  ListMusic,
   Loader2,
   Pause,
   Play,
   Podcast,
   Rewind,
   Search,
+  Users,
   Volume2,
   VolumeX,
   X
 } from 'lucide-react'
-import type { PodcastEpisode, PodcastSearchResult, PodcastShow } from '@shared/types'
+import type {
+  PodcastChapter,
+  PodcastEpisode,
+  PodcastFeed,
+  PodcastFunding,
+  PodcastPerson,
+  PodcastSearchResult,
+  PodcastShow,
+  PodcastTranscript,
+  PodcastTranscriptResult
+} from '@shared/types'
 import { useApp } from '../state'
 import { cleanIpcError } from '../lib/format'
+import { Modal } from './Modal'
 
 type PodcastCopy = {
   searchPlaceholder: string
@@ -45,6 +62,26 @@ type PodcastCopy = {
   unmute: string
   volume: string
   closePlayer: string
+  details: string
+  episodeDetails: string
+  showNotes: string
+  chapters: string
+  transcripts: string
+  people: string
+  support: string
+  podcastTwo: string
+  seasonEpisode: string
+  episodeTypeTrailer: string
+  episodeTypeBonus: string
+  loadingExtras: string
+  chaptersError: string
+  transcriptsError: string
+  transcriptEmpty: string
+  noChapters: string
+  noTranscripts: string
+  back: string
+  playFromHere: string
+  openTranscript: string
 }
 
 type PlayerState = {
@@ -83,14 +120,16 @@ export function PodcastBrowser(): React.JSX.Element {
   const [downloading, setDownloading] = useState<string[]>([])
   const [suggestions, setSuggestions] = useState(true)
   const [artworks, setArtworks] = useState<Record<string, string>>({})
-  const [episodesById, setEpisodesById] = useState<Record<string, PodcastEpisode[]>>({})
+  const [feedsById, setFeedsById] = useState<Record<string, PodcastFeed>>({})
   const [episodeStatus, setEpisodeStatus] = useState<Record<string, EpisodeStatus>>({})
   const [playing, setPlaying] = useState<{ show: PodcastShow; episode: PodcastEpisode } | null>(null)
+  const [detail, setDetail] = useState<{ show: PodcastShow; episode: PodcastEpisode } | null>(null)
   const [player, setPlayer] = useState<PlayerState>(initialPlayer)
   const audioRef = useRef<HTMLAudioElement>(null)
   const searchSequence = useRef(0)
   const relayTried = useRef('')
   const playingIdRef = useRef('')
+  const pendingSeek = useRef<number | null>(null)
   const artworkRequests = useRef(new Set<string>())
   const episodeRequests = useRef(new Set<string>())
 
@@ -183,12 +222,12 @@ export function PodcastBrowser(): React.JSX.Element {
 
   const loadEpisodes = async (show: PodcastShow, force = false): Promise<void> => {
     if (!show.feedUrl || episodeRequests.current.has(show.id)) return
-    if (!force && episodesById[show.id]) return
+    if (!force && feedsById[show.id]) return
     episodeRequests.current.add(show.id)
     setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: true, error: '' } }))
     try {
-      const episodes = await window.pulse.podcastEpisodes(show.feedUrl, show.id, show.imageUrl)
-      setEpisodesById((current) => ({ ...current, [show.id]: episodes }))
+      const feed = await window.pulse.podcastEpisodes(show.feedUrl, show.id, show.imageUrl)
+      setFeedsById((current) => ({ ...current, [show.id]: feed }))
       setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: false, error: '' } }))
     } catch (err) {
       setEpisodeStatus((current) => ({ ...current, [show.id]: { loading: false, error: friendlyPodcastError(err, copy.feedError) } }))
@@ -265,13 +304,33 @@ export function PodcastBrowser(): React.JSX.Element {
     }
   }
 
-  const playEpisode = (show: PodcastShow, episode: PodcastEpisode): void => {
+  const seekTo = (seconds: number): void => {
+    const audio = audioRef.current
+    if (!audio) return
+    const duration = Number.isFinite(audio.duration) ? audio.duration : undefined
+    const target = Math.max(0, duration ? Math.min(seconds, Math.max(0, duration - 0.25)) : seconds)
+    audio.currentTime = target
+    setPlayer((state) => ({ ...state, current: target, error: '' }))
+    if (audio.paused) void audio.play().catch(() => { /* The normal play button retries the relay. */ })
+  }
+
+  const playEpisode = (show: PodcastShow, episode: PodcastEpisode, startAt?: number): void => {
     if (playing?.episode.id === episode.id) {
-      togglePlayback()
+      if (startAt != null) seekTo(startAt)
+      else togglePlayback()
       return
     }
+    pendingSeek.current = startAt ?? null
     // Keep the lazily loaded episode list with the show so "next episode" works.
-    setPlaying({ show: { ...show, episodes: episodesById[show.id] || show.episodes }, episode })
+    setPlaying({
+      show: { ...show, episodes: feedsById[show.id]?.episodes || show.episodes },
+      episode
+    })
+  }
+
+  const playFrom = (show: PodcastShow, episode: PodcastEpisode, seconds: number): void => {
+    if (playing?.episode.id === episode.id) seekTo(seconds)
+    else playEpisode(show, episode, seconds)
   }
 
   const seekBy = (seconds: number): void => {
@@ -284,8 +343,12 @@ export function PodcastBrowser(): React.JSX.Element {
     if (!playing) return
     const index = playing.show.episodes.findIndex((item) => item.id === playing.episode.id)
     const next = index >= 0 ? playing.show.episodes[index + 1] : undefined
-    if (next) setPlaying({ show: playing.show, episode: next })
-    else setPlayer((state) => ({ ...state, paused: true }))
+    if (next) {
+      pendingSeek.current = null
+      setPlaying({ show: playing.show, episode: next })
+    } else {
+      setPlayer((state) => ({ ...state, paused: true }))
+    }
   }
 
   const progress = player.duration > 0 ? Math.min(100, (player.current / player.duration) * 100) : 0
@@ -338,7 +401,8 @@ export function PodcastBrowser(): React.JSX.Element {
                 artwork={artworks[show.id] || show.imageUrl}
                 copy={copy}
                 downloading={downloading}
-                episodes={episodesById[show.id] || []}
+                feed={feedsById[show.id]}
+                episodes={feedsById[show.id]?.episodes || []}
                 episodesLoading={Boolean(status?.loading)}
                 episodesError={status?.error || ''}
                 playingId={playing?.episode.id}
@@ -348,6 +412,7 @@ export function PodcastBrowser(): React.JSX.Element {
                 onRetry={() => void loadEpisodes(show, true)}
                 onPlay={(episode) => playEpisode(show, episode)}
                 onDownload={(episode) => void download(show, episode)}
+                onDetails={(episode) => setDetail({ show, episode })}
               />
             )
           })}
@@ -421,6 +486,9 @@ export function PodcastBrowser(): React.JSX.Element {
               />
             </div>
 
+            <button type="button" onClick={() => setDetail({ show: playing.show, episode: playing.episode })} className="icon-btn h-8 w-8 shrink-0" title={copy.details} aria-label={copy.details}>
+              <Info size={15} />
+            </button>
             <button type="button" onClick={() => void download(playing.show, playing.episode)} disabled={downloading.includes(playing.episode.id)} className="icon-btn h-8 w-8 shrink-0" title={copy.download} aria-label={copy.download}>
               {downloading.includes(playing.episode.id) ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
             </button>
@@ -442,8 +510,19 @@ export function PodcastBrowser(): React.JSX.Element {
               setPlayer((state) => ({ ...state, current }))
             }}
             onLoadedMetadata={(event) => {
-              const duration = event.currentTarget.duration
-              setPlayer((state) => ({ ...state, duration: Number.isFinite(duration) ? duration : state.duration, busy: false }))
+              const audio = event.currentTarget
+              const duration = audio.duration
+              const target = pendingSeek.current
+              pendingSeek.current = null
+              if (target != null) {
+                const safe = Number.isFinite(duration)
+                  ? Math.min(target, Math.max(0, duration - 0.25))
+                  : target
+                audio.currentTime = safe
+                setPlayer((state) => ({ ...state, current: safe, duration: Number.isFinite(duration) ? duration : state.duration, busy: false }))
+              } else {
+                setPlayer((state) => ({ ...state, duration: Number.isFinite(duration) ? duration : state.duration, busy: false }))
+              }
             }}
             onEnded={playNext}
             onVolumeChange={(event) => {
@@ -460,15 +539,36 @@ export function PodcastBrowser(): React.JSX.Element {
           />
         </div>
       ) : null}
+
+      {detail ? (
+        <EpisodeDetailModal
+          key={detail.episode.id}
+          open
+          show={detail.show}
+          episode={detail.episode}
+          feed={feedsById[detail.show.id]}
+          artwork={artworks[detail.show.id] || detail.episode.imageUrl || detail.show.imageUrl}
+          copy={copy}
+          playingId={playing?.episode.id}
+          paused={player.paused}
+          current={player.current}
+          downloading={downloading.includes(detail.episode.id)}
+          onClose={() => setDetail(null)}
+          onPlay={() => playEpisode(detail.show, detail.episode)}
+          onSeek={(seconds) => playFrom(detail.show, detail.episode, seconds)}
+          onDownload={() => void download(detail.show, detail.episode)}
+        />
+      ) : null}
     </div>
   )
 }
 
-function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading, episodesError, playingId, paused, onVisible, onLoadEpisodes, onRetry, onPlay, onDownload }: {
+function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLoading, episodesError, playingId, paused, onVisible, onLoadEpisodes, onRetry, onPlay, onDownload, onDetails }: {
   show: PodcastShow
   artwork: string
   copy: PodcastCopy
   downloading: string[]
+  feed?: PodcastFeed
   episodes: PodcastEpisode[]
   episodesLoading: boolean
   episodesError: string
@@ -479,6 +579,7 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
   onRetry: () => void
   onPlay: (episode: PodcastEpisode) => void
   onDownload: (episode: PodcastEpisode) => void
+  onDetails: (episode: PodcastEpisode) => void
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
@@ -504,12 +605,22 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
         )}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[13px] font-semibold" dir="auto">{show.title}</h2>
-          <p className="truncate text-[10.5px] text-muted" dir="auto">{show.publisher}</p>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <p className="truncate text-[10.5px] text-muted" dir="auto">{show.publisher}</p>
+            {hasPodcastTwo(feed) ? (
+              <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-0.5 text-[8px] font-semibold text-brand">
+                {copy.podcastTwo}
+              </span>
+            ) : null}
+          </div>
           <p className="mt-0.5 line-clamp-2 text-[10px] text-faint">{show.description}</p>
         </div>
         <button type="button" onClick={toggle} className="btn btn-soft h-8 shrink-0 px-2.5 text-[10px]">
           {episodes.length ? `${copy.episode} (${episodes.length})` : copy.episode}
         </button>
+        {feed?.funding?.length ? (
+          <button type="button" onClick={() => void window.pulse.openExternal(feed.funding![0].url)} className="icon-btn h-8 w-8 shrink-0 text-brand" title={feed.funding[0].message || copy.support} aria-label={copy.support}><Heart size={14} /></button>
+        ) : null}
         {show.feedUrl ? (
           <button type="button" onClick={() => void window.pulse.openExternal(show.feedUrl)} className="icon-btn h-8 w-8 shrink-0" title={copy.openFeed} aria-label={copy.openFeed}><ExternalLink size={14} /></button>
         ) : null}
@@ -532,12 +643,31 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
             <div className="space-y-1.5">
               {episodes.map((episode) => {
                 const isCurrent = playingId === episode.id
+                const numberLabel = episode.seasonNumber != null && episode.episodeNumber != null
+                  ? copy.seasonEpisode.replace('{season}', String(episode.seasonNumber)).replace('{episode}', String(episode.episodeNumber))
+                  : episode.episodeNumber != null
+                    ? `E${episode.episodeNumber}`
+                    : ''
+                const typeLabel = episode.episodeType === 'trailer'
+                  ? copy.episodeTypeTrailer
+                  : episode.episodeType === 'bonus'
+                    ? copy.episodeTypeBonus
+                    : ''
+                const extras = Boolean(episode.transcripts?.length || episode.chaptersUrl || episode.persons?.length || episode.funding?.length)
                 return (
                   <div key={episode.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-elev/50">
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[11px] font-medium" dir="auto">{episode.title}</div>
-                      <div className="truncate text-[9.5px] text-faint">{formatDate(episode.publishedAt)}{episode.duration ? ` · ${formatTime(episode.duration)}` : ''}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] text-faint">
+                        <span className="truncate">{formatDate(episode.publishedAt)}{episode.duration ? ` · ${formatTime(episode.duration)}` : ''}</span>
+                        {numberLabel ? <span className="rounded bg-elev2 px-1 py-0.5 font-medium">{numberLabel}</span> : null}
+                        {typeLabel ? <span className="text-brand">{typeLabel}</span> : null}
+                        {extras ? <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[8px] font-semibold text-brand">{copy.podcastTwo}</span> : null}
+                      </div>
                     </div>
+                    <button type="button" onClick={() => onDetails(episode)} className="icon-btn h-7 w-7 shrink-0" title={copy.details} aria-label={copy.details}>
+                      <Info size={13} />
+                    </button>
                     <button type="button" onClick={() => onPlay(episode)} className="btn btn-soft h-7 shrink-0 px-2 text-[9.5px]">
                       {isCurrent && !paused ? <Pause size={12} /> : <Play size={12} />}
                       {isCurrent && !paused ? copy.pause : copy.play}
@@ -555,6 +685,352 @@ function ShowCard({ show, artwork, copy, downloading, episodes, episodesLoading,
       ) : null}
     </article>
   )
+}
+
+function EpisodeDetailModal({ open, onClose, show, episode, feed, artwork, copy, playingId, paused, current, downloading, onPlay, onSeek, onDownload }: {
+  open: boolean
+  onClose: () => void
+  show: PodcastShow
+  episode: PodcastEpisode
+  feed?: PodcastFeed
+  artwork: string
+  copy: PodcastCopy
+  playingId?: string
+  paused: boolean
+  current: number
+  downloading: boolean
+  onPlay: () => void
+  onSeek: (seconds: number) => void
+  onDownload: () => void
+}): React.JSX.Element {
+  const [chapters, setChapters] = useState<PodcastChapter[]>([])
+  const [chaptersLoading, setChaptersLoading] = useState(Boolean(episode.chaptersUrl))
+  const [chaptersError, setChaptersError] = useState('')
+  const [activeTranscript, setActiveTranscript] = useState<PodcastTranscript | null>(null)
+  const [transcript, setTranscript] = useState<PodcastTranscriptResult | null>(null)
+  const [transcriptLoading, setTranscriptLoading] = useState(false)
+  const [transcriptError, setTranscriptError] = useState('')
+  const transcriptRequest = useRef(0)
+
+  useEffect(() => {
+    if (!episode.chaptersUrl) return
+    let cancelled = false
+    setChaptersLoading(true)
+    setChaptersError('')
+    window.pulse.podcastChapters(episode.chaptersUrl, episode.chaptersType)
+      .then((items) => { if (!cancelled) setChapters(items) })
+      .catch((error) => {
+        if (!cancelled) setChaptersError(friendlyPodcastError(error, copy.chaptersError))
+      })
+      .finally(() => { if (!cancelled) setChaptersLoading(false) })
+    return () => { cancelled = true }
+  }, [episode.chaptersUrl, episode.chaptersType, copy.chaptersError])
+
+  const openTranscript = async (source: PodcastTranscript): Promise<void> => {
+    const request = ++transcriptRequest.current
+    setActiveTranscript(source)
+    setTranscript(null)
+    setTranscriptError('')
+    setTranscriptLoading(true)
+    try {
+      const result = await window.pulse.podcastTranscript(source.url, source.type)
+      if (request === transcriptRequest.current) setTranscript(result)
+    } catch (error) {
+      if (request === transcriptRequest.current) {
+        setTranscriptError(friendlyPodcastError(error, copy.transcriptsError))
+      }
+    } finally {
+      if (request === transcriptRequest.current) setTranscriptLoading(false)
+    }
+  }
+
+  const closeTranscript = (): void => {
+    transcriptRequest.current++
+    setActiveTranscript(null)
+    setTranscript(null)
+    setTranscriptError('')
+    setTranscriptLoading(false)
+  }
+
+  const isCurrent = playingId === episode.id
+  const numberLabel = episode.seasonNumber != null && episode.episodeNumber != null
+    ? copy.seasonEpisode.replace('{season}', String(episode.seasonNumber)).replace('{episode}', String(episode.episodeNumber))
+    : episode.episodeNumber != null
+      ? `E${episode.episodeNumber}`
+      : ''
+  const typeLabel = episode.episodeType === 'trailer'
+    ? copy.episodeTypeTrailer
+    : episode.episodeType === 'bonus'
+      ? copy.episodeTypeBonus
+      : ''
+  const persons = mergePersons(feed, episode)
+  const funding = mergeFunding(feed, episode)
+  const transcripts = episode.transcripts || []
+  let activeChapterStart = -1
+  if (isCurrent) {
+    for (const chapter of chapters) {
+      if (chapter.startTime <= current + 0.5) activeChapterStart = chapter.startTime
+    }
+  }
+  let activeCueStart = -1
+  if (isCurrent && transcript?.cues.length) {
+    for (const cue of transcript.cues) {
+      if (cue.start <= current + 0.5) activeCueStart = cue.start
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} width={760} className="flex max-h-[90vh] flex-col" label={copy.episodeDetails}>
+      <div className="flex shrink-0 items-start gap-3 border-b border-line/70 p-5 pe-12">
+        {artwork ? (
+          <img src={artwork} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-elev object-cover shadow-sm" />
+        ) : (
+          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><Podcast size={26} /></div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {hasEpisodeExtras(episode) ? (
+              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[8.5px] font-semibold text-brand">{copy.podcastTwo}</span>
+            ) : null}
+            {numberLabel ? <span className="rounded bg-elev2 px-1.5 py-0.5 text-[9px] font-medium text-muted">{numberLabel}</span> : null}
+            {typeLabel ? <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[8.5px] font-semibold text-warn">{typeLabel}</span> : null}
+          </div>
+          <h2 className="mt-1 text-[14px] font-bold leading-snug" dir="auto">{episode.title}</h2>
+          <p className="mt-1 truncate text-[10.5px] text-muted" dir="auto">
+            {show.title}{episode.publishedAt ? ` · ${formatDate(episode.publishedAt)}` : ''}{episode.duration ? ` · ${formatTime(episode.duration)}` : ''}
+          </p>
+        </div>
+      </div>
+
+      <div className="scroll-y min-h-0 flex-1 p-5">
+        {activeTranscript ? (
+          <div>
+            <button type="button" onClick={closeTranscript} className="btn btn-ghost h-8 gap-1.5 px-2.5 text-[11px]">
+              <ArrowLeft size={13} />
+              {copy.back}
+            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-[12px] font-semibold"><Captions size={14} className="text-brand" />{copy.transcripts}</h3>
+              <span className="text-[9.5px] text-faint" dir="ltr">{transcriptLabel(activeTranscript)}</span>
+            </div>
+            {transcriptLoading ? (
+              <p className="flex items-center justify-center gap-2 py-10 text-[11px] text-faint">
+                <Loader2 size={14} className="animate-spin" />{copy.loadingExtras}
+              </p>
+            ) : transcriptError ? (
+              <p className="py-8 text-center text-[11px] text-bad" dir="auto">{transcriptError}</p>
+            ) : transcript?.cues.length ? (
+              <div className="mt-3 space-y-1">
+                {transcript.cues.map((cue, index) => (
+                  <button
+                    key={`${cue.start}-${index}`}
+                    type="button"
+                    onClick={() => onSeek(cue.start)}
+                    title={copy.playFromHere}
+                    className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start transition hover:bg-elev/60 ${cue.start === activeCueStart ? 'bg-brand/10' : ''}`}
+                  >
+                    <span className={`mt-0.5 w-12 shrink-0 text-[9px] tabular-nums ${cue.start === activeCueStart ? 'text-brand' : 'text-faint'}`} dir="ltr">{formatTime(cue.start)}</span>
+                    <span className="min-w-0 text-[11px] leading-relaxed text-muted" dir="auto">
+                      {cue.speaker ? <b className="font-semibold text-ink">{cue.speaker}: </b> : null}
+                      {cue.text}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 whitespace-pre-wrap text-[11.5px] leading-relaxed text-muted" dir="auto">
+                {transcript?.text || copy.transcriptEmpty}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={onPlay} className="btn btn-primary h-9 gap-1.5 px-3 text-[12px]">
+                {isCurrent && !paused ? <Pause size={14} /> : <Play size={14} />}
+                {isCurrent && !paused ? copy.pause : copy.play}
+              </button>
+              <button type="button" onClick={onDownload} disabled={downloading} className="btn btn-soft h-9 gap-1.5 px-3 text-[12px]">
+                {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                {copy.download}
+              </button>
+            </div>
+
+            {episode.description ? (
+              <section>
+                <h3 className="mb-1.5 text-[11px] font-semibold text-muted">{copy.showNotes}</h3>
+                <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-muted" dir="auto">{episode.description}</p>
+              </section>
+            ) : null}
+
+            {episode.chaptersUrl ? (
+              <section>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <ListMusic size={13} className="text-brand" />{copy.chapters}
+                  {chapters.length ? <span className="font-normal text-faint">({chapters.length})</span> : null}
+                </h3>
+                {chaptersLoading ? (
+                  <p className="flex items-center gap-2 py-2 text-[10.5px] text-faint"><Loader2 size={12} className="animate-spin" />{copy.loadingExtras}</p>
+                ) : chaptersError ? (
+                  <p className="py-1 text-[10.5px] text-bad" dir="auto">{chaptersError}</p>
+                ) : chapters.length ? (
+                  <div className="scroll-y max-h-64 space-y-0.5 rounded-xl border border-line/60 p-1.5">
+                    {chapters.map((chapter, index) => (
+                      <button
+                        key={`${chapter.startTime}-${index}`}
+                        type="button"
+                        onClick={() => onSeek(chapter.startTime)}
+                        title={copy.playFromHere}
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start transition hover:bg-elev/60 ${chapter.startTime === activeChapterStart ? 'bg-brand/10 text-brand' : ''}`}
+                      >
+                        <span className="mt-0.5 w-12 shrink-0 text-[9px] tabular-nums" dir="ltr">{formatTime(chapter.startTime)}</span>
+                        <span className="min-w-0 text-[11px] leading-snug" dir="auto">{chapter.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[10.5px] text-faint">{copy.noChapters}</p>
+                )}
+              </section>
+            ) : null}
+
+            {transcripts.length ? (
+              <section>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Captions size={13} className="text-brand" />{copy.transcripts}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {transcripts.map((source) => (
+                    <button
+                      key={source.url}
+                      type="button"
+                      onClick={() => void openTranscript(source)}
+                      title={copy.openTranscript}
+                      className="btn btn-soft h-8 gap-1.5 px-2.5 text-[10px]"
+                    >
+                      <Captions size={12} />
+                      {transcriptLabel(source)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {persons.length ? (
+              <section>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Users size={13} className="text-brand" />{copy.people}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {persons.map((person) => {
+                    const label = (
+                      <>
+                        <span className="font-medium">{person.name}</span>
+                        {person.role ? <span className="text-faint"> · {person.role}</span> : null}
+                      </>
+                    )
+                    return person.href ? (
+                      <button
+                        key={`${person.name}-${person.role || ''}`}
+                        type="button"
+                        onClick={() => void window.pulse.openExternal(person.href!)}
+                        className="inline-flex items-center gap-1 rounded-full border border-line2 bg-elev2/50 px-2.5 py-1 text-[10px] text-muted transition hover:text-ink"
+                      >
+                        {label}
+                        <ExternalLink size={10} />
+                      </button>
+                    ) : (
+                      <span key={`${person.name}-${person.role || ''}`} className="inline-flex items-center rounded-full border border-line2 bg-elev2/50 px-2.5 py-1 text-[10px] text-muted">
+                        {label}
+                      </span>
+                    )
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {funding.length ? (
+              <section>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Heart size={13} className="text-brand" />{copy.support}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {funding.map((item) => (
+                    <button
+                      key={item.url}
+                      type="button"
+                      onClick={() => void window.pulse.openExternal(item.url)}
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line2 bg-elev2/50 px-2.5 py-1 text-[10px] text-muted transition hover:text-ink"
+                      title={item.url}
+                    >
+                      <Heart size={10} className="shrink-0 text-brand" />
+                      <span className="truncate" dir="auto">{item.message || new URL(item.url).hostname}</span>
+                      <ExternalLink size={10} className="shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+function transcriptLabel(source: PodcastTranscript): string {
+  const mime = source.type.toLowerCase()
+  const type = mime.includes('vtt')
+    ? 'WebVTT'
+    : mime.includes('srt') || mime.includes('subrip')
+      ? 'SRT'
+      : mime.includes('json')
+        ? 'JSON'
+        : mime.includes('html')
+          ? 'HTML'
+          : 'TXT'
+  return [source.language?.toUpperCase(), type].filter(Boolean).join(' · ')
+}
+
+function hasEpisodeExtras(episode: PodcastEpisode): boolean {
+  return Boolean(
+    episode.seasonNumber != null ||
+    episode.episodeNumber != null ||
+    episode.episodeType ||
+    episode.transcripts?.length ||
+    episode.chaptersUrl ||
+    episode.persons?.length ||
+    episode.funding?.length
+  )
+}
+
+function hasPodcastTwo(feed?: PodcastFeed): boolean {
+  return Boolean(
+    feed &&
+    (feed.podcastGuid ||
+      feed.funding.length ||
+      feed.persons.length ||
+      feed.episodes.some(hasEpisodeExtras))
+  )
+}
+
+function mergePersons(feed?: PodcastFeed, episode?: PodcastEpisode): PodcastPerson[] {
+  const seen = new Set<string>()
+  return [...(episode?.persons || []), ...(feed?.persons || [])].filter((person) => {
+    const key = `${person.name.toLocaleLowerCase()}|${person.role || ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function mergeFunding(feed?: PodcastFeed, episode?: PodcastEpisode): PodcastFunding[] {
+  const seen = new Set<string>()
+  return [...(episode?.funding || []), ...(feed?.funding || [])].filter((item) => {
+    if (seen.has(item.url)) return false
+    seen.add(item.url)
+    return true
+  })
 }
 
 function friendlyPodcastError(error: unknown, fallback: string): string {

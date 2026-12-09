@@ -48,6 +48,8 @@ export const IP = {
   podcastEpisodes: 'pulse:podcast-episodes',
   podcastArtwork: 'pulse:podcast-artwork',
   podcastAudioPreview: 'pulse:podcast-audio-preview',
+  podcastTranscript: 'pulse:podcast-transcript',
+  podcastChapters: 'pulse:podcast-chapters',
   nyaaFeed: 'pulse:nyaa-feed',
   openExternal: 'pulse:open-external',
   revealDir: 'pulse:reveal-dir',
