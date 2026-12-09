@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Direct links · YouTube &amp; 1000+ sites · HLS/DASH · BitTorrent · FTP/FTPS · Nyaa RSS · Manhwa
+  Direct links · YouTube &amp; 1000+ sites · HLS/DASH · BitTorrent · FTP/FTPS · Nyaa RSS · Manhwa · Podcasts
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@
 
 Pulse is a desktop download manager built with Electron, React and TypeScript. It combines a multi-connection HTTP engine, yt-dlp for video and audio, HLS/DASH manifest downloads, FTP and FTPS transfers, and a BitTorrent client in one clean interface.
 
-Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, and browse Nyaa or Manhwa—all from a consistent interface.
+Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, browse Nyaa or Manhwa, and listen to podcasts with Podcast 2.0 chapters and transcripts, all from a consistent interface.
 
 **Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows and Linux, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
 
@@ -49,8 +49,6 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
   <a href="#screenshots">Explore screenshots</a> &nbsp; · &nbsp;
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/issues">Report a problem</a>
 </p>
-
-## What you can do
 
 ## Features
 
@@ -66,6 +64,7 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
 | Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse |
 | Manhwa | Browse Asura Scans titles and download chapters into organized series/chapter folders |
+| Podcasts | Castbox-powered discovery, public RSS feeds, built-in player, Podcast 2.0 chapters, transcripts, people and funding links, episode downloads |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
@@ -159,6 +158,7 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **BitTorrent:** open a magnet link or a `.torrent` file.
    - **Nyaa:** open **Nyaa RSS** in the sidebar to browse or search the official Nyaa feed, then add a result to the built-in BitTorrent client.
    - **Manhwa:** open **Manhwa**, search Asura Scans, choose a title and add individual or selected chapters.
+   - **Podcasts:** open **Podcasts**, search for a show, expand its episode list and play or download an episode. The details button opens chapters, transcripts, people and support links when the publisher provides them.
    - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
@@ -257,6 +257,20 @@ Open **Nyaa RSS** in the sidebar to load the live feed from [`https://nyaa.si/?p
 
 Open **Manhwa** in the sidebar to search Asura Scans and explore a series' chapter list. Download one chapter or select multiple chapters; page images are added to the download queue and organized under `Manhwa/<series>/<chapter>/`. Source availability can vary by network or region. Only download content you have the right to access.
 
+## Podcasts and Podcast 2.0
+
+Open **Podcasts** in the sidebar to search shows through Castbox and load their public RSS feed. Each show has a built-in player and a download action, so episodes can be listened to directly or saved to `Podcasts/<show>/` in your download folder. Downloads only use the public RSS enclosure URL, and DRM-protected or private feeds are not supported.
+
+Pulse reads the [Podcast 2.0](https://podcastindex.org/podcast-standards) namespace when a publisher provides it:
+
+- **Episode numbering:** season and episode numbers, plus trailer and bonus badges.
+- **Chapters:** chapter lists load on demand and can be clicked to jump to that point in the episode.
+- **Transcripts:** WebVTT, SRT, JSON, HTML and plain text transcripts open in the details panel. Each cue can be clicked to seek, and the active cue is highlighted during playback.
+- **People and funding:** hosts, guests and other credited people, together with support or donation links from the show or the episode.
+- **Feed identity:** the channel-level `podcast:guid`, funding, people and podcast metadata are kept with the loaded feed.
+
+Transcript and chapter files are fetched only when you open them, limited in size, and cached for a short time. Feed URLs, artwork and these extra files go through the same proxy settings as other network traffic.
+
 ## Proxy support
 
 Pulse can send its network traffic through an HTTP, HTTPS or SOCKS5 proxy. Open **Settings → Proxy**, enter the proxy address, and save. Leave the field empty for a direct connection.
@@ -281,6 +295,7 @@ The proxy applies to:
 - Direct HTTP and HTTPS downloads, including segmented transfers and resume.
 - YouTube, HLS/DASH and other yt-dlp downloads, plus the yt-dlp installer.
 - GitHub API requests, repository downloads and release assets.
+- Podcast RSS feeds, artwork, audio previews, chapters and transcripts.
 - Update checks and update downloads.
 
 BitTorrent traffic, including peer connections and trackers, stays direct. Pulse does not change the system proxy or the Chromium session proxy.
