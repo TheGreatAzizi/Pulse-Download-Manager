@@ -3,7 +3,7 @@ import type { NyaaItem, NyaaResult } from '@shared/types'
 const RSS = 'https://nyaa.si/?page=rss'
 
 function value(block: string, tag: string): string {
-  const match = block.match(new RegExp(`<(?:(?:nyaa):)?${tag}[^>]*>([\\s\\S]*?)</(?:(?:nyaa):)?${tag}>`, 'i'))
+  const match = block.match(new RegExp(`<(?:(?:nyaa):)?${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:(?:nyaa):)?${tag}\\s*>`, 'i'))
   return decode(match?.[1] || '')
 }
 
