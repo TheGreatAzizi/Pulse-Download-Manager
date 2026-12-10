@@ -519,6 +519,8 @@ export interface AddDownloadInput {
   headers?: Record<string, string>
   title?: string
   thumbnail?: string
+  /** Expected digest such as "sha256:<hex>". The file is verified once it completes. */
+  checksum?: string
   queueId?: string
   /** False adds the task in a paused state so it can be started later. */
   start?: boolean

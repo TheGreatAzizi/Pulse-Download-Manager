@@ -82,6 +82,10 @@ type PodcastCopy = {
   back: string
   playFromHere: string
   openTranscript: string
+  filterEpisodes: string
+  newestFirst: string
+  oldestFirst: string
+  noMatchingEpisodes: string
 }
 
 type PlayerState = {
@@ -583,6 +587,15 @@ function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLo
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
+  const [filter, setFilter] = useState('')
+  const [oldestFirst, setOldestFirst] = useState(false)
+  const visibleEpisodes = (() => {
+    const needle = filter.trim().toLocaleLowerCase()
+    const matches = needle
+      ? episodes.filter((episode) => `${episode.title} ${episode.description}`.toLocaleLowerCase().includes(needle))
+      : episodes
+    return oldestFirst ? [...matches].reverse() : matches
+  })()
   useEffect(() => { setImageFailed(false) }, [artwork])
   useEffect(() => {
     const timer = window.setTimeout(onVisible, 120)
@@ -641,7 +654,21 @@ function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLo
             </div>
           ) : episodes.length ? (
             <div className="space-y-1.5">
-              {episodes.map((episode) => {
+              <div className="flex items-center gap-2 pb-1">
+                <input
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  placeholder={copy.filterEpisodes}
+                  aria-label={copy.filterEpisodes}
+                  className="input h-7 min-w-0 flex-1 px-2 text-[10.5px]"
+                  dir="auto"
+                />
+                <button type="button" onClick={() => setOldestFirst((value) => !value)} className="btn btn-soft h-7 shrink-0 px-2 text-[9.5px]">
+                  {oldestFirst ? copy.newestFirst : copy.oldestFirst}
+                </button>
+              </div>
+              {visibleEpisodes.length === 0 ? <p className="py-3 text-center text-[10.5px] text-faint">{copy.noMatchingEpisodes}</p> : null}
+              {visibleEpisodes.map((episode) => {
                 const isCurrent = playingId === episode.id
                 const numberLabel = episode.seasonNumber != null && episode.episodeNumber != null
                   ? copy.seasonEpisode.replace('{season}', String(episode.seasonNumber)).replace('{episode}', String(episode.episodeNumber))

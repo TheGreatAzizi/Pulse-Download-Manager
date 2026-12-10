@@ -1,6 +1,6 @@
 import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
-import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream, existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join, relative, isAbsolute, resolve } from 'node:path'
 import type {
@@ -299,9 +299,30 @@ export class DownloadManager implements EngineHost {
     task.speed = 0
     task.eta = 0
     task.connections = 0
-    void this.organizeCompleted(task)
-    this.notifyResult(task, 'complete')
+    void this.finishCompleted(task)
     void this.store.flush()
+  }
+
+  private async finishCompleted(task: DownloadTask): Promise<void> {
+    const mismatch = await this.verifyChecksum(task)
+    if (mismatch) {
+      this.patch(task, { status: 'error', error: mismatch })
+      return
+    }
+    this.notifyResult(task, 'complete')
+    await this.organizeCompleted(task)
+  }
+
+  private async verifyChecksum(task: DownloadTask): Promise<string | undefined> {
+    const match = /^(sha256|sha1|md5):([a-f0-9]+)$/.exec(task.checksum || '')
+    if (!match) return undefined
+    const source = task.filePath || join(task.dir, task.fileName)
+    if (!existsSync(source)) return undefined
+    const hash = createHash(match[1])
+    for await (const chunk of createReadStream(source)) hash.update(chunk)
+    const actual = hash.digest('hex')
+    if (actual === match[2]) return undefined
+    return `Checksum mismatch. Expected ${match[1]} ${match[2]}, got ${actual}.`
   }
 
   private async organizeCompleted(task: DownloadTask): Promise<void> {
@@ -395,6 +416,11 @@ export class DownloadManager implements EngineHost {
       throw new Error(`Unsupported protocol: ${scheme}`)
     }
 
+    const checksum = input.checksum?.trim().toLowerCase() || undefined
+    if (checksum && !/^(sha256|sha1|md5):[a-f0-9]+$/.test(checksum)) {
+      throw new Error('Checksum must look like sha256:<hex>.')
+    }
+
     const manifest = manifestKind(url)
     const vod = input.kind === 'vod' || input.youtube?.vod === true || !!manifest
     const isPodcast = Boolean(input.podcast)
@@ -442,6 +468,7 @@ export class DownloadManager implements EngineHost {
       headers: input.headers,
       thumbnail: input.thumbnail,
       podcast: input.podcast,
+      checksum,
       maxConnections: input.connections,
       category: categoryFor(fileName),
       order: this.nextOrder(),
