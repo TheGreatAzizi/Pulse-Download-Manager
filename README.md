@@ -107,7 +107,7 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 
 | Nyaa RSS | Manhwa browser |
 | --- | --- |
-| ![Illustrated Nyaa RSS feature preview][nyaa-browser] | ![Illustrated Manhwa feature preview][manhwa-browser] |
+| ![Nyaa RSS browser with search, torrent details and add buttons][nyaa-browser] | ![Manhwa browser with Asura Scans results and chapter controls][manhwa-browser] |
 
 ### Browser extension
 
@@ -446,5 +446,5 @@ The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) Persian font i
 [podcast-browser]: docs/screenshots/final/podcast-browser.png
 [podcast-details]: docs/screenshots/final/podcast-details.png
 [podcast-transcript]: docs/screenshots/final/podcast-transcript.png
-[nyaa-browser]: docs/screenshots/final/nyaa-browser.svg
-[manhwa-browser]: docs/screenshots/final/manhwa-browser.svg
+[nyaa-browser]: docs/screenshots/final/nyaa-browser.png
+[manhwa-browser]: docs/screenshots/final/manhwa-browser.png
