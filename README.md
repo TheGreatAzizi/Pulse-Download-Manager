@@ -93,6 +93,10 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 | --- | --- |
 | ![HLS and DASH download][add-download-vod] | ![GitHub browser][github-browser] |
 
+| Podcast browser | Podcast 2.0 episode details |
+| --- | --- |
+| ![Podcast browser with search, episode list and built-in player][podcast-browser] | ![Podcast 2.0 chapters, transcripts, people and support links][podcast-details] |
+
 | FTP and FTPS browser |
 | --- |
 | ![FTP two-pane browser showing local and remote sites, connection settings and upload controls][ftp-browser] |
@@ -121,6 +125,10 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 | Browser integration | About |
 | --- | --- |
 | ![Browser integration][settings-browser] | ![About Pulse][settings-about] |
+
+| Podcast transcript viewer |
+| --- |
+| ![Podcast 2.0 transcript viewer][podcast-transcript] |
 
 </details>
 
@@ -435,5 +443,8 @@ The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) Persian font i
 [ext-popup]: docs/screenshots/final/extension-popup.png
 [ext-options]: docs/screenshots/final/extension-options.png
 [ftp-browser]: docs/screenshots/final/ftp-browser-upload.png
+[podcast-browser]: docs/screenshots/final/podcast-browser.png
+[podcast-details]: docs/screenshots/final/podcast-details.png
+[podcast-transcript]: docs/screenshots/final/podcast-transcript.png
 [nyaa-browser]: docs/screenshots/final/nyaa-browser.svg
 [manhwa-browser]: docs/screenshots/final/manhwa-browser.svg
