@@ -66,7 +66,7 @@ export interface Settings {
   torrentSeedRatio: number
   torrentRssFeeds: TorrentRssFeed[]
   nyaaWatchlist: NyaaWatch[]
-  /** Podcast shows checked on an interval; new episodes are queued automatically. */
+  /** Podcast shows checked on an interval; new episodes trigger a notification, never an automatic download. */
   podcastSubscriptions: PodcastSubscription[]
   proxy: string
   userAgent: string

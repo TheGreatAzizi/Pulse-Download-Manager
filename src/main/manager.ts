@@ -2,7 +2,7 @@ import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
-import { basename, dirname, extname, join, relative, isAbsolute, resolve } from 'node:path'
+import { basename, dirname, join, relative, isAbsolute, resolve } from 'node:path'
 import type {
   AddDownloadInput,
   AddFtpInput,
@@ -1399,27 +1399,18 @@ export class DownloadManager implements EngineHost {
         podcastSubscriptions: this.store.settings.podcastSubscriptions.map((item) => item.id === id ? { ...item, knownIds: seen, primed: true } : item)
       })
       this.emit({ type: 'settings', settings: this.store.settings })
-      // The first check only records the current episodes, so subscribing does not download the whole back catalog.
-      if (!sub.primed) return
-      for (const episode of fresh.slice(0, 5)) {
-        await this.addDownload({
-          url: episode.audioUrl,
-          dir: `${this.store.settings.downloadDir.replace(/[\\/]$/, '')}/Podcasts/${sanitizeFileName(sub.showTitle)}`,
-          fileName: `${sanitizeFileName(episode.title)}${extname(new URL(episode.audioUrl).pathname) || '.mp3'}`,
-          title: `${episode.title} · ${sub.showTitle}`,
-          thumbnail: episode.imageUrl || sub.imageUrl,
-          podcast: {
-            showTitle: sub.showTitle,
-            episodeTitle: episode.title,
-            publisher: sub.publisher,
-            publishedAt: episode.publishedAt,
-            duration: episode.duration,
-            feedUrl: sub.feedUrl
-          }
-        })
-      }
-      if (fresh.length) {
-        this.emit({ type: 'toast', level: 'info', message: `${sub.showTitle}: ${Math.min(fresh.length, 5)} new episode(s) queued.` })
+      // The first check only records the current episodes, so subscribing stays quiet.
+      if (!sub.primed || !fresh.length) return
+      // New episodes are announced, never downloaded automatically: the user may
+      // prefer streaming in the player instead of saving the file.
+      const detail = fresh.length === 1 ? fresh[0].title : `${fresh.length} new episodes`
+      this.emit({ type: 'toast', level: 'info', message: `${sub.showTitle}: ${detail}` })
+      if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
+        try {
+          new Notification({ title: 'Pulse · Podcasts', body: `${detail} · ${sub.showTitle}`, silent: false }).show()
+        } catch {
+          /* notifications are best effort */
+        }
       }
     } catch (error) {
       console.warn('[podcast-sub] check failed:', (error as Error).message)
