@@ -138,6 +138,7 @@ const fallbackSettings: Settings = {
   torrentSeedRatio: 0,
   torrentRssFeeds: [],
   nyaaWatchlist: [],
+  podcastSubscriptions: [],
   proxy: '',
   userAgent: '',
   autoResume: true,

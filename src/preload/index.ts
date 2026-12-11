@@ -18,6 +18,7 @@ import type {
   PodcastChapter,
   PodcastFeed,
   PodcastSearchResult,
+  PodcastSubscription,
   PodcastTranscriptResult,
   NyaaResult,
   LocalDirResult,
@@ -74,6 +75,8 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.updateTorrentRss, feeds) as Promise<void>,
   updateNyaaWatchlist: (watches: NyaaWatch[]) =>
     ipcRenderer.invoke(IP.updateNyaaWatchlist, watches) as Promise<void>,
+  updatePodcastSubscriptions: (subscriptions: PodcastSubscription[]) =>
+    ipcRenderer.invoke(IP.updatePodcastSubscriptions, subscriptions) as Promise<void>,
   retryTask: (id: string) => ipcRenderer.invoke(IP.retry, id) as Promise<void>,
   revealTask: (id: string) => ipcRenderer.invoke(IP.reveal, id) as Promise<void>,
   openTask: (id: string) => ipcRenderer.invoke(IP.open, id) as Promise<void>,

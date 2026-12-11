@@ -2,7 +2,7 @@ import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
-import { basename, dirname, join, relative, isAbsolute, resolve } from 'node:path'
+import { basename, dirname, extname, join, relative, isAbsolute, resolve } from 'node:path'
 import type {
   AddDownloadInput,
   AddFtpInput,
@@ -24,7 +24,8 @@ import type {
   TaskKind,
   TaskStatus,
   YtdlpUpdateInfo,
-  NyaaWatch
+  NyaaWatch,
+  PodcastSubscription
 } from '@shared/types'
 import { Store } from './store'
 import {
@@ -48,6 +49,7 @@ import { parseProxy } from '@shared/proxy'
 import { manifestKind } from '@shared/urls'
 import { normalizeQueues, queueWindow, resolveQueueId } from '@shared/queues'
 import { getNyaaFeed } from './nyaa'
+import { getFeedEpisodes } from './podcasts'
 
 const RUNTIME_COPY = {
   en: { quotaReached: 'Monthly download quota reached. Downloads are paused until the next month.', organizeFailed: 'Could not organize completed file: {error}', movedToCategory: 'Completed file moved to {category}.' },
@@ -148,6 +150,8 @@ export class DownloadManager implements EngineHost {
   private torrentRssRunning = new Set<string>()
   private nyaaWatchTimers = new Map<string, NodeJS.Timeout>()
   private nyaaWatchRunning = new Set<string>()
+  private podcastTimers = new Map<string, NodeJS.Timeout>()
+  private podcastRunning = new Set<string>()
 
   private quotaMonth(): string {
     const now = new Date()
@@ -221,6 +225,7 @@ export class DownloadManager implements EngineHost {
     this.ticker = setInterval(() => this.tick(), 1000)
     this.armTorrentRss()
     this.armNyaaWatchlist()
+    this.armPodcastSubscriptions()
     void this.refreshTools()
     void this.torrent.init().catch(() => undefined)
     if (this.store.settings.globalSpeedLimit > 0) {
@@ -1343,6 +1348,86 @@ export class DownloadManager implements EngineHost {
     this.armNyaaWatchlist()
   }
 
+  updatePodcastSubscriptions(subscriptions: PodcastSubscription[]): void {
+    const existing = new Map((this.store.settings.podcastSubscriptions || []).map((item) => [item.id, item]))
+    const normalized = subscriptions.flatMap((sub): PodcastSubscription[] => {
+      const feedUrl = sub.feedUrl.trim()
+      if (!/^https?:\/\//i.test(feedUrl)) return []
+      const previous = existing.get(sub.id)
+      const sameFeed = previous?.feedUrl === feedUrl
+      return [{
+        id: sub.id,
+        feedUrl,
+        showTitle: sub.showTitle.trim() || feedUrl,
+        publisher: sub.publisher?.trim() || undefined,
+        imageUrl: sub.imageUrl || undefined,
+        enabled: sub.enabled !== false,
+        intervalMinutes: Math.max(15, Math.min(1440, Math.round(sub.intervalMinutes || 60))),
+        knownIds: sameFeed ? (previous?.knownIds || []).slice(-500) : [],
+        primed: sameFeed ? previous?.primed : false
+      }]
+    })
+    this.store.patchSettings({ podcastSubscriptions: normalized })
+    this.emit({ type: 'settings', settings: this.store.settings })
+    this.armPodcastSubscriptions()
+  }
+
+  private armPodcastSubscriptions(): void {
+    for (const timer of this.podcastTimers.values()) clearInterval(timer)
+    this.podcastTimers.clear()
+    for (const sub of this.store.settings.podcastSubscriptions || []) {
+      if (!sub.enabled) continue
+      const timer = setInterval(() => void this.checkPodcastSubscription(sub.id), sub.intervalMinutes * 60_000)
+      this.podcastTimers.set(sub.id, timer)
+      void this.checkPodcastSubscription(sub.id)
+    }
+  }
+
+  private async checkPodcastSubscription(id: string): Promise<void> {
+    if (this.podcastRunning.has(id) || this.shuttingDown) return
+    this.podcastRunning.add(id)
+    try {
+      const sub = (this.store.settings.podcastSubscriptions || []).find((item) => item.id === id && item.enabled)
+      if (!sub) return
+      const feed = await getFeedEpisodes(sub.feedUrl, id, sub.imageUrl || '')
+      const known = new Set(sub.knownIds)
+      const fresh = feed.episodes.filter((episode) => !known.has(episode.id))
+      const current = this.store.settings.podcastSubscriptions.find((item) => item.id === id)
+      if (!current) return
+      const seen = [...new Set([...feed.episodes.map((episode) => episode.id), ...current.knownIds])].slice(0, 500)
+      this.store.patchSettings({
+        podcastSubscriptions: this.store.settings.podcastSubscriptions.map((item) => item.id === id ? { ...item, knownIds: seen, primed: true } : item)
+      })
+      this.emit({ type: 'settings', settings: this.store.settings })
+      // The first check only records the current episodes, so subscribing does not download the whole back catalog.
+      if (!sub.primed) return
+      for (const episode of fresh.slice(0, 5)) {
+        await this.addDownload({
+          url: episode.audioUrl,
+          dir: `${this.store.settings.downloadDir.replace(/[\\/]$/, '')}/Podcasts/${sanitizeFileName(sub.showTitle)}`,
+          fileName: `${sanitizeFileName(episode.title)}${extname(new URL(episode.audioUrl).pathname) || '.mp3'}`,
+          title: `${episode.title} · ${sub.showTitle}`,
+          thumbnail: episode.imageUrl || sub.imageUrl,
+          podcast: {
+            showTitle: sub.showTitle,
+            episodeTitle: episode.title,
+            publisher: sub.publisher,
+            publishedAt: episode.publishedAt,
+            duration: episode.duration,
+            feedUrl: sub.feedUrl
+          }
+        })
+      }
+      if (fresh.length) {
+        this.emit({ type: 'toast', level: 'info', message: `${sub.showTitle}: ${Math.min(fresh.length, 5)} new episode(s) queued.` })
+      }
+    } catch (error) {
+      console.warn('[podcast-sub] check failed:', (error as Error).message)
+    } finally {
+      this.podcastRunning.delete(id)
+    }
+  }
+
   private armNyaaWatchlist(): void {
     for (const timer of this.nyaaWatchTimers.values()) clearInterval(timer)
     this.nyaaWatchTimers.clear()
@@ -1538,6 +1623,8 @@ export class DownloadManager implements EngineHost {
     this.torrentRssTimers.clear()
     for (const timer of this.nyaaWatchTimers.values()) clearInterval(timer)
     this.nyaaWatchTimers.clear()
+    for (const timer of this.podcastTimers.values()) clearInterval(timer)
+    this.podcastTimers.clear()
     // Remember transfers that were running so autoResume can continue them
     // after the next launch instead of leaving them paused.
     for (const task of this.tasks.values()) {

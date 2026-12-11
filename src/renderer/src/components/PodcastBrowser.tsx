@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Bell,
+  BellRing,
   Captions,
   Download,
   ExternalLink,
@@ -27,6 +29,7 @@ import type {
   PodcastPerson,
   PodcastSearchResult,
   PodcastShow,
+  PodcastSubscription,
   PodcastTranscript,
   PodcastTranscriptResult
 } from '@shared/types'
@@ -86,6 +89,11 @@ type PodcastCopy = {
   newestFirst: string
   oldestFirst: string
   noMatchingEpisodes: string
+  subscribe: string
+  subscribed: string
+  unsubscribe: string
+  mySubscriptions: string
+  autoHint: string
 }
 
 type PlayerState = {
@@ -266,6 +274,45 @@ export function PodcastBrowser(): React.JSX.Element {
     }
   }
 
+  const subscriptions: PodcastSubscription[] = settings.podcastSubscriptions || []
+
+  const removeSubscription = async (id: string): Promise<void> => {
+    try {
+      await window.pulse.updatePodcastSubscriptions(subscriptions.filter((item) => item.id !== id))
+      pushToast('info', copy.unsubscribe)
+    } catch (err) {
+      pushToast('error', cleanIpcError(err, copy.downloadError))
+    }
+  }
+
+  const toggleSubscription = async (show: PodcastShow): Promise<void> => {
+    if (!show.feedUrl) return
+    const existing = subscriptions.find((item) => item.feedUrl === show.feedUrl)
+    if (existing) {
+      await removeSubscription(existing.id)
+      return
+    }
+    try {
+      await window.pulse.updatePodcastSubscriptions([
+        ...subscriptions,
+        {
+          id: show.id || show.feedUrl,
+          feedUrl: show.feedUrl,
+          showTitle: show.title,
+          publisher: show.publisher || undefined,
+          imageUrl: show.imageUrl || undefined,
+          enabled: true,
+          intervalMinutes: 60,
+          knownIds: [],
+          primed: false
+        }
+      ])
+      pushToast('success', copy.subscribed)
+    } catch (err) {
+      pushToast('error', cleanIpcError(err, copy.downloadError))
+    }
+  }
+
   const relayAudio = async (): Promise<void> => {
     const audio = audioRef.current
     if (!playing || !audio || playingIdRef.current !== playing.episode.id || relayTried.current === playing.episode.id) return
@@ -395,6 +442,24 @@ export function PodcastBrowser(): React.JSX.Element {
         ) : null}
         {isLoading && !result ? <Loader2 size={28} className="mx-auto mt-16 animate-spin text-brand" /> : null}
         {!isLoading && result && shows.length === 0 ? <p className="py-12 text-center text-[12px] text-faint">{copy.empty}</p> : null}
+        {subscriptions.length ? (
+          <div className="mb-3 rounded-xl border border-line/60 bg-elev/20 p-3">
+            <div className="flex items-center gap-2 text-[11px] font-semibold">
+              <BellRing size={13} className="text-brand" />
+              <span>{copy.mySubscriptions}</span>
+              <span className="font-normal text-faint" dir="auto">{copy.autoHint}</span>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {subscriptions.map((sub) => (
+                <div key={sub.id} className="flex items-center gap-2 text-[10.5px]">
+                  <span className="min-w-0 flex-1 truncate" dir="auto">{sub.showTitle}</span>
+                  <span className="shrink-0 tabular-nums text-faint" dir="ltr">{sub.intervalMinutes}m</span>
+                  <button type="button" onClick={() => void removeSubscription(sub.id)} className="icon-btn h-6 w-6 shrink-0 text-bad" title={copy.unsubscribe} aria-label={copy.unsubscribe}><X size={12} /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div className="space-y-3">
           {shows.map((show) => {
             const status = episodeStatus[show.id]
@@ -417,6 +482,8 @@ export function PodcastBrowser(): React.JSX.Element {
                 onPlay={(episode) => playEpisode(show, episode)}
                 onDownload={(episode) => void download(show, episode)}
                 onDetails={(episode) => setDetail({ show, episode })}
+                subscribed={subscriptions.some((item) => item.feedUrl === show.feedUrl)}
+                onToggleSubscribe={() => void toggleSubscription(show)}
               />
             )
           })}
@@ -567,7 +634,7 @@ export function PodcastBrowser(): React.JSX.Element {
   )
 }
 
-function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLoading, episodesError, playingId, paused, onVisible, onLoadEpisodes, onRetry, onPlay, onDownload, onDetails }: {
+function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLoading, episodesError, playingId, paused, subscribed, onToggleSubscribe, onVisible, onLoadEpisodes, onRetry, onPlay, onDownload, onDetails }: {
   show: PodcastShow
   artwork: string
   copy: PodcastCopy
@@ -584,6 +651,8 @@ function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLo
   onPlay: (episode: PodcastEpisode) => void
   onDownload: (episode: PodcastEpisode) => void
   onDetails: (episode: PodcastEpisode) => void
+  subscribed: boolean
+  onToggleSubscribe: () => void
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
@@ -631,6 +700,11 @@ function ShowCard({ show, artwork, copy, downloading, feed, episodes, episodesLo
         <button type="button" onClick={toggle} className="btn btn-soft h-8 shrink-0 px-2.5 text-[10px]">
           {episodes.length ? `${copy.episode} (${episodes.length})` : copy.episode}
         </button>
+        {show.feedUrl ? (
+          <button type="button" onClick={onToggleSubscribe} className={`icon-btn h-8 w-8 shrink-0 ${subscribed ? 'text-brand' : ''}`} title={subscribed ? copy.subscribed : copy.subscribe} aria-label={subscribed ? copy.subscribed : copy.subscribe} aria-pressed={subscribed}>
+            {subscribed ? <BellRing size={14} /> : <Bell size={14} />}
+          </button>
+        ) : null}
         {feed?.funding?.length ? (
           <button type="button" onClick={() => void window.pulse.openExternal(feed.funding![0].url)} className="icon-btn h-8 w-8 shrink-0 text-brand" title={feed.funding[0].message || copy.support} aria-label={copy.support}><Heart size={14} /></button>
         ) : null}

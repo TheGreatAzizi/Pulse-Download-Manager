@@ -32,6 +32,7 @@ export function defaultSettings(): Settings {
     torrentSeedRatio: 0,
     torrentRssFeeds: [],
     nyaaWatchlist: [],
+    podcastSubscriptions: [],
     proxy: '',
     userAgent: DEFAULT_UA,
     autoResume: true,
@@ -77,6 +78,7 @@ export class Store {
       settings.organizeRules = Array.isArray(settings.organizeRules) ? settings.organizeRules : []
       settings.torrentRssFeeds = Array.isArray(settings.torrentRssFeeds) ? settings.torrentRssFeeds : []
       settings.nyaaWatchlist = Array.isArray(settings.nyaaWatchlist) ? settings.nyaaWatchlist : []
+      settings.podcastSubscriptions = Array.isArray(settings.podcastSubscriptions) ? settings.podcastSubscriptions : []
       settings.queues = normalizeQueues(settings.queues)
       settings.defaultQueueId = resolveQueueId(settings.queues, settings.defaultQueueId)
       const tasks = (Array.isArray(parsed.tasks) ? parsed.tasks : []).map((task) => ({

@@ -165,6 +165,7 @@ export function registerIpc(
   handle(IP.updateTorrentFiles, (id: string, fileIndices: number[]) => manager.updateTorrentFiles(id, fileIndices))
   handle(IP.updateTorrentRss, (feeds: Settings['torrentRssFeeds']) => manager.updateTorrentRss(feeds))
   handle(IP.updateNyaaWatchlist, (watches: Settings['nyaaWatchlist']) => manager.updateNyaaWatchlist(watches))
+  handle(IP.updatePodcastSubscriptions, (subscriptions: Settings['podcastSubscriptions']) => manager.updatePodcastSubscriptions(subscriptions))
 
   handle(IP.retry, (id: string) => manager.retry(id))
 

@@ -66,6 +66,8 @@ export interface Settings {
   torrentSeedRatio: number
   torrentRssFeeds: TorrentRssFeed[]
   nyaaWatchlist: NyaaWatch[]
+  /** Podcast shows checked on an interval; new episodes are queued automatically. */
+  podcastSubscriptions: PodcastSubscription[]
   proxy: string
   userAgent: string
   autoResume: boolean
@@ -119,6 +121,20 @@ export interface NyaaWatch {
   enabled: boolean
   intervalMinutes: number
   knownIds: string[]
+}
+
+export interface PodcastSubscription {
+  id: string
+  feedUrl: string
+  showTitle: string
+  publisher?: string
+  imageUrl?: string
+  enabled: boolean
+  intervalMinutes: number
+  /** Episode ids already seen. The first check only records them. */
+  knownIds: string[]
+  /** Set after the first successful check. */
+  primed?: boolean
 }
 
 export interface OrganizeRule {
@@ -762,6 +778,7 @@ export interface PulseAPI {
   updateTorrentFiles(id: string, fileIndices: number[]): Promise<void>
   updateTorrentRss(feeds: TorrentRssFeed[]): Promise<void>
   updateNyaaWatchlist(watches: NyaaWatch[]): Promise<void>
+  updatePodcastSubscriptions(subscriptions: PodcastSubscription[]): Promise<void>
   retryTask(id: string): Promise<void>
   revealTask(id: string): Promise<void>
   openTask(id: string): Promise<void>

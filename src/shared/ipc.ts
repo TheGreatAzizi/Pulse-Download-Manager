@@ -23,6 +23,7 @@ export const IP = {
   updateTorrentFiles: 'pulse:update-torrent-files',
   updateTorrentRss: 'pulse:update-torrent-rss',
   updateNyaaWatchlist: 'pulse:update-nyaa-watchlist',
+  updatePodcastSubscriptions: 'pulse:update-podcast-subscriptions',
   retry: 'pulse:retry',
   reveal: 'pulse:reveal',
   open: 'pulse:open',

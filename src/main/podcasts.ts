@@ -463,7 +463,7 @@ export async function podcastAudioResponse(rawUrl: string): Promise<{ data: stri
   return { data: `data:${type};base64,${bytes.toString('base64')}`, type }
 }
 
-async function getFeedEpisodes(feedUrl: string, showId: string, showImage: string): Promise<PodcastFeed> {
+export async function getFeedEpisodes(feedUrl: string, showId: string, showImage: string): Promise<PodcastFeed> {
   let safeFeedUrl: URL
   try { safeFeedUrl = new URL(feedUrl) } catch { throw new Error('Invalid RSS feed URL.') }
   if (!['http:', 'https:'].includes(safeFeedUrl.protocol)) throw new Error('RSS feed must use HTTP or HTTPS.')
