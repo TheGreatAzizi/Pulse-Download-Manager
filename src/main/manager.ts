@@ -68,28 +68,63 @@ const RESUMABLE: TaskStatus[] = ['paused', 'error', 'canceled']
 
 const NOTIFICATION_COPY: Record<
   Language,
-  { complete: string; failed: string; uploadComplete: string }
+  {
+    complete: string
+    failed: string
+    uploadComplete: string
+    podcasts: string
+    podcastNewOne: string
+    podcastNewMany: string
+    nyaaNew: string
+    nyaaWatchFound: string
+  }
 > = {
   en: {
     complete: 'Download complete',
     failed: 'Download failed',
-    uploadComplete: 'Upload complete'
+    uploadComplete: 'Upload complete',
+    podcasts: 'Pulse · Podcasts',
+    podcastNewOne: 'New episode · {show}: {title}',
+    podcastNewMany: '{count} new episodes · {show}',
+    nyaaNew: '{count} new result(s) for {query}',
+    nyaaWatchFound: 'Watch "{query}" found {count} new result(s).'
   },
   fa: {
     complete: 'دانلود کامل شد',
     failed: 'دانلود ناموفق بود',
-    uploadComplete: 'آپلود کامل شد'
+    uploadComplete: 'آپلود کامل شد',
+    podcasts: 'Pulse · پادکست‌ها',
+    podcastNewOne: 'قسمت جدید · {show}: {title}',
+    podcastNewMany: '{count} قسمت جدید · {show}',
+    nyaaNew: '{count} نتیجه جدید برای {query}',
+    nyaaWatchFound: 'در زیرنظر «{query}» تعداد {count} نتیجه جدید پیدا شد.'
   },
   ja: {
     complete: 'ダウンロード完了',
     failed: 'ダウンロード失敗',
-    uploadComplete: 'アップロード完了'
+    uploadComplete: 'アップロード完了',
+    podcasts: 'Pulse · ポッドキャスト',
+    podcastNewOne: '新しいエピソード · {show}: {title}',
+    podcastNewMany: '{count} 件の新しいエピソード · {show}',
+    nyaaNew: '{query} の新しい結果 {count} 件',
+    nyaaWatchFound: 'ウォッチ「{query}」で新しい結果が {count} 件見つかりました。'
   },
   ru: {
     complete: 'Загрузка завершена',
     failed: 'Ошибка загрузки',
-    uploadComplete: 'Выгрузка завершена'
+    uploadComplete: 'Выгрузка завершена',
+    podcasts: 'Pulse · Подкасты',
+    podcastNewOne: 'Новый эпизод · {show}: {title}',
+    podcastNewMany: 'Новые эпизоды: {count} · {show}',
+    nyaaNew: 'Новые результаты: {count} · {query}',
+    nyaaWatchFound: 'Наблюдение «{query}»: найдено новых результатов: {count}.'
   }
+}
+
+function fillCopy(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_match, key: string) =>
+    values[key] !== undefined ? String(values[key]) : _match
+  )
 }
 
 /** A readable name for a manifest URL that has no page title. */
@@ -1403,11 +1438,16 @@ export class DownloadManager implements EngineHost {
       if (!sub.primed || !fresh.length) return
       // New episodes are announced, never downloaded automatically: the user may
       // prefer streaming in the player instead of saving the file.
-      const detail = fresh.length === 1 ? fresh[0].title : `${fresh.length} new episodes`
-      this.emit({ type: 'toast', level: 'info', message: `${sub.showTitle}: ${detail}` })
+      const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
+      const message = fresh.length === 1
+        ? fillCopy(copy.podcastNewOne, { show: sub.showTitle, title: fresh[0].title })
+        : fillCopy(copy.podcastNewMany, { show: sub.showTitle, count: fresh.length })
+      this.emit({ type: 'toast', level: 'info', message })
       if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
         try {
-          new Notification({ title: 'Pulse · Podcasts', body: `${detail} · ${sub.showTitle}`, silent: false }).show()
+          const notification = new Notification({ title: copy.podcasts, body: message, silent: false })
+          notification.on('click', () => this.emit({ type: 'navigate', view: 'podcast' }))
+          notification.show()
         } catch {
           /* notifications are best effort */
         }
@@ -1442,8 +1482,21 @@ export class DownloadManager implements EngineHost {
       const updated = this.store.settings.nyaaWatchlist.map((item) => item.id === id ? { ...item, knownIds: [...new Set([...result.items.map((entry) => entry.id), ...item.knownIds])].slice(0, 500) } : item)
       this.store.patchSettings({ nyaaWatchlist: updated })
       if (fresh.length) {
-        this.emit({ type: 'toast', level: 'info', message: `Nyaa watch "${watch.query}" found ${fresh.length} new result(s).` })
-        if (this.store.settings.notifyOnComplete && Notification.isSupported()) new Notification({ title: 'Pulse · Nyaa', body: `${fresh.length} new result(s) for ${watch.query}` }).show()
+        const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
+        this.emit({ type: 'toast', level: 'info', message: fillCopy(copy.nyaaWatchFound, { query: watch.query, count: fresh.length }) })
+        if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
+          try {
+            const notification = new Notification({
+              title: 'Pulse · Nyaa',
+              body: fillCopy(copy.nyaaNew, { query: watch.query, count: fresh.length }),
+              silent: false
+            })
+            notification.on('click', () => this.emit({ type: 'navigate', view: 'nyaa' }))
+            notification.show()
+          } catch {
+            /* notifications are best effort */
+          }
+        }
       }
     } catch (error) {
       console.warn('[nyaa-watch] check failed:', (error as Error).message)

@@ -40,6 +40,11 @@ if (!gotLock) {
 }
 function send(event: MainEvent): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
+    if (event.type === 'navigate') {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+      mainWindow.focus()
+    }
     mainWindow.webContents.send(IP.event, event)
   }
 }

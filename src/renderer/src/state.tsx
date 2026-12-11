@@ -292,8 +292,11 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
         case 'open-add':
           openAdd({ url: event.url })
           break
-        case 'navigate':
+        case 'navigate': {
+          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other']
+          if (views.includes(event.view as ViewId)) setView(event.view as ViewId)
           break
+        }
         case 'window:state':
           setMaximized(event.maximized)
           break

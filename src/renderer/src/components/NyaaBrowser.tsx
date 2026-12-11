@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Heart, Loader2, Magnet, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Heart, Loader2, Magnet, RefreshCw, Search, ShieldCheck } from 'lucide-react'
 import type { NyaaItem, NyaaResult } from '@shared/types'
 import { useApp } from '../state'
 import { cleanIpcError, cn } from '../lib/format'
@@ -76,6 +76,10 @@ export function NyaaBrowser(): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-line/60 px-5 py-3">
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[11px] text-warn" role="note">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span dir="auto">{t.nyaa.vpnHint}</span>
+        </div>
         <form className="flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); void refresh() }}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.nyaa.searchPlaceholder} className="field h-10 min-w-0 flex-1 px-3 text-[12px]" />
           <button type="submit" className="btn btn-primary h-10 px-4 text-[12px]" disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}{t.nyaa.search}</button>

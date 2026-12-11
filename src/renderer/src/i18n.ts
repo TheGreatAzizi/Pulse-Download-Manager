@@ -336,6 +336,7 @@ const en = {
   },
   nyaa: {
     searchPlaceholder: 'Search Nyaa…', search: 'Search', refresh: 'Refresh RSS', note: 'Live feed from nyaa.si. Search uses the official Nyaa RSS query.',
+    vpnHint: 'In some regions, including Iran, Nyaa may be unreachable. Use a VPN if the feed does not load.',
     results: 'results', download: 'Add torrent', open: 'Open on Nyaa', downloads: 'downloads', trusted: 'Trusted', added: 'Torrent added to downloads', error: 'Could not load the Nyaa RSS feed.',
     minSeeders: 'Min seeders', trustedOnly: 'Trusted only', allCategories: 'All categories', noFilterResults: 'No results match these filters.', saved: 'Saved torrents', save: 'Save torrent', unsave: 'Remove saved torrent',
     sortLabel: 'Sort by', sortNewest: 'Newest', sortSeeders: 'Most seeders', sortDownloads: 'Most downloaded', savedCount: '{count} saved',
@@ -947,6 +948,7 @@ const fa: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'جست‌وجو در Nyaa…', search: 'جست‌وجو', refresh: 'تازه‌سازی RSS', note: 'فید زنده از nyaa.si. جست‌وجو با RSS رسمی Nyaa انجام می‌شود.',
+    vpnHint: 'در بعضی مناطق از جمله ایران، ممکن است Nyaa در دسترس نباشد. اگر فید بارگذاری نشد، از VPN استفاده کنید.',
     results: 'نتیجه', download: 'افزودن تورنت', open: 'باز کردن در Nyaa', downloads: 'دانلود', trusted: 'معتبر', added: 'تورنت به دانلودها اضافه شد', error: 'بارگذاری فید RSS نیا انجام نشد.',
     minSeeders: 'حداقل سید', trustedOnly: 'فقط موارد معتبر', allCategories: 'همه دسته‌ها', noFilterResults: 'نتیجه‌ای با این فیلترها پیدا نشد.', saved: 'تورنت‌های ذخیره‌شده', save: 'ذخیره تورنت', unsave: 'حذف از ذخیره‌شده‌ها',
     sortLabel: 'مرتب‌سازی', sortNewest: 'جدیدترین', sortSeeders: 'بیشترین سید', sortDownloads: 'بیشترین دانلود', savedCount: '{count} ذخیره‌شده',
@@ -1554,6 +1556,7 @@ const ja: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'Nyaa を検索…', search: '検索', refresh: 'RSS を更新', note: 'nyaa.si の最新 RSS フィードです。検索には Nyaa 公式 RSS を使用します。',
+    vpnHint: 'イランなど一部の地域では Nyaa に接続できない場合があります。フィードが読み込まれない場合は VPN をお試しください。',
     results: '件', download: 'トレント追加', open: 'Nyaa で開く', downloads: 'ダウンロード', trusted: '認証済み', added: 'トレントをダウンロードに追加しました', error: 'Nyaa RSS を読み込めませんでした。',
     minSeeders: '最小シーダー数', trustedOnly: '認証済みのみ', allCategories: 'すべてのカテゴリ', noFilterResults: 'このフィルターに一致する結果はありません。', saved: '保存したトレント', save: 'トレントを保存', unsave: '保存から削除',
     sortLabel: '並べ替え', sortNewest: '新着順', sortSeeders: 'シーダー数順', sortDownloads: 'ダウンロード数順', savedCount: '保存数: {count}',
@@ -2161,6 +2164,7 @@ const ru: typeof en = {
   },
   nyaa: {
     searchPlaceholder: 'Поиск на Nyaa…', search: 'Поиск', refresh: 'Обновить RSS', note: 'Свежая RSS-лента nyaa.si. Поиск выполняется через официальный RSS Nyaa.',
+    vpnHint: 'В некоторых регионах, включая Иран, Nyaa может быть недоступен. Если лента не загружается, используйте VPN.',
     results: 'результатов', download: 'Добавить торрент', open: 'Открыть на Nyaa', downloads: 'загрузок', trusted: 'Проверено', added: 'Торрент добавлен в загрузки', error: 'Не удалось загрузить RSS Nyaa.',
     minSeeders: 'Мин. сидов', trustedOnly: 'Только проверенные', allCategories: 'Все категории', noFilterResults: 'Нет результатов по этим фильтрам.', saved: 'Сохранённые торренты', save: 'Сохранить торрент', unsave: 'Удалить из сохранённых',
     sortLabel: 'Сортировка', sortNewest: 'Сначала новые', sortSeeders: 'Больше сидов', sortDownloads: 'Больше загрузок', savedCount: 'Сохранено: {count}',
