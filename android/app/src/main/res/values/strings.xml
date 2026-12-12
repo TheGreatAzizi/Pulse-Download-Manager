@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="add_title">New download</string>
+    <string name="url_label">Link</string>
+    <string name="url_hint">https://example.com/file.zip</string>
+    <string name="file_name_label">File name (optional)</string>
+    <string name="connections_label">Connections</string>
+    <string name="add_action">Download</string>
+    <string name="cancel">Cancel</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="retry">Retry</string>
+    <string name="open_action">Open</string>
+    <string name="delete">Delete</string>
+    <string name="details">Details</string>
+    <string name="settings_title">Settings</string>
+    <string name="language">Language</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="default_connections">Default connections</string>
+    <string name="download_folder">Download folder</string>
+    <string name="folder_note">Files are saved in the Pulse folder inside the app storage on this device.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_completed">Completed</string>
+    <string name="filter_failed">Failed</string>
+    <string name="no_downloads">No downloads here yet. Tap + to add a link.</string>
+    <string name="header_speed">%1$d active · %2$s/s</string>
+    <string name="status_queued">Queued</string>
+    <string name="status_preparing">Preparing</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_error">Failed</string>
+    <string name="invalid_url">Enter a valid HTTP or HTTPS link.</string>
+    <string name="delete_confirm_title">Delete this download?</string>
+    <string name="delete_confirm_message">The task and its partial file will be removed from this device.</string>
+    <string name="size_unknown">Unknown size</string>
+    <string name="notif_channel">Downloads</string>
+    <string name="notif_title">Pulse is downloading</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="add_title">دانلود جدید</string>
+    <string name="url_label">لینک</string>
+    <string name="url_hint">https://example.com/file.zip</string>
+    <string name="file_name_label">نام فایل (اختیاری)</string>
+    <string name="connections_label">تعداد اتصال</string>
+    <string name="add_action">دانلود</string>
+    <string name="cancel">لغو</string>
+    <string name="pause">مکث</string>
+    <string name="resume">ادامه</string>
+    <string name="retry">تلاش دوباره</string>
+    <string name="open_action">باز کردن</string>
+    <string name="delete">حذف</string>
+    <string name="details">جزئیات</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="language">زبان</string>
+    <string name="theme">پوسته</string>
+    <string name="theme_system">سیستم</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="default_connections">تعداد اتصال پیش‌فرض</string>
+    <string name="download_folder">پوشه دانلود</string>
+    <string name="folder_note">فایل‌ها در پوشه Pulse داخل فضای ذخیره برنامه روی همین دستگاه ذخیره می‌شوند.</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_active">در حال انجام</string>
+    <string name="filter_completed">تمام‌شده</string>
+    <string name="filter_failed">ناموفق</string>
+    <string name="no_downloads">هنوز دانلودی اینجا نیست. برای افزودن لینک، روی + بزنید.</string>
+    <string name="header_speed">%1$d فعال · %2$s/s</string>
+    <string name="status_queued">در صف</string>
+    <string name="status_preparing">در حال آماده‌سازی</string>
+    <string name="status_downloading">در حال دانلود</string>
+    <string name="status_paused">متوقف</string>
+    <string name="status_completed">تمام‌شده</string>
+    <string name="status_error">ناموفق</string>
+    <string name="invalid_url">یک لینک معتبر HTTP یا HTTPS وارد کنید.</string>
+    <string name="delete_confirm_title">این دانلود حذف شود؟</string>
+    <string name="delete_confirm_message">تسک و فایل ناقص آن از این دستگاه حذف می‌شود.</string>
+    <string name="size_unknown">حجم نامشخص</string>
+    <string name="notif_channel">دانلودها</string>
+    <string name="notif_title">Pulse در حال دانلود است</string>
+</resources>

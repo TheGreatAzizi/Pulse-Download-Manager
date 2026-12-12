@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="add_title">新しいダウンロード</string>
+    <string name="url_label">リンク</string>
+    <string name="url_hint">https://example.com/file.zip</string>
+    <string name="file_name_label">ファイル名（任意）</string>
+    <string name="connections_label">接続数</string>
+    <string name="add_action">ダウンロード</string>
+    <string name="cancel">キャンセル</string>
+    <string name="pause">一時停止</string>
+    <string name="resume">再開</string>
+    <string name="retry">再試行</string>
+    <string name="open_action">開く</string>
+    <string name="delete">削除</string>
+    <string name="details">詳細</string>
+    <string name="settings_title">設定</string>
+    <string name="language">言語</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="default_connections">デフォルト接続数</string>
+    <string name="download_folder">ダウンロードフォルダー</string>
+    <string name="folder_note">ファイルはこの端末のアプリ内ストレージにある Pulse フォルダーに保存されます。</string>
+    <string name="filter_all">すべて</string>
+    <string name="filter_active">進行中</string>
+    <string name="filter_completed">完了</string>
+    <string name="filter_failed">失敗</string>
+    <string name="no_downloads">ダウンロードはまだありません。+ をタップしてリンクを追加してください。</string>
+    <string name="header_speed">%1$d 件アクティブ · %2$s/s</string>
+    <string name="status_queued">待機中</string>
+    <string name="status_preparing">準備中</string>
+    <string name="status_downloading">ダウンロード中</string>
+    <string name="status_paused">一時停止</string>
+    <string name="status_completed">完了</string>
+    <string name="status_error">失敗</string>
+    <string name="invalid_url">有効な HTTP または HTTPS リンクを入力してください。</string>
+    <string name="delete_confirm_title">このダウンロードを削除しますか？</string>
+    <string name="delete_confirm_message">タスクと部分ファイルがこの端末から削除されます。</string>
+    <string name="size_unknown">サイズ不明</string>
+    <string name="notif_channel">ダウンロード</string>
+    <string name="notif_title">Pulse がダウンロード中です</string>
+</resources>

@@ -8,3 +8,9 @@ resources/bin/ffmpeg
 resources/bin/ffmpeg.exe
 *.log
 .DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml

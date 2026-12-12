@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>One desktop app for downloads, streams, torrents and more.</strong><br>
-  Fast, local-first and open source. Available for Windows, macOS and Linux.
+  Fast, local-first and open source. Available for Windows, macOS, Linux and Android.
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@ Pulse is a desktop download manager built with Electron, React and TypeScript. I
 
 Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, browse Nyaa or Manhwa, and listen to podcasts with Podcast 2.0 chapters and transcripts, all from a consistent interface.
 
-**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows, macOS and Linux, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
+**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows, macOS, Linux and Android, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Get Pulse →</strong></a> &nbsp; · &nbsp;
@@ -145,6 +145,7 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 | Linux | `Pulse-*.deb` | Debian and Ubuntu package |
 | macOS | `Pulse-*-macos-universal.dmg` | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
 | macOS | `Pulse-*-macos-universal.zip` | Universal app archive without the DMG installer |
+| Android | `Pulse-*-android.apk` | Native Android app for direct downloads, sideload to install |
 | Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | Browser integration, load unpacked after extracting |
 | Firefox | `Pulse-Firefox-Extension-*.zip` | Browser integration, load temporarily from `about:debugging` |
 
@@ -244,6 +245,21 @@ Firefox removes temporary add-ons when the browser restarts. Load the add-on aga
 - Captured streams are stored per tab and cleared when the tab navigates or closes.
 - Takeover can be paused from the popup or disabled per domain in the extension options.
 - If Pulse is not running, the browser keeps the download.
+
+## Android app
+
+Pulse also ships a native Android app written in Kotlin (Jetpack Compose UI, OkHttp engine) in the `android/` folder. Electron does not run on Android, so this is a separate native build of the core download manager rather than the desktop app wrapped in a web view.
+
+What it does:
+
+- **Direct downloads:** multi-connection HTTP(S) downloads with per-segment progress, pause and resume (Range requests), speed display, and merging of parts when a download completes.
+- **Runs in the background:** a foreground service with a live progress notification keeps downloads going while you use other apps.
+- **Share to Pulse:** send a link from any app with the Android share sheet and Pulse offers to add it.
+- **Languages:** English, Persian (RTL), Japanese and Russian, with light, dark and system themes.
+
+Limitations of the first Android release: direct HTTP(S) links only. BitTorrent, YouTube and other video sites, FTP, Manhwa, Podcasts and Nyaa are not included yet, and finished files are saved in the Pulse folder inside the app storage on the device.
+
+The release APK is built by GitHub Actions and signed with the debug key, so Android asks you to allow installs from this source the first time (Settings → Apps → Special app access → Install unknown apps). To build it yourself, install JDK 17 and Android SDK 35, then run `./gradlew assembleDebug` inside `android/`; the APK lands in `android/app/build/outputs/apk/debug/`.
 
 ## Multi-network downloads
 
@@ -369,6 +385,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | `npm run dist:win` | Build the Windows NSIS installer and portable build |
 | `npm run dist:linux` | Build the Linux AppImage and `.deb` package |
 | `npm run dist:mac` | Build the macOS universal DMG and ZIP (run on macOS) |
+| `./gradlew assembleDebug` (in `android/`) | Build the Android APK (needs JDK 17 and Android SDK 35) |
 
 Build output is written to `dist/`.
 

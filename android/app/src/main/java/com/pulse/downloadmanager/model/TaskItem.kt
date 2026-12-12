@@ -1,0 +1,41 @@
+package com.pulse.downloadmanager.model
+
+enum class TaskStatus {
+    QUEUED,
+    PREPARING,
+    DOWNLOADING,
+    PAUSED,
+    COMPLETED,
+    ERROR
+}
+
+data class Segment(
+    val start: Long,
+    /** Inclusive end offset, or -1 when the total size is unknown. */
+    val end: Long,
+    var downloaded: Long = 0L
+) {
+    val length: Long get() = if (end >= 0) end - start + 1 else -1L
+    val isComplete: Boolean get() = end >= 0 && downloaded >= length
+}
+
+data class TaskItem(
+    val id: String,
+    val url: String,
+    var fileName: String,
+    var size: Long = -1L,
+    var downloaded: Long = 0L,
+    var speed: Long = 0L,
+    var status: TaskStatus = TaskStatus.QUEUED,
+    var connections: Int = 4,
+    var segments: List<Segment> = emptyList(),
+    var error: String? = null,
+    var filePath: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    var completedAt: Long? = null
+) {
+    val progressFraction: Float?
+        get() = if (size > 0) (downloaded.toFloat() / size.toFloat()).coerceIn(0f, 1f) else null
+    val isActive: Boolean
+        get() = status == TaskStatus.DOWNLOADING || status == TaskStatus.PREPARING || status == TaskStatus.QUEUED
+}
