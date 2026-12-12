@@ -6,6 +6,7 @@ import android.content.Intent
 import android.webkit.MimeTypeMap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +20,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -31,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -86,7 +93,8 @@ fun PulseRoot(sharedUrl: String?) {
     }
     PulseTheme(dark = dark) {
         val tasks by DownloadEngine.tasks.collectAsState()
-        var screen by remember { mutableStateOf("library") }
+        var section by remember { mutableStateOf("downloads") }
+        var settingsOpen by remember { mutableStateOf(false) }
         var showAdd by remember { mutableStateOf(sharedUrl != null) }
         var initialUrl by remember { mutableStateOf(sharedUrl ?: "") }
         var selectedId by remember { mutableStateOf<String?>(null) }
@@ -100,7 +108,7 @@ fun PulseRoot(sharedUrl: String?) {
             }
         }
 
-        if (screen == "settings") {
+        if (settingsOpen) {
             SettingsScreen(
                 themePref = themePref,
                 onTheme = { value ->
@@ -111,22 +119,64 @@ fun PulseRoot(sharedUrl: String?) {
                     Prefs.setLanguage(context, code)
                     (context as? Activity)?.recreate()
                 },
-                onBack = { screen = "library" }
+                onBack = { settingsOpen = false }
             )
         } else {
-            LibraryScreen(
-                tasks = tasks,
-                onAdd = {
-                    showAdd = true
-                    initialUrl = ""
-                },
-                onSettings = { screen = "settings" },
-                onPause = { DownloadEngine.pause(it) },
-                onResume = { DownloadEngine.resume(it) },
-                onDelete = { deleteId = it },
-                onDetails = { selectedId = it },
-                onOpen = { task -> openFile(context, task) }
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    when (section) {
+                        "video" -> YoutubeScreen()
+                        "torrents" -> TorrentScreen()
+                        "ftp" -> FtpScreen()
+                        "browse" -> BrowseScreen()
+                        else -> LibraryScreen(
+                            tasks = tasks,
+                            onAdd = {
+                                showAdd = true
+                                initialUrl = ""
+                            },
+                            onSettings = { settingsOpen = true },
+                            onPause = { DownloadEngine.pause(it) },
+                            onResume = { DownloadEngine.resume(it) },
+                            onDelete = { deleteId = it },
+                            onDetails = { selectedId = it },
+                            onOpen = { task -> openFile(context, task) }
+                        )
+                    }
+                }
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = section == "downloads",
+                        onClick = { section = "downloads" },
+                        icon = { Icon(Icons.Filled.List, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_downloads)) }
+                    )
+                    NavigationBarItem(
+                        selected = section == "video",
+                        onClick = { section = "video" },
+                        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_video)) }
+                    )
+                    NavigationBarItem(
+                        selected = section == "torrents",
+                        onClick = { section = "torrents" },
+                        icon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_torrents)) }
+                    )
+                    NavigationBarItem(
+                        selected = section == "ftp",
+                        onClick = { section = "ftp" },
+                        icon = { Icon(Icons.Filled.Send, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_ftp)) }
+                    )
+                    NavigationBarItem(
+                        selected = section == "browse",
+                        onClick = { section = "browse" },
+                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_browse)) }
+                    )
+                }
+            }
         }
 
         if (showAdd) {

@@ -1,0 +1,322 @@
+package com.pulse.downloadmanager.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import com.pulse.downloadmanager.R
+import com.pulse.downloadmanager.engine.TorrentEngine
+import com.pulse.downloadmanager.engine.YoutubeEngine
+import com.yausername.youtubedl_android.mapper.VideoInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Composable
+fun YoutubeScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<VideoInfo?>(null) }
+    var infoLoading by remember { mutableStateOf(false) }
+    var infoError by remember { mutableStateOf<String?>(null) }
+    val ready by YoutubeEngine.ready.collectAsState()
+    val initError by YoutubeEngine.initError.collectAsState()
+    val yt by YoutubeEngine.state.collectAsState()
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.nav_video), style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text(stringResource(R.string.url_label)) },
+            placeholder = { Text(stringResource(R.string.url_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (!ready) {
+            Text(stringResource(R.string.youtube_preparing), style = MaterialTheme.typography.bodyMedium)
+            if (!initError.isNullOrBlank()) {
+                Text(initError ?: "", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = ready && !infoLoading && url.trim().isNotBlank(),
+                onClick = {
+                    infoLoading = true
+                    infoError = null
+                    scope.launch {
+                        try {
+                            info = withContext(Dispatchers.IO) { YoutubeEngine.info(url.trim()) }
+                        } catch (e: Exception) {
+                            infoError = (e.message ?: e.javaClass.simpleName).take(300)
+                        } finally {
+                            infoLoading = false
+                        }
+                    }
+                }
+            ) { Text(stringResource(R.string.youtube_get_info)) }
+        }
+        if (infoLoading) {
+            Text(stringResource(R.string.loading))
+        }
+        if (!infoError.isNullOrBlank()) {
+            Text(infoError ?: "", color = MaterialTheme.colorScheme.error)
+        }
+        val current = info
+        if (current != null) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val thumb = current.thumbnail
+                    if (!thumb.isNullOrBlank()) {
+                        AsyncImage(
+                            model = thumb,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(180.dp)
+                        )
+                    }
+                    Text(current.title ?: "", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        listOfNotNull(
+                            current.uploader,
+                            if (current.duration > 0) "${current.duration}s" else null
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (ready) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = !yt.running && url.trim().isNotBlank(),
+                    onClick = { YoutubeEngine.download(url.trim(), audioOnly = false) }
+                ) { Text(stringResource(R.string.youtube_download_video)) }
+                Button(
+                    enabled = !yt.running && url.trim().isNotBlank(),
+                    onClick = { YoutubeEngine.download(url.trim(), audioOnly = true) }
+                ) { Text(stringResource(R.string.youtube_download_audio)) }
+            }
+        } else {
+            Text(stringResource(R.string.youtube_not_ready))
+        }
+        if (yt.running) {
+            LinearProgressIndicator(
+                progress = { yt.progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("${(yt.progress * 100).toInt()}%")
+            TextButton(onClick = { YoutubeEngine.cancel() }) {
+                Text(stringResource(R.string.youtube_cancel))
+            }
+        }
+        if (!yt.error.isNullOrBlank()) {
+            Text(yt.error ?: "", color = MaterialTheme.colorScheme.error)
+        }
+        if (!yt.filePath.isNullOrBlank()) {
+            Text(yt.filePath ?: "", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { openPath(context, yt.filePath ?: "") }) {
+                Text(stringResource(R.string.open_action))
+            }
+        }
+    }
+}
+
+@Composable
+fun TorrentScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var magnet by remember { mutableStateOf("") }
+    val torrents by TorrentEngine.torrents.collectAsState()
+    val busy by TorrentEngine.busy.collectAsState()
+    val error by TorrentEngine.error.collectAsState()
+
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.readBytes()
+                    }
+                    if (bytes != null) TorrentEngine.addTorrentBytes(bytes)
+                } catch (e: Exception) {
+                    Toast.makeText(context, e.message ?: "Torrent read failed", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.torrent_title), style = MaterialTheme.typography.headlineSmall)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = magnet,
+                onValueChange = { magnet = it },
+                label = { Text(stringResource(R.string.torrent_magnet_hint)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                enabled = magnet.trim().startsWith("magnet:?"),
+                onClick = {
+                    TorrentEngine.addMagnet(magnet.trim())
+                    magnet = ""
+                }
+            ) { Text(stringResource(R.string.torrent_add_magnet)) }
+        }
+        TextButton(onClick = { fileLauncher.launch(arrayOf("*/*")) }) {
+            Text(stringResource(R.string.torrent_add_file))
+        }
+        if (busy) {
+            Text(stringResource(R.string.torrent_fetching))
+        }
+        if (!error.isNullOrBlank()) {
+            Text(error ?: "", color = MaterialTheme.colorScheme.error)
+        }
+        if (torrents.isEmpty() && !busy) {
+            Text(stringResource(R.string.nothing_found), style = MaterialTheme.typography.bodyMedium)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(torrents, key = { it.hash }) { torrent ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            torrent.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (torrent.stateName == "fetching") {
+                            Text(stringResource(R.string.torrent_fetching), style = MaterialTheme.typography.bodySmall)
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            Text(
+                                "${fmtBytes(torrent.totalDone)} / ${fmtBytes(torrent.totalWanted)} · " +
+                                    "${fmtBytes(torrent.downloadRate.toLong())}/s · " +
+                                    stringResource(
+                                        R.string.torrent_seeds_peers,
+                                        torrent.seeds,
+                                        torrent.peers
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            LinearProgressIndicator(
+                                progress = { torrent.progress.coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!torrent.finished && torrent.stateName != "fetching") {
+                                if (torrent.paused) {
+                                    TextButton(onClick = { TorrentEngine.resume(torrent.hash) }) {
+                                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                        Text(stringResource(R.string.resume))
+                                    }
+                                } else {
+                                    TextButton(onClick = { TorrentEngine.pause(torrent.hash) }) {
+                                        Text(stringResource(R.string.pause))
+                                    }
+                                }
+                            }
+                            IconButton(onClick = { TorrentEngine.remove(torrent.hash) }) {
+                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun openPath(context: Context, path: String) {
+    val file = File(path)
+    if (!file.exists()) return
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+    val mime = android.webkit.MimeTypeMap.getSingleton()
+        .getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(path)))
+        } catch (_: Exception) {
+        }
+    }
+}
+
+internal fun fmtBytes(value: Long): String {
+    var size = value.toDouble()
+    val units = arrayOf("B", "KB", "MB", "GB", "TB")
+    var unit = 0
+    while (size >= 1024.0 && unit < units.size - 1) {
+        size /= 1024.0
+        unit++
+    }
+    val text = if (size >= 100 || unit == 0) size.toInt().toString()
+    else if (size >= 10) String.format("%.1f", size)
+    else String.format("%.2f", size)
+    return "$text ${units[unit]}"
+}

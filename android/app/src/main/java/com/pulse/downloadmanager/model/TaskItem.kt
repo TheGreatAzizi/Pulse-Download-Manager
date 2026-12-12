@@ -22,6 +22,15 @@ data class Segment(
 data class TaskItem(
     val id: String,
     val url: String,
+    /** "http" for direct downloads, "ftp" / "ftp-upload" for the FTP engine. */
+    var kind: String = "http",
+    var ftpHost: String = "",
+    var ftpPort: Int = 21,
+    var ftpUser: String = "",
+    var ftpPass: String = "",
+    var ftpPath: String = "",
+    var ftpTls: Boolean = false,
+    var localUri: String? = null,
     var fileName: String,
     var size: Long = -1L,
     var downloaded: Long = 0L,

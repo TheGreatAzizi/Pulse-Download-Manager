@@ -248,16 +248,22 @@ Firefox removes temporary add-ons when the browser restarts. Load the add-on aga
 
 ## Android app
 
-Pulse also ships a native Android app written in Kotlin (Jetpack Compose UI, OkHttp engine) in the `android/` folder. Electron does not run on Android, so this is a separate native build of the core download manager rather than the desktop app wrapped in a web view.
+Pulse also ships a native Android app written in Kotlin (Jetpack Compose UI, OkHttp engine) in the `android/` folder. Electron does not run on Android, so this is a separate native build rather than the desktop app wrapped in a web view.
 
 What it does:
 
 - **Direct downloads:** multi-connection HTTP(S) downloads with per-segment progress, pause and resume (Range requests), speed display, and merging of parts when a download completes.
+- **Video and audio:** paste a YouTube (or other yt-dlp supported) link to fetch its info and download the best video or MP3 audio. The yt-dlp and FFmpeg engines are embedded in the APK.
+- **Torrents:** add magnet links or `.torrent` files, watch progress, peer and seed counts, and pause or resume downloads with the built-in libtorrent engine.
+- **FTP and FTPS:** browse a server, download files with resume, and upload files picked from the device. FTP tasks appear in the main download list like other tasks.
+- **Manhwa:** search Asura Scans, open a series, and download chapters page by page into organized folders.
+- **Podcasts:** search Apple Podcasts, browse episodes, stream an episode in the app, or download it.
+- **Nyaa RSS:** browse and search the official Nyaa feed, then add a result to the built-in torrent client, copy its magnet link, or open its page.
 - **Runs in the background:** a foreground service with a live progress notification keeps downloads going while you use other apps.
 - **Share to Pulse:** send a link from any app with the Android share sheet and Pulse offers to add it.
 - **Languages:** English, Persian (RTL), Japanese and Russian, with light, dark and system themes.
 
-Limitations of the first Android release: direct HTTP(S) links only. BitTorrent, YouTube and other video sites, FTP, Manhwa, Podcasts and Nyaa are not included yet, and finished files are saved in the Pulse folder inside the app storage on the device.
+Limitations: finished files are saved in the Pulse folder inside the app storage on the device. The Android build cannot read browser cookies, so videos that require a YouTube sign-in may fail; torrent downloads always take the whole torrent (no per-file selection) and podcast chapters/transcripts are not shown yet. The APK is comparatively large (about 160 MB) because it embeds yt-dlp, FFmpeg and libtorrent for arm64 and x86_64.
 
 The release APK is built by GitHub Actions and signed with the debug key, so Android asks you to allow installs from this source the first time (Settings → Apps → Special app access → Install unknown apps). To build it yourself, install JDK 17 and Android SDK 35, then run `./gradlew assembleDebug` inside `android/`; the APK lands in `android/app/build/outputs/apk/debug/`.
 

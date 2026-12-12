@@ -141,12 +141,21 @@ object DownloadEngine {
     }
 
     fun pause(id: String) {
+        val task = find(id)
+        if (task != null && task.kind.startsWith("ftp")) {
+            FtpEngine.pause(id)
+            return
+        }
         jobs[id]?.cancel()
         // runTask's cancellation handler flips the status to PAUSED.
     }
 
     fun resume(id: String) {
         val task = find(id) ?: return
+        if (task.kind.startsWith("ftp")) {
+            FtpEngine.resume(id)
+            return
+        }
         if (task.status == TaskStatus.COMPLETED) return
         if (jobs.containsKey(id)) return
         if (task.segments.isEmpty()) {
@@ -207,6 +216,27 @@ object DownloadEngine {
     }
 
     private fun find(id: String): TaskItem? = _tasks.value.firstOrNull { it.id == id }
+
+    /** Public hooks for the FTP engine, which shares this task list. */
+    fun patchTask(id: String, transform: (TaskItem) -> TaskItem) {
+        updateTask(id, transform)
+    }
+
+    fun registerTask(task: TaskItem) {
+        synchronized(listLock) {
+            val exists = _tasks.value.any { it.id == task.id }
+            _tasks.value = if (exists) {
+                _tasks.value.map { if (it.id == task.id) task else it }
+            } else {
+                _tasks.value + task
+            }
+        }
+        persist()
+    }
+
+    fun persistTasks() = persist()
+
+    fun partFileFor(task: TaskItem, index: Int): File = partFile(task, index)
 
     private fun updateTask(id: String, transform: (TaskItem) -> TaskItem) {
         synchronized(listLock) {
