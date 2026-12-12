@@ -58,7 +58,16 @@ object YoutubeEngine {
     }
 
     suspend fun info(url: String): VideoInfo = withContext(Dispatchers.IO) {
-        YoutubeDL.getInstance().getInfo(url)
+        val request = YoutubeDLRequest(url)
+        applyCookies(request)
+        YoutubeDL.getInstance().getInfo(request)
+    }
+
+    private fun applyCookies(request: YoutubeDLRequest) {
+        val ctx = appContext ?: return
+        if (YoutubeCookies.hasCookies(ctx)) {
+            request.addOption("--cookies", YoutubeCookies.file(ctx).absolutePath)
+        }
     }
 
     fun download(url: String, audioOnly: Boolean) {
@@ -73,6 +82,7 @@ object YoutubeEngine {
                 val before = dir.listFiles()?.map { it.absolutePath }?.toSet() ?: emptySet()
                 val startedAt = System.currentTimeMillis()
                 val request = YoutubeDLRequest(url)
+                applyCookies(request)
                 request.addOption("--no-mtime")
                 request.addOption("-o", File(dir, "%(title).120B [%(id)s].%(ext)s").absolutePath)
                 if (audioOnly) {
@@ -98,10 +108,21 @@ object YoutubeEngine {
                             !Regex(".*\\.(part|tmp|ytdl|temp\\.mp4)$").containsMatchIn(it.name)
                     }
                     ?.maxByOrNull { it.lastModified() }
+                val published = if (produced != null) {
+                    val target = try {
+                        Storage.publishFile(ctx, produced, produced.name, "")
+                    } catch (_: Exception) {
+                        produced.absolutePath
+                    }
+                    if (target != produced.absolutePath) produced.delete()
+                    target
+                } else {
+                    null
+                }
                 _state.value = YtState(
                     running = false,
                     progress = 1f,
-                    filePath = produced?.absolutePath,
+                    filePath = published,
                     title = produced?.name
                 )
             } catch (e: YoutubeDLException) {

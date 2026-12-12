@@ -47,6 +47,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.pulse.downloadmanager.R
 import com.pulse.downloadmanager.engine.DownloadEngine
+import com.pulse.downloadmanager.engine.Storage
 import com.pulse.downloadmanager.model.TaskItem
 import com.pulse.downloadmanager.model.TaskStatus
 import java.io.File
@@ -566,6 +569,22 @@ private fun SettingsScreen(
     val context = LocalContext.current
     var connections by remember { mutableStateOf(Prefs.connections(context)) }
     var language by remember { mutableStateOf(Prefs.language(context)) }
+    var locationTick by remember { mutableStateOf(0) }
+    val locationLabel = remember(locationTick) { Storage.locationLabel(context) }
+    val hasCustomTree = remember(locationTick) { Storage.hasCustomTree(context) }
+    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+            }
+            Storage.setCustomTree(context, uri)
+            locationTick++
+        }
+    }
     val systemLabel = stringResource(R.string.theme_system)
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -626,21 +645,35 @@ private fun SettingsScreen(
             steps = 14
         )
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.download_folder), style = MaterialTheme.typography.titleSmall)
-        Text(
-            DownloadEngine.downloadDir(context).absolutePath,
-            style = MaterialTheme.typography.bodySmall
-        )
+        Text(stringResource(R.string.save_location), style = MaterialTheme.typography.titleSmall)
+        Text(locationLabel, style = MaterialTheme.typography.bodyMedium)
         Text(
             stringResource(R.string.folder_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { folderLauncher.launch(null) }) {
+                Text(stringResource(R.string.change_folder))
+            }
+            if (hasCustomTree) {
+                TextButton(onClick = {
+                    Storage.setCustomTree(context, null)
+                    locationTick++
+                }) {
+                    Text(stringResource(R.string.reset_folder))
+                }
+            }
+        }
     }
 }
 
 private fun openFile(context: Context, task: TaskItem) {
     val path = task.filePath ?: return
+    if (path.startsWith("content://")) {
+        openPath(context, path)
+        return
+    }
     val file = File(path)
     if (!file.exists()) return
     val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)

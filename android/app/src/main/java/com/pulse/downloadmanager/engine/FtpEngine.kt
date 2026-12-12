@@ -206,21 +206,27 @@ object FtpEngine {
                     raf.close()
                 }
                 client!!.completePendingCommand()
-                // Finalize: move the part file into place.
+                // Finalize: publish the part file to the save location.
                 val current = DownloadEngine.tasks.value.firstOrNull { it.id == id }
                 if (current != null) {
-                    val out = uniqueFinalFile(DownloadEngine.downloadDir(), current.fileName)
-                    if (!part.renameTo(out)) {
-                        part.inputStream().use { inp -> out.outputStream().use { inp.copyTo(it) } }
-                        part.delete()
+                    val ctx = appContext
+                    val published = if (ctx == null) {
+                        part.absolutePath
+                    } else {
+                        try {
+                            Storage.publishFile(ctx, part, current.fileName)
+                        } catch (_: Exception) {
+                            part.absolutePath
+                        }
                     }
+                    if (published != part.absolutePath) part.delete()
                     DownloadEngine.patchTask(id) { t ->
                         t.copy(
                             status = TaskStatus.COMPLETED,
                             speed = 0L,
                             error = null,
                             downloaded = if (t.size > 0) t.size else downloaded,
-                            filePath = out.absolutePath,
+                            filePath = published,
                             completedAt = System.currentTimeMillis()
                         )
                     }

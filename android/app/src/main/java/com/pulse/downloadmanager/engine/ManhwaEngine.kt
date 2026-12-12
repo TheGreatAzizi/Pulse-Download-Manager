@@ -156,6 +156,17 @@ object ManhwaEngine {
                     val bytes = resp.body?.bytes() ?: throw IllegalStateException("Empty image")
                     target.writeBytes(bytes)
                 }
+                try {
+                    val published = Storage.publishFile(
+                        DownloadEngine.context(),
+                        target,
+                        target.name,
+                        "Manhwa/${sanitize(details.item.title)}/${sanitize(chapter.name)}"
+                    )
+                    if (published != target.absolutePath) target.delete()
+                } catch (_: Exception) {
+                    // Keep the staged copy if publishing is unavailable.
+                }
             }
             onProgress(index + 1, pages.size)
         }

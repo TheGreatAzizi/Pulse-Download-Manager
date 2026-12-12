@@ -80,16 +80,17 @@ object DownloadEngine {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
         store = TaskStore(appContext)
-        dir = downloadDir(appContext)
+        dir = Storage.stagingDir(appContext)
         synchronized(listLock) {
             _tasks.value = store.load()
         }
     }
 
-    fun downloadDir(context: Context = appContext): File {
-        val base = context.getExternalFilesDir(null) ?: context.filesDir
-        return File(base, "Download").apply { mkdirs() }
-    }
+    fun context(): Context = appContext
+
+    /** Staging area for parts and in-progress engine output. Finished files
+     * are published to the user-visible save location by [Storage]. */
+    fun downloadDir(context: Context = appContext): File = Storage.stagingDir(context)
 
     fun add(url: String, fileName: String?, connections: Int): TaskItem {
         val parsed = URL(url.trim())
@@ -459,15 +460,24 @@ object DownloadEngine {
         val finalSegments = current.segments.map { seg ->
             seg.copy(downloaded = if (seg.length > 0) seg.length else seg.downloaded)
         }
+        val stagedLength = out.length()
+        val published = try {
+            Storage.publishFile(appContext, out, current.fileName)
+        } catch (_: Exception) {
+            out.absolutePath
+        }
+        if (published != out.absolutePath) {
+            out.delete()
+        }
         updateTask(id) { t ->
             t.copy(
                 status = TaskStatus.COMPLETED,
                 speed = 0L,
                 error = null,
-                filePath = out.absolutePath,
+                filePath = published,
                 completedAt = System.currentTimeMillis(),
                 segments = finalSegments,
-                downloaded = if (t.size > 0) t.size else out.length()
+                downloaded = if (t.size > 0) t.size else stagedLength
             )
         }
         speedMeters.remove(id)
@@ -482,7 +492,16 @@ object DownloadEngine {
             dir.listFiles()?.filter {
                 it.name.startsWith("${task.fileName}.part")
             }?.forEach { it.delete() }
-            task.filePath?.let { File(it).delete() }
+            task.filePath?.let { path ->
+                if (!path.startsWith("content://")) {
+                    try {
+                        appContext.contentResolver.delete(android.net.Uri.parse(path), null, null)
+                    } catch (_: Exception) {
+                        File(path).delete()
+                    }
+                    File(path).delete()
+                }
+            }
         } catch (_: Exception) {
         }
     }

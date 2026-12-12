@@ -85,4 +85,17 @@
     <string name="youtube_preparing">در حال آماده‌سازی موتور ویدیو…</string>
     <string name="youtube_not_ready">موتور ویدیو هنوز آماده نیست.</string>
     <string name="youtube_cancel">لغو دانلود</string>
+    <string name="done">تمام</string>
+    <string name="save_location">محل ذخیره</string>
+    <string name="change_folder">تغییر پوشه</string>
+    <string name="reset_folder">استفاده از پوشه دانلودها</string>
+    <string name="youtube_sign_in">ورود به یوتیوب</string>
+    <string name="youtube_import_cookies">وارد کردن cookies.txt</string>
+    <string name="youtube_clear_cookies">پاک کردن کوکی‌ها</string>
+    <string name="youtube_cookies_on">کوکی‌های یوتیوب روی این دستگاه ذخیره شده‌اند.</string>
+    <string name="cookies_saved_count">%1$d کوکی ذخیره شد</string>
+    <string name="cookies_none">کوکی پیدا نشد. اول وارد شوید.</string>
+    <string name="torrent_select_files">انتخاب فایل‌ها</string>
+    <string name="podcast_chapters">فصل‌ها</string>
+    <string name="podcast_transcript">متن گفتار</string>
 </resources>

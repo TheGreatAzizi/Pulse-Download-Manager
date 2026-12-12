@@ -30,8 +30,14 @@ data class PodcastEpisode(
     val description: String,
     val publishedAt: String,
     val durationSec: Long?,
-    val audioUrl: String
+    val audioUrl: String,
+    val chaptersUrl: String? = null,
+    val transcriptUrl: String? = null
 )
+
+data class PodcastChapter(val startSec: Double, val title: String)
+
+data class TranscriptCue(val startSec: Double, val text: String)
 
 object PodcastEngine {
     private const val ITUNES = "https://itunes.apple.com/search"
@@ -76,6 +82,8 @@ object PodcastEngine {
         var pubDate = ""
         var durationRaw = ""
         var audioUrl = ""
+        var chaptersUrl: String? = null
+        var transcriptUrl: String? = null
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
@@ -89,9 +97,17 @@ object PodcastEngine {
                             pubDate = ""
                             durationRaw = ""
                             audioUrl = ""
+                            chaptersUrl = null
+                            transcriptUrl = null
                         }
                         inItem && name.equals("enclosure", true) -> {
                             audioUrl = parser.getAttributeValue(null, "url") ?: audioUrl
+                        }
+                        inItem && name == "podcast:chapters" -> {
+                            chaptersUrl = parser.getAttributeValue(null, "url")?.takeIf { it.isNotBlank() }
+                        }
+                        inItem && name == "podcast:transcript" && transcriptUrl == null -> {
+                            transcriptUrl = parser.getAttributeValue(null, "url")?.takeIf { it.isNotBlank() }
                         }
                         inItem && (name == "itunes:duration" || name == "duration") -> {
                             durationRaw = parser.nextText().trim()
@@ -111,7 +127,9 @@ object PodcastEngine {
                                     description = stripHtml(description).take(600),
                                     publishedAt = pubDate,
                                     durationSec = parseDuration(durationRaw),
-                                    audioUrl = audioUrl
+                                    audioUrl = audioUrl,
+                                    chaptersUrl = chaptersUrl,
+                                    transcriptUrl = transcriptUrl
                                 )
                             )
                         }
@@ -122,6 +140,108 @@ object PodcastEngine {
             event = parser.next()
         }
         return out
+    }
+
+    suspend fun chapters(episode: PodcastEpisode): List<PodcastChapter> {
+        val url = episode.chaptersUrl ?: return emptyList()
+        val text = HttpUtil.getString(url, mapOf("User-Agent" to "Pulse Android"))
+        val root = JSONObject(text)
+        val arr = root.optJSONArray("chapters") ?: return emptyList()
+        val out = ArrayList<PodcastChapter>()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val start = item.optDouble("startTime", Double.NaN)
+            if (start.isNaN()) continue
+            out.add(PodcastChapter(startSec = start, title = item.optString("title").ifBlank { formatTime(start) }))
+        }
+        return out
+    }
+
+    suspend fun transcript(episode: PodcastEpisode): List<TranscriptCue> {
+        val url = episode.transcriptUrl ?: return emptyList()
+        val text = HttpUtil.getString(url, mapOf("User-Agent" to "Pulse Android"))
+        return parseTranscript(text, url)
+    }
+
+    private fun parseTranscript(text: String, url: String): List<TranscriptCue> {
+        val trimmed = text.trim()
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+            return parseJsonTranscript(trimmed)
+        }
+        // VTT and SRT share the same cue structure for our purposes.
+        val out = ArrayList<TranscriptCue>()
+        val lines = text.lineSequence().toList()
+        var index = 0
+        while (index < lines.size) {
+            val line = lines[index]
+            val arrow = line.indexOf("-->")
+            if (arrow > 0) {
+                val start = parseTimestamp(line.substring(0, arrow).trim())
+                val cueText = StringBuilder()
+                index++
+                while (index < lines.size && lines[index].isNotBlank()) {
+                    if (cueText.isNotEmpty()) cueText.append(' ')
+                    cueText.append(lines[index].trim())
+                    index++
+                }
+                val clean = stripHtml(cueText.toString())
+                if (start != null && clean.isNotBlank()) {
+                    out.add(TranscriptCue(startSec = start, text = clean))
+                }
+                continue
+            }
+            index++
+        }
+        return out.take(600)
+    }
+
+    private fun parseJsonTranscript(text: String): List<TranscriptCue> {
+        val out = ArrayList<TranscriptCue>()
+        try {
+            val segments: org.json.JSONArray? = when {
+                text.startsWith("{") -> {
+                    val root = JSONObject(text)
+                    root.optJSONArray("segments")
+                        ?: root.optJSONArray("cues")
+                        ?: root.optJSONArray("transcripts")
+                }
+                else -> {
+                    val root = org.json.JSONArray(text)
+                    root.optJSONObject(0)?.optJSONArray("segments") ?: root
+                }
+            }
+            if (segments != null) {
+                for (i in 0 until segments.length()) {
+                    val item = segments.optJSONObject(i) ?: continue
+                    val start = item.optDouble("start", Double.NaN)
+                    val cueText = item.optString("text").ifBlank { item.optString("caption") }
+                    if (!start.isNaN() && cueText.isNotBlank()) {
+                        out.add(TranscriptCue(startSec = start, text = cueText.trim()))
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out.take(600)
+    }
+
+    private fun parseTimestamp(raw: String): Double? {
+        val parts = raw.split(":").map { it.trim().replace(',', '.') }
+        if (parts.isEmpty() || parts.size > 3) return null
+        var total = 0.0
+        for (part in parts) {
+            val value = part.toDoubleOrNull() ?: return null
+            total = total * 60 + value
+        }
+        return total
+    }
+
+    private fun formatTime(seconds: Double): String {
+        val total = seconds.toLong()
+        val minutes = total / 60
+        val secs = total % 60
+        return if (minutes >= 60) "%d:%02d:%02d".format(minutes / 60, minutes % 60, secs)
+        else "%d:%02d".format(minutes, secs)
     }
 
     private fun stripHtml(value: String): String =
@@ -187,6 +307,12 @@ object PodcastPlayer {
     @Synchronized
     fun pause() {
         player?.pause()
+        publish()
+    }
+
+    @Synchronized
+    fun seekTo(positionMs: Long) {
+        player?.seekTo(positionMs.coerceAtLeast(0L))
         publish()
     }
 

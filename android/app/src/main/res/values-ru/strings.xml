@@ -85,4 +85,17 @@
     <string name="youtube_preparing">Подготовка видеодвижка…</string>
     <string name="youtube_not_ready">Видеодвижок ещё не готов.</string>
     <string name="youtube_cancel">Отменить загрузку</string>
+    <string name="done">Готово</string>
+    <string name="save_location">Место сохранения</string>
+    <string name="change_folder">Изменить папку</string>
+    <string name="reset_folder">Использовать папку загрузок</string>
+    <string name="youtube_sign_in">Войти в YouTube</string>
+    <string name="youtube_import_cookies">Импортировать cookies.txt</string>
+    <string name="youtube_clear_cookies">Очистить куки</string>
+    <string name="youtube_cookies_on">Куки YouTube сохранены на устройстве.</string>
+    <string name="cookies_saved_count">Сохранено куки: %1$d</string>
+    <string name="cookies_none">Куки не найдены. Сначала войдите.</string>
+    <string name="torrent_select_files">Выберите файлы</string>
+    <string name="podcast_chapters">Главы</string>
+    <string name="podcast_transcript">Транскрипт</string>
 </resources>

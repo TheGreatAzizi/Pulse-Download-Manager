@@ -12,5 +12,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+android/pulse-release.keystore
+*.keystore
 android/.idea/
 *.iml

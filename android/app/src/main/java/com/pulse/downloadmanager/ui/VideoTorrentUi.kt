@@ -13,14 +13,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,6 +50,7 @@ import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.pulse.downloadmanager.R
 import com.pulse.downloadmanager.engine.TorrentEngine
+import com.pulse.downloadmanager.engine.YoutubeCookies
 import com.pulse.downloadmanager.engine.YoutubeEngine
 import com.yausername.youtubedl_android.mapper.VideoInfo
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +69,32 @@ fun YoutubeScreen() {
     val ready by YoutubeEngine.ready.collectAsState()
     val initError by YoutubeEngine.initError.collectAsState()
     val yt by YoutubeEngine.state.collectAsState()
+    var cookiesTick by remember { mutableStateOf(0) }
+    val hasCookies = remember(cookiesTick) { YoutubeCookies.hasCookies(context) }
+    val loginLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        cookiesTick++
+    }
+    val cookiesImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val count = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            YoutubeCookies.importFrom(context, input)
+                        } ?: 0
+                    }
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.cookies_saved_count, count),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    cookiesTick++
+                } catch (e: Exception) {
+                    Toast.makeText(context, e.message ?: "Import failed", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -78,6 +109,23 @@ fun YoutubeScreen() {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = {
+                loginLauncher.launch(Intent(context, LoginActivity::class.java))
+            }) { Text(stringResource(R.string.youtube_sign_in)) }
+            TextButton(onClick = {
+                cookiesImportLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
+            }) { Text(stringResource(R.string.youtube_import_cookies)) }
+            if (hasCookies) {
+                TextButton(onClick = {
+                    YoutubeCookies.clear(context)
+                    cookiesTick++
+                }) { Text(stringResource(R.string.youtube_clear_cookies)) }
+            }
+        }
+        if (hasCookies) {
+            Text(stringResource(R.string.youtube_cookies_on), style = MaterialTheme.typography.bodySmall)
+        }
         if (!ready) {
             Text(stringResource(R.string.youtube_preparing), style = MaterialTheme.typography.bodyMedium)
             if (!initError.isNullOrBlank()) {
@@ -185,7 +233,7 @@ fun TorrentScreen() {
                     val bytes = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.readBytes()
                     }
-                    if (bytes != null) TorrentEngine.addTorrentBytes(bytes)
+                    if (bytes != null) TorrentEngine.prepareTorrentBytes(bytes)
                 } catch (e: Exception) {
                     Toast.makeText(context, e.message ?: "Torrent read failed", Toast.LENGTH_LONG).show()
                 }
@@ -212,7 +260,7 @@ fun TorrentScreen() {
             Button(
                 enabled = magnet.trim().startsWith("magnet:?"),
                 onClick = {
-                    TorrentEngine.addMagnet(magnet.trim())
+                    TorrentEngine.prepareMagnet(magnet.trim())
                     magnet = ""
                 }
             ) { Text(stringResource(R.string.torrent_add_magnet)) }
@@ -285,9 +333,65 @@ fun TorrentScreen() {
             }
         }
     }
+
+    val pending by TorrentEngine.pending.collectAsState()
+    val current = pending
+    if (current != null) {
+        var selected by remember(current.hash) { mutableStateOf(current.files.indices.toSet()) }
+        AlertDialog(
+            onDismissRequest = { TorrentEngine.cancelPending() },
+            title = { Text(stringResource(R.string.torrent_select_files)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(current.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(current.files, key = { index, _ -> "$index" }) { index, file ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = index in selected,
+                                    onCheckedChange = { checked ->
+                                        selected = if (checked) selected + index else selected - index
+                                    }
+                                )
+                                Column {
+                                    Text(file.path, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        fmtBytes(file.size.coerceAtLeast(0L)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { TorrentEngine.confirmPending(selected) }) {
+                    Text(stringResource(R.string.add_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { TorrentEngine.cancelPending() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
 }
 
 internal fun openPath(context: Context, path: String) {
+    if (path.startsWith("content://")) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(path), "*/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+        }
+        return
+    }
     val file = File(path)
     if (!file.exists()) return
     val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)

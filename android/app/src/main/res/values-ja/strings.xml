@@ -85,4 +85,17 @@
     <string name="youtube_preparing">動画エンジンを準備中…</string>
     <string name="youtube_not_ready">動画エンジンの準備ができていません。</string>
     <string name="youtube_cancel">ダウンロードをキャンセル</string>
+    <string name="done">完了</string>
+    <string name="save_location">保存場所</string>
+    <string name="change_folder">フォルダーを変更</string>
+    <string name="reset_folder">ダウンロードフォルダーを使用</string>
+    <string name="youtube_sign_in">YouTube にサインイン</string>
+    <string name="youtube_import_cookies">cookies.txt をインポート</string>
+    <string name="youtube_clear_cookies">クッキーをクリア</string>
+    <string name="youtube_cookies_on">YouTube クッキーがこの端末に保存されています。</string>
+    <string name="cookies_saved_count">%1$d 件のクッキーを保存しました</string>
+    <string name="cookies_none">クッキーが見つかりません。先にサインインしてください。</string>
+    <string name="torrent_select_files">ファイルを選択</string>
+    <string name="podcast_chapters">チャプター</string>
+    <string name="podcast_transcript">トランスクリプト</string>
 </resources>

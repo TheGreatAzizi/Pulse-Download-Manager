@@ -85,4 +85,17 @@
     <string name="youtube_preparing">Preparing video engine…</string>
     <string name="youtube_not_ready">Video engine is not ready yet.</string>
     <string name="youtube_cancel">Cancel download</string>
+    <string name="done">Done</string>
+    <string name="save_location">Save location</string>
+    <string name="change_folder">Change folder</string>
+    <string name="reset_folder">Use Downloads folder</string>
+    <string name="youtube_sign_in">Sign in to YouTube</string>
+    <string name="youtube_import_cookies">Import cookies.txt</string>
+    <string name="youtube_clear_cookies">Clear cookies</string>
+    <string name="youtube_cookies_on">YouTube cookies are saved on this device.</string>
+    <string name="cookies_saved_count">%1$d cookies saved</string>
+    <string name="cookies_none">No cookies found. Sign in first.</string>
+    <string name="torrent_select_files">Select files</string>
+    <string name="podcast_chapters">Chapters</string>
+    <string name="podcast_transcript">Transcript</string>
 </resources>

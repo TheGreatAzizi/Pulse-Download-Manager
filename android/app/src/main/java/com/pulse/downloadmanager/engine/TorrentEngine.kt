@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.libtorrent4j.Priority
 import org.libtorrent4j.SessionManager
 import org.libtorrent4j.Sha1Hash
 import org.libtorrent4j.TorrentInfo
@@ -31,13 +32,25 @@ data class TorrentUi(
     val stateName: String = ""
 )
 
+data class TorrentFileEntry(val path: String, val size: Long)
+
+data class PendingSelection(
+    val hash: String,
+    val name: String,
+    val files: List<TorrentFileEntry>,
+    val magnet: String?,
+    val torrentBytes: ByteArray
+)
+
 object TorrentEngine {
     private data class Record(
         val hash: String,
         var name: String,
         val magnet: String?,
         val torrentFilePath: String?,
-        var paused: Boolean = false
+        var paused: Boolean = false,
+        var published: Boolean = false,
+        var publishedPath: String? = null
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -45,6 +58,7 @@ object TorrentEngine {
     private var appContext: Context? = null
     private val records = ArrayList<Record>()
     private val lock = Any()
+    private val publishing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private val _torrents = MutableStateFlow<List<TorrentUi>>(emptyList())
     val torrents: StateFlow<List<TorrentUi>> = _torrents
@@ -52,6 +66,8 @@ object TorrentEngine {
     val error: StateFlow<String?> = _error
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
+    private val _pending = MutableStateFlow<PendingSelection?>(null)
+    val pending: StateFlow<PendingSelection?> = _pending
 
     fun init(context: Context) {
         if (session != null) return
@@ -85,6 +101,7 @@ object TorrentEngine {
         }
     }
 
+    /** One-tap add used by the Nyaa screen: downloads every file. */
     fun addMagnet(magnet: String) {
         val uri = magnet.trim()
         if (!uri.startsWith("magnet:?")) {
@@ -92,46 +109,46 @@ object TorrentEngine {
             return
         }
         launchBusy {
-            val manager = requireSession()
-            val tmpDir = File(appContext!!.cacheDir, "magnet-tmp").apply { mkdirs() }
-            val bytes = manager.fetchMagnet(uri, 30, tmpDir)
-                ?: throw IllegalStateException("Timed out fetching torrent metadata")
-            val info = TorrentInfo.bdecode(bytes)
-            val hash = info.infoHash().toHex().lowercase()
-            synchronized(lock) {
-                if (records.any { it.hash == hash }) return@launchBusy
-                records.add(Record(hash = hash, name = info.name(), magnet = uri, torrentFilePath = null))
-            }
-            persist()
-            manager.download(info, saveDir())
-            refresh()
+            val bytes = fetchMagnetBytes(uri)
+            addInfoBytes(bytes, uri, selected = null)
         }
     }
 
     fun addTorrentBytes(bytes: ByteArray) {
         launchBusy {
-            val manager = requireSession()
-            val info = TorrentInfo(bytes)
-            val hash = info.infoHash().toHex().lowercase()
-            val ctx = appContext!!
-            val dir = File(ctx.filesDir, "torrent-files").apply { mkdirs() }
-            val stored = File(dir, "$hash.torrent")
-            if (!stored.exists()) stored.writeBytes(bytes)
-            synchronized(lock) {
-                if (records.any { it.hash == hash }) return@launchBusy
-                records.add(
-                    Record(
-                        hash = hash,
-                        name = info.name(),
-                        magnet = null,
-                        torrentFilePath = stored.absolutePath
-                    )
-                )
-            }
-            persist()
-            manager.download(info, saveDir())
-            refresh()
+            addInfoBytes(bytes, magnet = null, selected = null)
         }
+    }
+
+    /** Fetches metadata and waits for the user to pick files. */
+    fun prepareMagnet(magnet: String) {
+        val uri = magnet.trim()
+        if (!uri.startsWith("magnet:?")) {
+            _error.value = "Invalid magnet link"
+            return
+        }
+        launchBusy {
+            val bytes = fetchMagnetBytes(uri)
+            _pending.value = makePending(bytes, uri)
+        }
+    }
+
+    fun prepareTorrentBytes(bytes: ByteArray) {
+        launchBusy {
+            _pending.value = makePending(bytes, magnet = null)
+        }
+    }
+
+    fun confirmPending(selected: Set<Int>) {
+        val pending = _pending.value ?: return
+        launchBusy {
+            addInfoBytes(pending.torrentBytes, pending.magnet, selected)
+            _pending.value = null
+        }
+    }
+
+    fun cancelPending() {
+        _pending.value = null
     }
 
     fun pause(hash: String) {
@@ -206,6 +223,63 @@ object TorrentEngine {
     private fun requireSession(): SessionManager =
         session ?: throw IllegalStateException("Torrent engine is starting, try again in a moment")
 
+    private fun fetchMagnetBytes(uri: String): ByteArray {
+        val manager = requireSession()
+        val tmpDir = File(appContext!!.cacheDir, "magnet-tmp").apply { mkdirs() }
+        return manager.fetchMagnet(uri, 30, tmpDir)
+            ?: throw IllegalStateException("Timed out fetching torrent metadata")
+    }
+
+    private fun makePending(bytes: ByteArray, magnet: String?): PendingSelection {
+        val info = TorrentInfo(bytes)
+        val storage = info.files()
+        val files = (0 until storage.numFiles()).map { index ->
+            TorrentFileEntry(path = storage.filePath(index), size = storage.fileSize(index))
+        }
+        return PendingSelection(
+            hash = info.infoHash().toHex().lowercase(),
+            name = info.name(),
+            files = files,
+            magnet = magnet,
+            torrentBytes = bytes
+        )
+    }
+
+    private fun addInfoBytes(bytes: ByteArray, magnet: String?, selected: Set<Int>?) {
+        val manager = requireSession()
+        val info = TorrentInfo(bytes)
+        val hash = info.infoHash().toHex().lowercase()
+        val ctx = appContext!!
+        val dir = File(ctx.filesDir, "torrent-files").apply { mkdirs() }
+        val stored = File(dir, "$hash.torrent")
+        if (!stored.exists()) stored.writeBytes(bytes)
+        synchronized(lock) {
+            if (records.any { it.hash == hash }) return
+            records.add(
+                Record(
+                    hash = hash,
+                    name = info.name(),
+                    magnet = magnet,
+                    torrentFilePath = stored.absolutePath
+                )
+            )
+        }
+        persist()
+        manager.download(info, saveDir())
+        if (selected != null) {
+            val storage = info.files()
+            val priorities = Priority.array(Priority.IGNORE, storage.numFiles())
+            for (index in selected) {
+                if (index in priorities.indices) priorities[index] = Priority.DEFAULT
+            }
+            try {
+                manager.find(Sha1Hash.parseHex(hash))?.prioritizeFiles(priorities)
+            } catch (_: Exception) {
+            }
+        }
+        refresh()
+    }
+
     private fun saveDir(): File =
         File(DownloadEngine.downloadDir(appContext!!), "Torrents").apply { mkdirs() }
 
@@ -264,6 +338,55 @@ object TorrentEngine {
             }
         }
         _torrents.value = ui
+        // Publish finished torrents into the user-visible save location once.
+        for (item in ui) {
+            if (item.finished && !publishing.contains(item.hash)) {
+                val record = snapshot.firstOrNull { it.hash == item.hash }
+                if (record != null && !record.published) {
+                    publishing.add(item.hash)
+                    scope.launch {
+                        try {
+                            publishFinished(record)
+                        } catch (_: Exception) {
+                        } finally {
+                            publishing.remove(item.hash)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun publishFinished(record: Record) {
+        val ctx = appContext ?: return
+        val base = saveDir()
+        val root = File(base, record.name)
+        val source = when {
+            root.exists() -> root
+            base.exists() -> base.listFiles()?.firstOrNull { it.name == record.name }
+            else -> null
+        } ?: return
+        val published = try {
+            if (source.isDirectory) {
+                Storage.publishDirectory(ctx, source, source.name)
+            } else {
+                val uri = Storage.publishFile(ctx, source, source.name, "Torrents")
+                source.delete()
+                uri
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (published != null) {
+            synchronized(lock) {
+                records.firstOrNull { it.hash == record.hash }?.apply {
+                    this.published = true
+                    publishedPath = published
+                }
+            }
+            persist()
+            refresh()
+        }
     }
 
     private fun persist() {
@@ -279,6 +402,8 @@ object TorrentEngine {
                     o.put("magnet", r.magnet ?: JSONObject.NULL)
                     o.put("torrentFilePath", r.torrentFilePath ?: JSONObject.NULL)
                     o.put("paused", r.paused)
+                    o.put("published", r.published)
+                    o.put("publishedPath", r.publishedPath ?: JSONObject.NULL)
                     arr.put(o)
                 }
             }
@@ -304,7 +429,9 @@ object TorrentEngine {
                             name = o.optString("name", "torrent"),
                             magnet = if (o.has("magnet") && !o.isNull("magnet")) o.optString("magnet") else null,
                             torrentFilePath = if (o.has("torrentFilePath") && !o.isNull("torrentFilePath")) o.optString("torrentFilePath") else null,
-                            paused = o.optBoolean("paused", false)
+                            paused = o.optBoolean("paused", false),
+                            published = o.optBoolean("published", false),
+                            publishedPath = if (o.has("publishedPath") && !o.isNull("publishedPath")) o.optString("publishedPath") else null
                         )
                     )
                 }

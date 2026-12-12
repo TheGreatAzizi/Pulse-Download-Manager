@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,8 +58,10 @@ import com.pulse.downloadmanager.engine.MangaItem
 import com.pulse.downloadmanager.engine.NyaaEngine
 import com.pulse.downloadmanager.engine.NyaaItem
 import com.pulse.downloadmanager.engine.PodcastEngine
+import com.pulse.downloadmanager.engine.PodcastChapter
 import com.pulse.downloadmanager.engine.PodcastEpisode
 import com.pulse.downloadmanager.engine.PodcastPlayer
+import com.pulse.downloadmanager.engine.TranscriptCue
 import com.pulse.downloadmanager.engine.PodcastShow
 import com.pulse.downloadmanager.engine.TorrentEngine
 import kotlinx.coroutines.Dispatchers
@@ -210,6 +213,11 @@ private fun PodcastScreen(onBack: () -> Unit) {
 
 @Composable
 private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var chaptersEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
+    var chaptersData by remember { mutableStateOf<List<PodcastChapter>>(emptyList()) }
+    var transcriptEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
+    var transcriptData by remember { mutableStateOf<List<TranscriptCue>>(emptyList()) }
     var episodes by remember(show.feedUrl) { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
     var loading by remember(show.feedUrl) { mutableStateOf(true) }
     var error by remember(show.feedUrl) { mutableStateOf<String?>(null) }
@@ -257,11 +265,116 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                             TextButton(onClick = {
                                 DownloadEngine.add(episode.audioUrl, episodeFileName(episode), 4)
                             }) { Text(stringResource(R.string.download_chapter)) }
+                            if (episode.chaptersUrl != null) {
+                                TextButton(onClick = {
+                                    chaptersEpisode = episode
+                                    chaptersData = emptyList()
+                                    scope.launch {
+                                        try {
+                                            chaptersData = PodcastEngine.chapters(episode)
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                }) { Text(stringResource(R.string.podcast_chapters)) }
+                            }
+                            if (episode.transcriptUrl != null) {
+                                TextButton(onClick = {
+                                    transcriptEpisode = episode
+                                    transcriptData = emptyList()
+                                    scope.launch {
+                                        try {
+                                            transcriptData = PodcastEngine.transcript(episode)
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                }) { Text(stringResource(R.string.podcast_transcript)) }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    val chapterEpisode = chaptersEpisode
+    if (chapterEpisode != null) {
+        AlertDialog(
+            onDismissRequest = { chaptersEpisode = null },
+            title = { Text(stringResource(R.string.podcast_chapters)) },
+            text = {
+                if (chaptersData.isEmpty()) {
+                    Text(stringResource(R.string.loading))
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(chaptersData, key = { it.startSec }) { chapter ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (playing.url != chapterEpisode.audioUrl) {
+                                            PodcastPlayer.toggle(chapterEpisode.audioUrl)
+                                        }
+                                        PodcastPlayer.seekTo((chapter.startSec * 1000).toLong())
+                                        chaptersEpisode = null
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(formatDuration(chapter.startSec.toLong()), style = MaterialTheme.typography.bodySmall)
+                                Spacer(Modifier.width(12.dp))
+                                Text(chapter.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { chaptersEpisode = null }) { Text(stringResource(R.string.done)) }
+            }
+        )
+    }
+
+    if (transcriptEpisode != null) {
+        AlertDialog(
+            onDismissRequest = { transcriptEpisode = null },
+            title = { Text(stringResource(R.string.podcast_transcript)) },
+            text = {
+                if (transcriptData.isEmpty()) {
+                    Text(stringResource(R.string.loading))
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(transcriptData, key = { it.startSec }) { cue ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val ep = transcriptEpisode
+                                        if (ep != null) {
+                                            if (playing.url != ep.audioUrl) {
+                                                PodcastPlayer.toggle(ep.audioUrl)
+                                            }
+                                            PodcastPlayer.seekTo((cue.startSec * 1000).toLong())
+                                        }
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    formatDuration(cue.startSec.toLong()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(cue.text, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { transcriptEpisode = null }) { Text(stringResource(R.string.done)) }
+            }
+        )
     }
 }
 
