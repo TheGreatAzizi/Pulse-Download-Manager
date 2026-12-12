@@ -198,6 +198,7 @@ Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It works like 
 - **Context menus:** send a link, image, video or audio file, the current page, a text selection, or every link on a page.
 - **Multi-link selection:** highlight one or more links or any text that contains links, right-click, and choose **Send selected links to Pulse**. The selection is collected from the page, so link text works without copying the destination URL.
 - **Stream capture:** Pulse watches for `.m3u8` and `.mpd` requests and lists them in the popup. Choose a stream and send it to Pulse as an HLS/DASH download.
+- **YouTube cookies:** when you send a YouTube link or page from the extension, the browser YouTube and Google cookies travel with that task and Pulse passes them to yt-dlp as a cookie file, so videos behind a sign-in check download with your existing browser session and no extra setup.
 - **Popup:** connection status, current page, an **Add a link** field, captured streams, active downloads, and a takeover switch.
 - **Shortcut:** `Alt+Shift+P` sends the current page.
 - **Domain exclusions:** disable takeover for specific sites in the extension options.
@@ -236,7 +237,7 @@ Firefox removes temporary add-ons when the browser restarts. Load the add-on aga
 
 - Pulse runs a local WebSocket bridge on `127.0.0.1`, using the first free port from `19527` to `19530`.
 - The bridge accepts the fixed Chrome extension origin derived from the public key in the Chrome manifest. Firefox assigns a random `moz-extension://` origin per profile, so the bridge accepts that scheme as well. Web pages cannot use either scheme, and the bridge also checks the local Host header.
-- Cookies, referrer and user agent are forwarded only for the download you send to Pulse.
+- Cookies, referrer and user agent are forwarded only for the download you send to Pulse. For YouTube links the extension sends the structured cookies for `youtube.com` and `google.com` instead of a header; Pulse stores them with the task in its local state (like the Cookie header on normal tasks), writes a temporary cookie file for yt-dlp during that task, and deletes the file when the run ends. A cookies.txt file or browser profile chosen in Settings still applies to tasks added inside Pulse.
 - Captured streams are stored per tab and cleared when the tab navigates or closes.
 - Takeover can be paused from the popup or disabled per domain in the extension options.
 - If Pulse is not running, the browser keeps the download.

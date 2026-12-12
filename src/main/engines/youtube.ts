@@ -2,7 +2,14 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, promises as fs } from 'node:fs'
 import { isAbsolute, join, resolve as resolvePath } from 'node:path'
 import { app } from 'electron'
-import type { Settings, YoutubeFormatOption, YoutubeProbe, YoutubeMeta } from '@shared/types'
+import type {
+  BrowserCookie,
+  DownloadTask,
+  Settings,
+  YoutubeFormatOption,
+  YoutubeProbe,
+  YoutubeMeta
+} from '@shared/types'
 import { manifestKind } from '@shared/urls'
 import type { EngineHost, TaskHandle } from './http'
 import { ensureDir, sanitizeFileName } from '../util'
@@ -65,7 +72,7 @@ function formatRank(format: RawFormat): number {
 function friendlyYoutubeError(raw: string): string {
   const text = (raw || '').replace(/\s+/g, ' ').trim()
   if (/sign in to confirm|not a bot|confirm you.{0,3}re not a bot/i.test(text)) {
-    return 'YouTube requested a sign-in check. Open Settings → Tools and add cookies (pick your browser or a cookies.txt file), then retry.'
+    return 'YouTube requested a sign-in check. Add cookies in Settings → Tools (your browser or a cookies.txt file), or send the page from the Pulse browser extension while signed in, then retry.'
   }
   if (/private video|members[- ]only|join this channel/i.test(text)) {
     return 'This video is private or members-only. Add cookies from an account with access in Settings → Tools.'
@@ -349,15 +356,102 @@ export class YoutubeEngine {
     }
   }
 
-  private async cookieArgs(): Promise<string[]> {
+  /**
+   * Renders an extension-captured cookie jar as a Netscape cookies.txt.
+   * Expired entries are dropped; httpOnly cookies keep the `#HttpOnly_`
+   * prefix yt-dlp understands.
+   */
+  private jarToNetscape(jar: BrowserCookie[]): string {
+    const now = Math.floor(Date.now() / 1000)
+    const lines: string[] = []
+    for (const cookie of jar) {
+      const domain = String(cookie.domain || '')
+        .replace(/[\t\r\n]/g, '')
+        .trim()
+        .toLowerCase()
+      const name = String(cookie.name || '').replace(/[\t\r\n=;]/g, '')
+      const value = String(cookie.value || '').replace(/[\t\r\n]/g, '')
+      if (!domain || !name) continue
+      const expires = Number(cookie.expires) || 0
+      if (expires > 0 && expires <= now) continue
+      const path = String(cookie.path || '/').replace(/[\t\r\n]/g, '') || '/'
+      const prefix = cookie.httpOnly ? '#HttpOnly_' : ''
+      lines.push(
+        `${prefix}${domain}\t${domain.startsWith('.') ? 'TRUE' : 'FALSE'}\t${path}\t${
+          cookie.secure ? 'TRUE' : 'FALSE'
+        }\t${expires > 0 ? Math.floor(expires) : 0}\t${name}\t${value}`
+      )
+    }
+    return lines.length ? `${lines.join('\n')}\n` : ''
+  }
+
+  /** Writes a cookie jar to a throwaway file in userData that the caller deletes. */
+  private async jarCookieFile(jar: BrowserCookie[], fileName: string): Promise<string | null> {
+    const text = this.jarToNetscape(jar)
+    if (!text) return null
+    try {
+      const dir = join(app.getPath('userData'), 'cookies')
+      await fs.mkdir(dir, { recursive: true })
+      const path = join(dir, fileName.replace(/[^a-zA-Z0-9._-]/g, '_'))
+      await fs.writeFile(path, text, 'utf8')
+      return path
+    } catch {
+      return null
+    }
+  }
+
+  /** Parses a raw Cookie header into jar entries scoped to the URL host. */
+  private jarFromHeader(header: string, url: string): BrowserCookie[] {
+    let host = ''
+    try {
+      host = new URL(url).hostname.toLowerCase()
+    } catch {
+      return []
+    }
+    if (!host) return []
+    host = host.replace(/^www\./, '')
+    const jar: BrowserCookie[] = []
+    for (const part of header.split(';')) {
+      const eq = part.indexOf('=')
+      if (eq <= 0) continue
+      const name = part.slice(0, eq).trim()
+      const value = part.slice(eq + 1).trim()
+      if (!name || !value) continue
+      jar.push({
+        name,
+        value,
+        domain: `.${host}`,
+        path: '/',
+        expires: 0,
+        httpOnly: false,
+        secure: true
+      })
+    }
+    return jar
+  }
+
+  /**
+   * Cookie source priority: cookies captured by the browser extension for
+   * this exact task, then the configured cookies.txt file, then a browser
+   * profile. Extension jars are materialized to a temp file the caller
+   * deletes after the run.
+   */
+  private async cookieArgs(
+    task?: DownloadTask
+  ): Promise<{ args: string[]; file?: string; fromJar?: boolean }> {
+    if (task?.cookieJar && task.cookieJar.length) {
+      const safeId = task.id.replace(/[^a-zA-Z0-9-]/g, '')
+      const file = await this.jarCookieFile(task.cookieJar, `task-${safeId}.txt`)
+      if (file) return { args: ['--cookies', file], file, fromJar: true }
+    }
     const settings = this.host.settings()
     if (settings.cookiesFile && existsSync(settings.cookiesFile)) {
-      return ['--cookies', await this.cookieFile(settings.cookiesFile)]
+      return { args: ['--cookies', await this.cookieFile(settings.cookiesFile)] }
     }
     if (settings.cookiesBrowser) {
-      return ['--cookies-from-browser', settings.cookiesBrowser]
+      return { args: ['--cookies-from-browser', settings.cookiesBrowser] }
     }
-    return []
+    return { args: [] }
   }
 
   private proxyArgs(): string[] {
@@ -418,6 +512,22 @@ export class YoutubeEngine {
     }
     const manifest = manifestKind(url)
     const js = await this.jsRuntime()
+    const cookieSelection = await this.cookieArgs()
+    let cookieArgs = cookieSelection.args
+    let tempCookieFile = cookieSelection.file
+    const probeHeaders = { ...headers }
+    if (!cookieArgs.length && headers.Cookie) {
+      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      const file = await this.jarCookieFile(
+        this.jarFromHeader(headers.Cookie, url),
+        `probe-${stamp}.txt`
+      )
+      if (file) {
+        cookieArgs = ['--cookies', file]
+        tempCookieFile = file
+        delete probeHeaders.Cookie
+      }
+    }
     const args = [
       ...bin.prefix,
       '-J',
@@ -430,13 +540,14 @@ export class YoutubeEngine {
       '20',
       '--retries',
       '3',
-      ...(await this.cookieArgs()),
+      ...cookieArgs,
       ...this.proxyArgs(),
-      ...this.headerArgs(headers),
+      ...this.headerArgs(probeHeaders),
       ...js.args,
       url
     ]
     const res = await runCapture(bin.cmd, args, 90_000, js.env)
+    if (tempCookieFile) void fs.unlink(tempCookieFile).catch(() => undefined)
     if (res.code !== 0 || !res.stdout.trim()) {
       const tail = res.stderr.trim().split('\n').filter(Boolean).slice(-3).join(' ')
       throw new Error(friendlyYoutubeError(tail) || 'yt-dlp could not read this URL')
@@ -663,6 +774,9 @@ export class YoutubeEngine {
     }
     const outputTemplate = join(task.dir, '%(title).120B [%(id)s].%(ext)s')
     const js = await this.jsRuntime()
+    const cookieSelection = await this.cookieArgs(task)
+    const taskHeaders = { ...(task.headers || {}) }
+    if (cookieSelection.fromJar) delete taskHeaders.Cookie
     const args = [
       ...bin.prefix,
       '--no-warnings',
@@ -685,9 +799,9 @@ export class YoutubeEngine {
       selector,
       '-o',
       outputTemplate,
-      ...(await this.cookieArgs()),
+      ...cookieSelection.args,
       ...this.proxyArgs(),
-      ...this.headerArgs(task.headers)
+      ...this.headerArgs(taskHeaders)
     ]
     args.push(...js.args)
     if (process.platform === 'win32') args.push('--windows-filenames')
@@ -727,6 +841,9 @@ export class YoutubeEngine {
         if (finished) return
         finished = true
         this.childs.delete(task.id)
+        if (cookieSelection.file) {
+          void fs.unlink(cookieSelection.file).catch(() => undefined)
+        }
         fn()
         resolve()
       }

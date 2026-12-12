@@ -4,8 +4,9 @@ import type { IncomingMessage } from 'node:http'
 import { join } from 'node:path'
 import { app, shell, type BrowserWindow } from 'electron'
 import { WebSocket, WebSocketServer, type RawData } from 'ws'
-import type { BrowserStatus, DownloadTask } from '@shared/types'
+import type { BrowserCookie, BrowserStatus, DownloadTask } from '@shared/types'
 import type { DownloadManager } from './manager'
+import { isYoutubeUrl } from './util'
 
 /**
  * Localhost bridge used by the Pulse browser extensions.
@@ -34,6 +35,8 @@ const MESSAGE_WINDOW = 10_000
 const MAX_BATCH = 200
 const MAX_URL_LENGTH = 4096
 const MAX_COOKIE_LENGTH = 16 * 1024
+const MAX_COOKIE_JAR_ENTRIES = 200
+const MAX_COOKIE_VALUE_LENGTH = 4096
 const MAX_REFERRER_LENGTH = 2048
 const MAX_UA_LENGTH = 512
 
@@ -128,6 +131,55 @@ function cleanCookie(value: unknown): string {
   const cookie = value.replace(/[\u0000-\u001f\u007f]/g, '').trim()
   if (!cookie || cookie.length > MAX_COOKIE_LENGTH) return ''
   return cookie
+}
+
+/**
+ * Validates the structured cookie jar a browser extension sends for a YouTube
+ * task. Entries are kept on the task and turned into a yt-dlp cookie file by
+ * the YouTube engine, so names and values must survive the Netscape
+ * cookies.txt format: no tabs, newlines or semicolons.
+ */
+function cleanCookieJar(value: unknown): BrowserCookie[] {
+  if (!Array.isArray(value)) return []
+  const jar: BrowserCookie[] = []
+  const seen = new Set<string>()
+  for (const raw of value) {
+    if (jar.length >= MAX_COOKIE_JAR_ENTRIES) break
+    if (!raw || typeof raw !== 'object') continue
+    const entry = raw as Record<string, unknown>
+    const name = cleanText(entry.name, 128)
+    if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) continue
+    const cookieValue =
+      typeof entry.value === 'string'
+        ? entry.value.replace(/[\u0000-\u001f\u007f;\t]/g, '').trim()
+        : ''
+    if (cookieValue.length > MAX_COOKIE_VALUE_LENGTH) continue
+    const domain = cleanText(entry.domain, 253).toLowerCase()
+    if (!/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) continue
+    const path = cleanText(entry.path, 256)
+    const safePath = path.startsWith('/') ? path : '/'
+    const key = `${domain}\t${safePath}\t${name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const expiresRaw = Number(entry.expires)
+    const expires =
+      Number.isFinite(expiresRaw) && expiresRaw > 0 ? Math.floor(expiresRaw) : 0
+    const sameSite = cleanText(entry.sameSite, 32).toLowerCase()
+    jar.push({
+      name,
+      value: cookieValue,
+      domain,
+      path: safePath,
+      expires,
+      httpOnly: entry.httpOnly === true,
+      secure: entry.secure === true,
+      sameSite:
+        sameSite === 'lax' || sameSite === 'strict' || sameSite === 'no_restriction'
+          ? sameSite
+          : undefined
+    })
+  }
+  return jar
 }
 
 function cleanUserAgent(value: unknown): string {
@@ -476,7 +528,10 @@ export class BrowserBridge {
           cleanUserAgent(message.userAgent),
           cleanCookie(message.cookies),
           message.media === true,
-          cleanText(message.title, 240)
+          cleanText(message.title, 240),
+          true,
+          undefined,
+          cleanCookieJar(message.cookieJar)
         )
         this.respond(state.ws, {
           type: result.ok ? 'result' : 'error',
@@ -523,7 +578,8 @@ export class BrowserBridge {
             entry.media === true,
             cleanText(entry.title, 240),
             false,
-            addedTasks
+            addedTasks,
+            cleanCookieJar(entry.cookieJar)
           )
           if (result.ok) added++
           else if (errors.length < 5) errors.push(result.error || 'Request failed')
@@ -573,13 +629,19 @@ export class BrowserBridge {
     media = false,
     title = '',
     notify = true,
-    collected?: DownloadTask[]
+    collected?: DownloadTask[],
+    cookieJar?: BrowserCookie[]
   ): Promise<AddResult> {
     if (!url) return { ok: false, error: 'Enter a valid HTTP or HTTPS link' }
+    // A structured jar from the extension is only meaningful for YouTube
+    // tasks, where the engine turns it into a yt-dlp --cookies file. Other
+    // tasks keep receiving the plain Cookie header as before.
+    const jar =
+      cookieJar && cookieJar.length && (isYoutubeUrl(url) || media) ? cookieJar : undefined
     const headers: Record<string, string> = {}
     if (userAgent) headers['User-Agent'] = userAgent
     if (referrer) headers.Referer = referrer
-    if (cookies) headers.Cookie = cookies
+    if (cookies && !jar) headers.Cookie = cookies
     try {
       const task = await this.manager.addDownload({
         url,
@@ -587,6 +649,7 @@ export class BrowserBridge {
         fileName: fileName || undefined,
         title: title || undefined,
         headers: Object.keys(headers).length ? headers : undefined,
+        cookieJar: jar,
         start: false
       })
       if (notify) {

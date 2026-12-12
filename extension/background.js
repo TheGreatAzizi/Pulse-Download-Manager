@@ -274,6 +274,56 @@ async function cookieHeader(url) {
   }
 }
 
+function isYouTubeUrl(value) {
+  try {
+    const host = new URL(String(value || '')).hostname.toLowerCase()
+    return (
+      host === 'youtube.com' ||
+      host.endsWith('.youtube.com') ||
+      host === 'youtu.be' ||
+      host.endsWith('.youtu.be') ||
+      host === 'youtube-nocookie.com' ||
+      host.endsWith('.youtube-nocookie.com')
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Reads the browser's YouTube and Google cookies (including httpOnly session
+ * cookies, which the cookies API exposes to extensions) so Pulse can hand
+ * them to yt-dlp as a cookie file for this one task. Videos that only need a
+ * sign-in check pass with the same session the user already has open.
+ */
+async function youtubeCookieJar() {
+  const seen = new Map()
+  for (const domain of ['youtube.com', 'google.com']) {
+    let list = []
+    try {
+      list = await chrome.cookies.getAll({ domain })
+    } catch {
+      list = []
+    }
+    for (const cookie of Array.isArray(list) ? list : []) {
+      if (!cookie || !cookie.name) continue
+      const entry = {
+        name: String(cookie.name),
+        value: String(cookie.value || ''),
+        domain: String(cookie.domain || domain),
+        path: String(cookie.path || '/'),
+        expires: typeof cookie.expirationDate === 'number' ? Math.floor(cookie.expirationDate) : 0,
+        httpOnly: !!cookie.httpOnly,
+        secure: !!cookie.secure,
+        sameSite: String(cookie.sameSite || '')
+      }
+      const key = entry.domain + '\t' + entry.path + '\t' + entry.name
+      if (!seen.has(key)) seen.set(key, entry)
+    }
+  }
+  return [...seen.values()]
+}
+
 function validUrl(value) {
   try {
     const parsed = new URL(String(value || ''))
@@ -372,12 +422,14 @@ function bestMediaForTab(tabId) {
 async function sendMedia(entry, tab, title) {
   if (!entry) return { ok: false, error: t('notifNoStreams') }
   const cleanTitle = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  const cookieJar = tab && isYouTubeUrl(tab.url) ? await youtubeCookieJar() : undefined
   const result = await addDownload({
     url: entry.url,
     referrer: (tab && tab.url) || '',
     media: true,
     title: cleanTitle,
-    fileName: cleanTitle ? cleanTitle + '.mp4' : ''
+    fileName: cleanTitle ? cleanTitle + '.mp4' : '',
+    cookieJar: cookieJar && cookieJar.length ? cookieJar : undefined
   })
   feedback(result, cleanTitle || entry.url)
   return result
@@ -387,7 +439,18 @@ async function addDownload(input) {
   const url = String(input.url || '').trim()
   if (!validUrl(url)) return { ok: false, error: t('invalidUrl') }
   if (!(await ensureConnected(2000))) return { ok: false, error: t('errOffline') }
-  const cookies = input.cookies === undefined ? await cookieHeader(url) : input.cookies
+  let cookieJar =
+    Array.isArray(input.cookieJar) && input.cookieJar.length ? input.cookieJar : undefined
+  if (!cookieJar && isYouTubeUrl(url)) {
+    const fetched = await youtubeCookieJar()
+    if (fetched.length) cookieJar = fetched
+  }
+  const cookies =
+    input.cookies === undefined
+      ? cookieJar
+        ? ''
+        : await cookieHeader(url)
+      : input.cookies
   return request({
     type: 'add',
     url,
@@ -396,6 +459,7 @@ async function addDownload(input) {
     media: input.media === true,
     referrer: input.referrer || '',
     cookies: cookies || '',
+    cookieJar: cookieJar || [],
     userAgent: navigator.userAgent
   })
 }
@@ -404,8 +468,16 @@ async function addBatch(urls, referrer) {
   const unique = [...new Set((urls || []).filter(validUrl))].slice(0, MAX_BATCH)
   if (!unique.length) return { ok: false, error: t('noLinks') }
   if (!(await ensureConnected(2000))) return { ok: false, error: t('errOffline') }
+  let youtubeJarPromise = null
   const items = await Promise.all(
-    unique.map(async (url) => ({ url, cookies: await cookieHeader(url) }))
+    unique.map(async (url) => {
+      if (isYouTubeUrl(url)) {
+        youtubeJarPromise = youtubeJarPromise || youtubeCookieJar()
+        const jar = await youtubeJarPromise
+        if (jar.length) return { url, cookies: '', cookieJar: jar }
+      }
+      return { url, cookies: await cookieHeader(url) }
+    })
   )
   return request(
     {

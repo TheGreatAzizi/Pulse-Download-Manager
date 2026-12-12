@@ -525,6 +525,10 @@ export class DownloadManager implements EngineHost {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       headers: input.headers,
+      cookieJar:
+        kind === 'youtube' && input.cookieJar && input.cookieJar.length
+          ? input.cookieJar
+          : undefined,
       thumbnail: input.thumbnail,
       podcast: input.podcast,
       checksum,

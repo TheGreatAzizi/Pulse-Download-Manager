@@ -436,6 +436,19 @@ export interface FtpMeta {
   remoteSize?: number
 }
 
+/** One browser cookie forwarded by the extension for a single task. */
+export interface BrowserCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  /** Unix timestamp in seconds, or 0 for a session cookie. */
+  expires: number
+  httpOnly: boolean
+  secure: boolean
+  sameSite?: string
+}
+
 export interface DownloadTask {
   id: string
   kind: TaskKind
@@ -464,6 +477,12 @@ export interface DownloadTask {
   /** Number of adapters currently splitting this transfer. */
   networkCount?: number
   headers?: Record<string, string>
+  /**
+   * Cookies captured by the browser extension for this task (YouTube only).
+   * Kept in the local task state so a paused or retried download can reuse
+   * the same sign-in session, like the Cookie header on HTTP tasks.
+   */
+  cookieJar?: BrowserCookie[]
   thumbnail?: string
   category?: string
   youtube?: YoutubeMeta
@@ -541,6 +560,8 @@ export interface AddDownloadInput {
   dir?: string
   connections?: number
   headers?: Record<string, string>
+  /** Extension-captured cookies for YouTube tasks; applied as a yt-dlp cookie file. */
+  cookieJar?: BrowserCookie[]
   title?: string
   thumbnail?: string
   /** Expected digest such as "sha256:<hex>". The file is verified once it completes. */

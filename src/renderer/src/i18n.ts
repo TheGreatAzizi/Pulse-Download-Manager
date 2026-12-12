@@ -492,6 +492,7 @@ const en = {
       browserFirefoxCopy: 'Copy Firefox path',
       browserFirefoxCopied: 'Firefox extension path copied',
       browserFirefoxUnavailable: 'Firefox extension files are missing',
+      browserYoutubeCookiesHint: 'YouTube links sent from the extension carry the browser YouTube cookies with that task, so videos behind a sign-in check can download without extra setup. The cookies stay on this computer with the task.',
       browserError: 'Could not start the browser bridge'
     },
     about: {
@@ -1113,6 +1114,7 @@ const fa: typeof en = {
       browserFirefoxCopy: 'کپی مسیر فایرفاکس',
       browserFirefoxCopied: 'مسیر افزونه فایرفاکس کپی شد',
       browserFirefoxUnavailable: 'فایل‌های افزونه فایرفاکس پیدا نشد',
+      browserYoutubeCookiesHint: 'لینک‌های یوتیوب که از افزونه فرستاده می‌شوند، کوکی‌های یوتیوب مرورگر را همراه همان تسک می‌فرستند تا ویدیوهای نیازمند ورود بدون تنظیم اضافه دانلود شوند. کوکی‌ها همراه تسک روی همین رایانه می‌مانند.',
       browserError: 'راه‌اندازی اتصال مرورگر ممکن نشد'
     },
     about: {
@@ -1731,6 +1733,7 @@ const ja: typeof en = {
       browserFirefoxCopy: 'Firefox のパスをコピー',
       browserFirefoxCopied: 'Firefox 拡張機能のパスをコピーしました',
       browserFirefoxUnavailable: 'Firefox 拡張機能のファイルが見つかりません',
+      browserYoutubeCookiesHint: '拡張機能から送信された YouTube リンクにはブラウザの YouTube クッキーがタスクに添付され、サインイン確認が必要な動画も追加設定なしでダウンロードできます。クッキーはタスクと一緒にこのコンピューター内に留まります。',
       browserError: 'ブラウザ連携を開始できませんでした'
     },
     about: {
@@ -2350,6 +2353,7 @@ const ru: typeof en = {
       browserFirefoxCopy: 'Копировать путь Firefox',
       browserFirefoxCopied: 'Путь к расширению Firefox скопирован',
       browserFirefoxUnavailable: 'Файлы расширения Firefox не найдены',
+      browserYoutubeCookiesHint: 'Ссылки YouTube, отправленные из расширения, несут куки YouTube браузера вместе с задачей, поэтому видео с проверкой входа скачиваются без дополнительной настройки. Куки остаются на этом компьютере вместе с задачей.',
       browserError: 'Не удалось запустить интеграцию с браузером'
     },
     about: {

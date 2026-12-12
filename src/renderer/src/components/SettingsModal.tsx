@@ -988,6 +988,9 @@ export function SettingsModal(): React.JSX.Element {
                 <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
                   {t.settings.tools.browserEnabledHint}
                 </p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                  {t.settings.tools.browserYoutubeCookiesHint}
+                </p>
               </div>
               <div className="rounded-xl border border-line bg-elev/25 p-3">
                 <div className="flex items-center gap-2">
