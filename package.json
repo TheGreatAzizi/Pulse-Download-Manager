@@ -1,6 +1,6 @@
 {
   "name": "pulse-download-manager",
-  "version": "1.0.58",
+  "version": "1.0.59",
   "description": "Pulse is a cross-platform download manager for direct links, YouTube videos, torrents and FTP transfers.",
   "main": "./out/main/index.js",
   "author": "TheGreatAzizi",
@@ -145,9 +145,7 @@
         }
       ],
       "artifactName": "Pulse-${version}-macos-${arch}.${ext}",
-      "x64ArchFiles": [
-        "**/*.node"
-      ],
+      "x64ArchFiles": "**/*.node",
       "identity": null,
       "hardenedRuntime": false,
       "notarize": false
