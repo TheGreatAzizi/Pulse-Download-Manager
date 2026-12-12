@@ -39,12 +39,22 @@ jobs:
           if (-not $setup) { throw 'NSIS installer was not generated' }
           $setup | Select-Object Name, Length | Format-Table
 
-      - name: Package browser extension
+      - name: Package browser extensions
         shell: pwsh
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
-          Compress-Archive -Path extension\* -DestinationPath "dist\Pulse-Chrome-Extension-$version.zip" -Force
-          Get-Item "dist\Pulse-Chrome-Extension-$version.zip" | Select-Object Name, Length
+          $chrome = Join-Path $env:RUNNER_TEMP 'pulse-chrome-extension'
+          $firefox = Join-Path $env:RUNNER_TEMP 'pulse-firefox-extension'
+          Remove-Item $chrome, $firefox -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item extension $chrome -Recurse
+          Copy-Item extension $firefox -Recurse
+          Remove-Item (Join-Path $chrome 'manifest.firefox.json') -Force -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $firefox 'manifest.firefox.json') (Join-Path $firefox 'manifest.json') -Force
+          Remove-Item (Join-Path $firefox 'manifest.firefox.json') -Force
+          Compress-Archive -Path "$chrome\*" -DestinationPath "dist\Pulse-Chrome-Extension-$version.zip" -Force
+          Compress-Archive -Path "$firefox\*" -DestinationPath "dist\Pulse-Firefox-Extension-$version.zip" -Force
+          Get-Item "dist\Pulse-Chrome-Extension-$version.zip", "dist\Pulse-Firefox-Extension-$version.zip" |
+            Select-Object Name, Length
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -55,6 +65,7 @@ jobs:
             dist/Pulse-Setup-*.exe.blockmap
             dist/Pulse-Portable-*.exe
             dist/Pulse-Chrome-Extension-*.zip
+            dist/Pulse-Firefox-Extension-*.zip
           if-no-files-found: error
 
   build-linux:

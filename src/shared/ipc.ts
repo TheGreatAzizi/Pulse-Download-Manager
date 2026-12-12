@@ -68,6 +68,7 @@ export const IP = {
   browserPromptResize: 'pulse:browser-prompt-resize',
   networkAdapters: 'pulse:network-adapters',
   openExtensionFolder: 'pulse:open-extension-folder',
+  openFirefoxExtensionFolder: 'pulse:open-firefox-extension-folder',
   resumeWithUrl: 'pulse:resume-with-url',
   event: 'pulse:event'
 } as const

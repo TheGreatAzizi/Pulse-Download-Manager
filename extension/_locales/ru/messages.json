@@ -3,7 +3,7 @@
     "message": "Pulse Download Manager"
   },
   "extDesc": {
-    "message": "Отправляйте загрузки из Chrome или Edge в Pulse."
+    "message": "Отправляйте загрузки из Chrome, Edge или Firefox в Pulse."
   },
   "actionTitle": {
     "message": "Pulse Download Manager"
@@ -111,7 +111,7 @@
     "message": "Перехватывать загрузки браузера"
   },
   "takeoverHint": {
-    "message": "Когда Pulse запущен, загрузки Chrome отправляются в Pulse."
+    "message": "Когда Pulse запущен, загрузки браузера отправляются в Pulse."
   },
   "notificationsLabel": {
     "message": "Показывать уведомления"
@@ -145,6 +145,12 @@
   },
   "openExtensions": {
     "message": "Открыть chrome://extensions"
+  },
+  "installTextFirefox": {
+    "message": "Откройте about:debugging, выберите This Firefox, нажмите «Загрузить временное дополнение» и выберите manifest.json из папки расширения Firefox."
+  },
+  "openDebugging": {
+    "message": "Открыть about:debugging"
   },
   "version": {
     "message": "Версия"

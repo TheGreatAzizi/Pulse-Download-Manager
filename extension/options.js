@@ -1,5 +1,11 @@
 const { t, applyI18n, applyDirection } = PulseShared
 
+const isFirefox =
+  typeof browser !== 'undefined' &&
+  browser.runtime &&
+  typeof browser.runtime.getBrowserInfo === 'function'
+const debuggingUrl = isFirefox ? 'about:debugging#/runtime/this-firefox' : 'chrome://extensions'
+
 const els = {
   status: document.getElementById('status'),
   statusText: document.getElementById('status-text'),
@@ -13,6 +19,7 @@ const els = {
   notifications: document.getElementById('notifications'),
   excluded: document.getElementById('excluded'),
   save: document.getElementById('save'),
+  installText: document.getElementById('install-text'),
   copyExtensions: document.getElementById('copy-extensions'),
   extVersion: document.getElementById('ext-version'),
   toast: document.getElementById('toast')
@@ -107,13 +114,13 @@ async function openPulse() {
 
 async function openExtensions() {
   try {
-    await chrome.tabs.create({ url: 'chrome://extensions' })
+    await chrome.tabs.create({ url: debuggingUrl })
   } catch {
     try {
-      await navigator.clipboard.writeText('chrome://extensions')
+      await navigator.clipboard.writeText(debuggingUrl)
       showToast(t('copiedExtensions'), 'ok')
     } catch {
-      showToast('chrome://extensions', 'ok')
+      showToast(debuggingUrl, 'ok')
     }
   }
 }
@@ -127,6 +134,10 @@ els.notifications.addEventListener('change', () => void save())
 
 applyDirection()
 applyI18n()
+if (isFirefox) {
+  els.installText.textContent = t('installTextFirefox')
+  els.copyExtensions.textContent = t('openDebugging')
+}
 els.extVersion.textContent = 'v' + chrome.runtime.getManifest().version
 void load()
 

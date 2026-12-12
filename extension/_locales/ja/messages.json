@@ -3,7 +3,7 @@
     "message": "Pulse Download Manager"
   },
   "extDesc": {
-    "message": "Chrome や Edge のダウンロードを Pulse に送信します。"
+    "message": "Chrome、Edge、Firefox のダウンロードを Pulse に送信します。"
   },
   "actionTitle": {
     "message": "Pulse Download Manager"
@@ -111,7 +111,7 @@
     "message": "ブラウザのダウンロードを引き継ぐ"
   },
   "takeoverHint": {
-    "message": "Pulse の実行中、Chrome のダウンロードは Pulse に送信されます。"
+    "message": "Pulse の実行中、ブラウザのダウンロードは Pulse に送信されます。"
   },
   "notificationsLabel": {
     "message": "通知を表示"
@@ -145,6 +145,12 @@
   },
   "openExtensions": {
     "message": "chrome://extensions を開く"
+  },
+  "installTextFirefox": {
+    "message": "about:debugging を開き、「This Firefox」を選択して「一時的なアドオンを読み込む」から Firefox 拡張機能フォルダーの manifest.json を選択してください。"
+  },
+  "openDebugging": {
+    "message": "about:debugging を開く"
   },
   "version": {
     "message": "バージョン"

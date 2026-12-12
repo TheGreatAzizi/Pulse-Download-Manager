@@ -3,7 +3,7 @@
     "message": "Pulse Download Manager"
   },
   "extDesc": {
-    "message": "Send downloads from Chrome or Edge to Pulse."
+    "message": "Send downloads from Chrome, Edge or Firefox to Pulse."
   },
   "actionTitle": {
     "message": "Pulse Download Manager"
@@ -111,7 +111,7 @@
     "message": "Take over browser downloads"
   },
   "takeoverHint": {
-    "message": "When Pulse is running, Chrome downloads are sent to Pulse instead of the browser."
+    "message": "When Pulse is running, browser downloads are sent to Pulse instead of the browser."
   },
   "notificationsLabel": {
     "message": "Show notifications"
@@ -145,6 +145,12 @@
   },
   "openExtensions": {
     "message": "Open chrome://extensions"
+  },
+  "installTextFirefox": {
+    "message": "Open about:debugging, choose This Firefox, click Load Temporary Add-on, and select manifest.json from the Firefox extension folder."
+  },
+  "openDebugging": {
+    "message": "Open about:debugging"
   },
   "version": {
     "message": "Version"

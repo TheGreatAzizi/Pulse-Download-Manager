@@ -142,6 +142,8 @@ const api: PulseAPI = {
   },
   networkAdapters: () => ipcRenderer.invoke(IP.networkAdapters) as Promise<NetworkAdapter[]>,
   openExtensionFolder: () => ipcRenderer.invoke(IP.openExtensionFolder) as Promise<void>,
+  openFirefoxExtensionFolder: () =>
+    ipcRenderer.invoke(IP.openFirefoxExtensionFolder) as Promise<void>,
   subscribe: (cb: (event: MainEvent) => void) => {
     const listener = (_event: unknown, payload: MainEvent): void => cb(payload)
     ipcRenderer.on(IP.event, listener)

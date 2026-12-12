@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import { join } from 'node:path'
 import { app, shell, type BrowserWindow } from 'electron'
@@ -8,12 +8,19 @@ import type { BrowserStatus, DownloadTask } from '@shared/types'
 import type { DownloadManager } from './manager'
 
 /**
- * Localhost bridge used by the Pulse Chrome/Edge extension.
+ * Localhost bridge used by the Pulse browser extensions.
  *
  * The server binds to 127.0.0.1 only and rejects every WebSocket handshake
- * whose Origin is not the exact extension ID embedded in extension/manifest.json.
- * The ID is derived from the manifest's public key, so the origin cannot be
- * spoofed by another extension.
+ * whose Origin is not the exact Chrome extension ID embedded in
+ * extension/manifest.json or a Firefox moz-extension origin.
+ *
+ * Chrome derives the ID from the manifest's public key, so the origin cannot
+ * be spoofed by another Chrome extension. Firefox assigns a random UUID per
+ * profile, so any moz-extension origin is accepted at handshake time, but the
+ * hello message must then declare the fixed Gecko add-on ID from
+ * manifest.firefox.json (runtime.id returns that ID in Firefox). Web pages
+ * cannot use the extension schemes, and the Host header must still point at
+ * the local bridge port.
  */
 
 const PORTS = [19527, 19528, 19529, 19530]
@@ -47,10 +54,15 @@ function extensionIdFromKey(key: string): string {
 
 export const EXTENSION_ID = extensionIdFromKey(EXTENSION_KEY)
 const EXTENSION_ORIGIN = `chrome-extension://${EXTENSION_ID}`
+const MOZ_EXTENSION_ORIGIN =
+  /^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Fixed add-on ID from extension/manifest.firefox.json. */
+const FIREFOX_EXTENSION_ID = 'pulse@pulse-download-manager'
 
 interface ClientState {
   ws: WebSocket
   ready: boolean
+  firefox: boolean
   hello: NodeJS.Timeout
   adds: number[]
   messages: number[]
@@ -139,12 +151,40 @@ export function resolveExtensionPath(): string {
   return candidates.find((dir) => existsSync(join(dir, 'manifest.json'))) || candidates[0]
 }
 
+export interface FirefoxExtensionInfo {
+  path: string
+  available: boolean
+}
+
+/**
+ * Firefox cannot load the Chrome manifest as-is, and packaged app resources are
+ * read-only. Stage a copy in userData with the Firefox manifest in place so the
+ * Settings button opens a folder that about:debugging can load directly.
+ */
+export function prepareFirefoxExtension(): FirefoxExtensionInfo {
+  const source = resolveExtensionPath()
+  const manifestSource = join(source, 'manifest.firefox.json')
+  const target = join(app.getPath('userData'), 'firefox-extension')
+  try {
+    if (!existsSync(manifestSource)) return { path: target, available: false }
+    const manifest = readFileSync(manifestSource, 'utf8')
+    JSON.parse(manifest)
+    mkdirSync(target, { recursive: true })
+    cpSync(source, target, { recursive: true, force: true })
+    writeFileSync(join(target, 'manifest.json'), manifest, 'utf8')
+    return { path: target, available: true }
+  } catch {
+    return { path: target, available: false }
+  }
+}
+
 export class BrowserBridge {
   private readonly manager: DownloadManager
   private readonly getWindow: () => BrowserWindow | null
   private readonly onStatus: (status: BrowserStatus) => void
   private readonly onAdded: (tasks: DownloadTask[]) => void
   private readonly extensionPath: string
+  private firefoxExtension: FirefoxExtensionInfo
   private server: WebSocketServer | null = null
   private clients = new Map<WebSocket, ClientState>()
   private ticker: NodeJS.Timeout | null = null
@@ -159,6 +199,7 @@ export class BrowserBridge {
     this.onStatus = options.onStatus
     this.onAdded = options.onAdded
     this.extensionPath = resolveExtensionPath()
+    this.firefoxExtension = prepareFirefoxExtension()
     this.enabled = enabled
   }
 
@@ -169,6 +210,8 @@ export class BrowserBridge {
       port: this.port,
       clients: this.clients.size,
       extensionPath: this.extensionPath,
+      firefoxExtensionPath: this.firefoxExtension.path,
+      firefoxExtensionAvailable: this.firefoxExtension.available,
       error: this.error
     }
   }
@@ -239,6 +282,16 @@ export class BrowserBridge {
     if (result) throw new Error(result)
   }
 
+  async openFirefoxFolder(): Promise<void> {
+    this.firefoxExtension = prepareFirefoxExtension()
+    if (!this.firefoxExtension.available) {
+      throw new Error('The Firefox extension files are missing')
+    }
+    const result = await shell.openPath(this.firefoxExtension.path)
+    if (result) throw new Error(result)
+    this.emitStatus()
+  }
+
   dispose(): void {
     this.stop()
   }
@@ -294,12 +347,12 @@ export class BrowserBridge {
 
   private verifyOrigin(req: IncomingMessage, port: number): boolean {
     const origin = String(req.headers.origin || '')
-    if (origin !== EXTENSION_ORIGIN) return false
+    if (origin !== EXTENSION_ORIGIN && !MOZ_EXTENSION_ORIGIN.test(origin)) return false
     const host = String(req.headers.host || '').toLowerCase()
     return host === `127.0.0.1:${port}` || host === `localhost:${port}`
   }
 
-  private handleConnection(ws: WebSocket, _req: IncomingMessage): void {
+  private handleConnection(ws: WebSocket, req: IncomingMessage): void {
     if (this.clients.size >= MAX_CLIENTS) {
       ws.close(1013, 'Too many connections')
       return
@@ -307,6 +360,7 @@ export class BrowserBridge {
     const state: ClientState = {
       ws,
       ready: false,
+      firefox: String(req.headers.origin || '') !== EXTENSION_ORIGIN,
       adds: [],
       messages: [],
       hello: setTimeout(() => {
@@ -377,6 +431,20 @@ export class BrowserBridge {
           message: 'Invalid extension version'
         })
         state.ws.close(1008, 'Invalid version')
+        return
+      }
+      const declaredBrowser = cleanText(message.browser, 32)
+      const declaredId = cleanText(message.extensionId, 128)
+      const invalidIdentity = state.firefox
+        ? declaredBrowser !== 'firefox' || declaredId !== FIREFOX_EXTENSION_ID
+        : declaredBrowser === 'firefox' || (declaredId !== '' && declaredId !== EXTENSION_ID)
+      if (invalidIdentity) {
+        this.respond(state.ws, {
+          type: 'error',
+          requestId,
+          message: 'Invalid extension identity'
+        })
+        state.ws.close(1008, 'Invalid identity')
         return
       }
       state.ready = true

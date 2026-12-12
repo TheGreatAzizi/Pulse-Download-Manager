@@ -36,6 +36,7 @@ import * as updater from './updater'
 interface BrowserIpc {
   status: () => BrowserStatus
   openFolder: () => Promise<void>
+  openFirefoxFolder: () => Promise<void>
   onSettings: (settings: Settings) => void
   promptTasks: () => DownloadTask[]
   promptAction: (
@@ -338,6 +339,8 @@ export function registerIpc(
   handleQuiet(IP.networkAdapters, () => listNetworkAdapters())
 
   handle(IP.openExtensionFolder, () => browser.openFolder())
+
+  handle(IP.openFirefoxExtensionFolder, () => browser.openFirefoxFolder())
 
   handle(IP.windowControl, (action: 'minimize' | 'maximize' | 'close') => {
     const win = getWindow()

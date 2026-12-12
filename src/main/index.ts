@@ -271,6 +271,7 @@ async function bootstrap(): Promise<void> {
   registerIpc(manager, () => mainWindow, {
     status: () => browserBridge!.status(),
     openFolder: () => browserBridge!.openFolder(),
+    openFirefoxFolder: () => browserBridge!.openFirefoxFolder(),
     onSettings: (settings) => {
       void browserBridge?.setEnabled(settings.browserIntegration)
     },

@@ -60,7 +60,7 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
 | HLS and DASH | Manifest detection, stream analysis, quality selection, Referer and cookie forwarding, browser-captured streams |
 | BitTorrent | Magnet links and `.torrent` files, file selection, secure resume, peer and seeder stats, upload ratio |
 | FTP and FTPS | Two-pane local and remote file browser, folder navigation, download and upload, explicit TLS, resume for downloads |
-| Browser integration | Chrome/Edge extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
+| Browser integration | Chrome, Edge and Firefox extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
 | Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse, watch searches with optional auto-download |
 | Manhwa | Browse Asura Scans titles and download chapters into organized series/chapter folders |
@@ -144,6 +144,7 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 | Linux | `Pulse-*.AppImage` | Runs on most distributions, including Arch |
 | Linux | `Pulse-*.deb` | Debian and Ubuntu package |
 | Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | Browser integration, load unpacked after extracting |
+| Firefox | `Pulse-Firefox-Extension-*.zip` | Browser integration, load temporarily from `about:debugging` |
 
 **Notes**
 
@@ -189,11 +190,11 @@ FTP links can also be pasted into the **Direct link** tab. Pulse detects `ftp://
 
 ## Browser extension
 
-Pulse ships a Manifest V3 extension for Chrome and Edge. It works like a classic download manager extension: it hands downloads to Pulse, adds right-click actions, captures media streams, and shows live progress from the popup. The popup and options page use the same light palette as the desktop app.
+Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It works like a classic download manager extension: it hands downloads to Pulse, adds right-click actions, captures media streams, and shows live progress from the popup. The popup and options page use the same light palette as the desktop app.
 
 ### What it does
 
-- **Download takeover:** new Chrome/Edge downloads are cancelled in the browser and queued in Pulse with cookies, referrer and user agent. Takeover ignores completed or stale history entries when the browser restarts.
+- **Download takeover:** new browser downloads are cancelled in the browser and queued in Pulse with cookies, referrer and user agent. Takeover ignores completed or stale history entries when the browser restarts.
 - **Context menus:** send a link, image, video or audio file, the current page, a text selection, or every link on a page.
 - **Multi-link selection:** highlight one or more links or any text that contains links, right-click, and choose **Send selected links to Pulse**. The selection is collected from the page, so link text works without copying the destination URL.
 - **Stream capture:** Pulse watches for `.m3u8` and `.mpd` requests and lists them in the popup. Choose a stream and send it to Pulse as an HLS/DASH download.
@@ -204,23 +205,37 @@ Pulse ships a Manifest V3 extension for Chrome and Edge. It works like a classic
 
 ### Install
 
-You can load the extension from the copy bundled with Pulse or from the release ZIP.
+You can load the extension from the copy bundled with Pulse or from the release ZIP. First open **Settings → Tools → Browser extension** in Pulse and turn on **Enable browser integration**. Pulse listens on `127.0.0.1` ports `19527` to `19530`.
 
-1. Open **Settings → Tools → Browser extension** in Pulse and turn on **Enable browser integration**. Pulse listens on `127.0.0.1` ports `19527` to `19530` and only accepts the Pulse extension origin.
-2. Get the extension files:
+#### Chrome and Edge
+
+1. Get the extension files:
    - **Bundled:** click **Open extension folder** or **Copy path** in Pulse.
    - **Release ZIP:** download `Pulse-Chrome-Extension-*.zip` from the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) and extract it.
-3. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
-4. Turn on **Developer mode**, choose **Load unpacked**, and select the `extension` folder, or the extracted folder that contains `manifest.json`.
-5. Pin the Pulse extension to the toolbar if you want quick access.
-6. Open the popup and confirm that the status shows **Connected**.
+2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
+3. Turn on **Developer mode**, choose **Load unpacked**, and select the `extension` folder, or the extracted folder that contains `manifest.json`.
+4. Pin the Pulse extension to the toolbar if you want quick access.
+5. Open the popup and confirm that the status shows **Connected**.
 
 The extension ID is fixed by the key in `extension/manifest.json`, so unpacked installs keep the same ID. After an app update, click **Reload** on `chrome://extensions` to pick up the new extension files.
+
+#### Firefox
+
+Firefox uses a background page instead of a Chrome service worker, so Pulse prepares a separate copy with the Firefox manifest in place. Firefox 140 or later is required.
+
+1. Get the Firefox extension files:
+   - **Bundled:** click **Open Firefox folder** or **Copy Firefox path** in Pulse. Pulse writes the files to its data folder with the Firefox manifest already applied.
+   - **Release ZIP:** download `Pulse-Firefox-Extension-*.zip` from the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) and extract it.
+2. Open `about:debugging#/runtime/this-firefox` in Firefox.
+3. Choose **This Firefox**, click **Load Temporary Add-on**, and select `manifest.json` in the folder.
+4. Open the Pulse popup and confirm that the status shows **Connected**.
+
+Firefox removes temporary add-ons when the browser restarts. Load the add-on again from `about:debugging` to reconnect. The release ZIP is not signed by Mozilla yet, so it cannot be installed permanently from `about:addons`.
 
 ### How it works
 
 - Pulse runs a local WebSocket bridge on `127.0.0.1`, using the first free port from `19527` to `19530`.
-- The bridge accepts only the Pulse extension origin, which is derived from the public key in the extension manifest.
+- The bridge accepts the fixed Chrome extension origin derived from the public key in the Chrome manifest. Firefox assigns a random `moz-extension://` origin per profile, so the bridge accepts that scheme as well. Web pages cannot use either scheme, and the bridge also checks the local Host header.
 - Cookies, referrer and user agent are forwarded only for the download you send to Pulse.
 - Captured streams are stored per tab and cleared when the tab navigates or closes.
 - Takeover can be paused from the popup or disabled per domain in the extension options.
@@ -360,7 +375,7 @@ src/
   preload/    Secure window.pulse bridge
   renderer/   React and Tailwind UI
   shared/     Types and IPC contracts
-extension/    Chrome/Edge extension (Manifest V3)
+extension/    Chrome, Edge and Firefox extension (Manifest V3)
 resources/    App icons and optional bundled binaries
 docs/         Screenshots and documentation assets
 .github/      CI and release workflows

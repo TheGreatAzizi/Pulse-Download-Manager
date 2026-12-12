@@ -159,6 +159,8 @@ export interface BrowserStatus {
   port: number
   clients: number
   extensionPath: string
+  firefoxExtensionPath: string
+  firefoxExtensionAvailable: boolean
   error?: string
 }
 
@@ -834,6 +836,7 @@ export interface PulseAPI {
   browserPromptResize(height: number): void
   networkAdapters(): Promise<NetworkAdapter[]>
   openExtensionFolder(): Promise<void>
+  openFirefoxExtensionFolder(): Promise<void>
   subscribe(cb: (event: MainEvent) => void): () => void
 }
 

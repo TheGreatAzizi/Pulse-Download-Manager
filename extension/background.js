@@ -1,4 +1,6 @@
-importScripts('shared.js')
+// Chrome loads the shared helpers through importScripts from the service worker.
+// Firefox event pages load shared.js before this file through the manifest.
+if (typeof importScripts === 'function') importScripts('shared.js')
 
 const {
   PORTS,
@@ -14,6 +16,12 @@ const {
 } = PulseShared
 
 const DEFAULT_SETTINGS = { takeover: true, notifications: true, excluded: [] }
+const BROWSER_NAME =
+  typeof browser !== 'undefined' &&
+  browser.runtime &&
+  typeof browser.runtime.getBrowserInfo === 'function'
+    ? 'firefox'
+    : 'chrome'
 const MAX_BATCH = 200
 const MAX_MEDIA_PER_TAB = 24
 const TAKEOVER_MAX_AGE_MS = 15000
@@ -193,7 +201,13 @@ function tryPorts(order, index) {
     lastPort = port
     reconnectAttempt = 0
     bindSocket(ws)
-    sendRaw({ type: 'hello', protocol: PROTOCOL, version: chrome.runtime.getManifest().version })
+    sendRaw({
+      type: 'hello',
+      protocol: PROTOCOL,
+      version: chrome.runtime.getManifest().version,
+      browser: BROWSER_NAME,
+      extensionId: chrome.runtime.id
+    })
     setState({ connected: true, port })
     void refreshStatus()
   })

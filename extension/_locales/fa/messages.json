@@ -3,7 +3,7 @@
     "message": "Pulse Download Manager"
   },
   "extDesc": {
-    "message": "دانلودها را از کروم یا اج به Pulse بفرستید."
+    "message": "دانلودها را از کروم، اج یا فایرفاکس به Pulse بفرستید."
   },
   "actionTitle": {
     "message": "Pulse Download Manager"
@@ -111,7 +111,7 @@
     "message": "دریافت دانلودهای مرورگر"
   },
   "takeoverHint": {
-    "message": "وقتی Pulse در حال اجراست، دانلودهای کروم به Pulse فرستاده می‌شوند."
+    "message": "وقتی Pulse در حال اجراست، دانلودهای مرورگر به Pulse فرستاده می‌شوند."
   },
   "notificationsLabel": {
     "message": "نمایش اعلان‌ها"
@@ -145,6 +145,12 @@
   },
   "openExtensions": {
     "message": "باز کردن chrome://extensions"
+  },
+  "installTextFirefox": {
+    "message": "about:debugging را باز کنید، This Firefox را انتخاب کنید، Load Temporary Add-on را بزنید و فایل manifest.json را از پوشه افزونه فایرفاکس انتخاب کنید."
+  },
+  "openDebugging": {
+    "message": "باز کردن about:debugging"
   },
   "version": {
     "message": "نسخه"

@@ -171,6 +171,13 @@ export function SettingsModal(): React.JSX.Element {
     pushToast('success', t.settings.tools.browserCopied)
   }
 
+  const copyFirefoxExtensionPath = async (): Promise<void> => {
+    const path = browser?.firefoxExtensionPath
+    if (!path || !browser?.firefoxExtensionAvailable) return
+    await window.pulse.writeClipboard(path)
+    pushToast('success', t.settings.tools.browserFirefoxCopied)
+  }
+
   const installYtdlp = async (): Promise<void> => {
     setInstalling(true)
     const wasInstalled = !!stats?.ytdlp.available
@@ -929,6 +936,44 @@ export function SettingsModal(): React.JSX.Element {
                     </p>
                     <div className="mt-1 truncate text-[10.5px] text-faint" dir="ltr">
                       {browser?.extensionPath || ''}
+                    </div>
+                    <div className="mt-3 border-t border-line pt-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[12px] font-semibold">
+                          {t.settings.tools.browserFirefox}
+                        </span>
+                        {browser && !browser.firefoxExtensionAvailable ? (
+                          <span className="text-[10.5px] text-warn">
+                            {t.settings.tools.browserFirefoxUnavailable}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                        {t.settings.tools.browserFirefoxHint}
+                      </p>
+                      <div className="mt-1 truncate text-[10.5px] text-faint" dir="ltr">
+                        {browser?.firefoxExtensionPath || ''}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void window.pulse.openFirefoxExtensionFolder()}
+                          disabled={!browser?.firefoxExtensionAvailable}
+                          className="btn btn-ghost h-7 px-2 text-[11.5px]"
+                        >
+                          <FolderOpen size={11} />
+                          {t.settings.tools.browserFirefoxFolder}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyFirefoxExtensionPath()}
+                          disabled={!browser?.firefoxExtensionAvailable}
+                          className="btn btn-ghost h-7 px-2 text-[11.5px]"
+                        >
+                          <Copy size={11} />
+                          {t.settings.tools.browserFirefoxCopy}
+                        </button>
+                      </div>
                     </div>
                     {browser?.error ? (
                       <p className="mt-1 text-[11px] text-bad">{browser.error}</p>
