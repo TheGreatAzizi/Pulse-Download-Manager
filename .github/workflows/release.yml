@@ -68,6 +68,57 @@ jobs:
             dist/Pulse-Firefox-Extension-*.zip
           if-no-files-found: error
 
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Electron binary
+        run: node node_modules/electron/install.js
+
+      - name: Build app
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Package for macOS
+        env:
+          # No Apple signing certificate exists in CI, so build unsigned
+          # instead of failing while looking for a signing identity.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac --publish never
+
+      - name: Verify macOS artifacts
+        run: |
+          ls -lh dist/*.dmg dist/*.zip
+          app_path=$(find dist -maxdepth 2 -name 'Pulse.app' -type d | head -n 1)
+          if [ -z "$app_path" ]; then
+            echo 'Pulse.app was not generated'
+            exit 1
+          fi
+          echo "Found $app_path"
+          lipo -info "$app_path/Contents/MacOS/Pulse" || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-mac
+          path: |
+            dist/Pulse-*-macos-*.dmg
+            dist/Pulse-*-macos-*.zip
+            dist/Pulse-*-macos-*.zip.blockmap
+          if-no-files-found: error
+
   build-linux:
     runs-on: ubuntu-latest
     steps:
@@ -104,7 +155,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build-windows, build-linux]
+    needs: [build-windows, build-linux, build-macos]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -122,12 +173,19 @@ jobs:
           name: pulse-linux
           path: artifacts/linux
 
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pulse-mac
+          path: artifacts/mac
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             artifacts/win/*
             artifacts/linux/*
+            artifacts/mac/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>One desktop app for downloads, streams, torrents and more.</strong><br>
-  Fast, local-first and open source. Available for Windows and Linux.
+  Fast, local-first and open source. Available for Windows, macOS and Linux.
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@ Pulse is a desktop download manager built with Electron, React and TypeScript. I
 
 Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, browse Nyaa or Manhwa, and listen to podcasts with Podcast 2.0 chapters and transcripts, all from a consistent interface.
 
-**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows and Linux, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
+**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows, macOS and Linux, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Get Pulse →</strong></a> &nbsp; · &nbsp;
@@ -143,12 +143,15 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 | Windows | `Pulse-Portable-*.exe` | Portable build, no installation required |
 | Linux | `Pulse-*.AppImage` | Runs on most distributions, including Arch |
 | Linux | `Pulse-*.deb` | Debian and Ubuntu package |
+| macOS | `Pulse-*-macos-universal.dmg` | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
+| macOS | `Pulse-*-macos-universal.zip` | Universal app archive without the DMG installer |
 | Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | Browser integration, load unpacked after extracting |
 | Firefox | `Pulse-Firefox-Extension-*.zip` | Browser integration, load temporarily from `about:debugging` |
 
 **Notes**
 
 - Windows builds are currently unsigned. SmartScreen may show a warning; choose **More info → Run anyway**.
+- macOS builds are currently unsigned and not notarized. Gatekeeper blocks the first launch; right-click (or Control-click) Pulse in Applications and choose **Open**, or remove the quarantine flag in a terminal with `xattr -dr com.apple.quarantine /Applications/Pulse.app`.
 - On Linux, make the AppImage executable with `chmod +x Pulse-*.AppImage`.
 - Arch and similar distributions: install `fuse2` for AppImage support (`sudo pacman -S fuse2`). If FUSE is unavailable, run `./Pulse-*.AppImage --appimage-extract-and-run`.
 - `.deb` packages can be converted with `debtap`.
@@ -365,6 +368,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | `npm start` | Run the built app |
 | `npm run dist:win` | Build the Windows NSIS installer and portable build |
 | `npm run dist:linux` | Build the Linux AppImage and `.deb` package |
+| `npm run dist:mac` | Build the macOS universal DMG and ZIP (run on macOS) |
 
 Build output is written to `dist/`.
 

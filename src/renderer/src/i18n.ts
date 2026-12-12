@@ -496,7 +496,7 @@ const en = {
       browserError: 'Could not start the browser bridge'
     },
     about: {
-      built: 'Download manager for Windows and Linux.',
+      built: 'Download manager for Windows, macOS and Linux.',
       features: 'Multi-connection HTTP engine · yt-dlp video engine · BitTorrent · GitHub browser · RTL interface',
       version: 'Version',
       platform: 'Platform',
@@ -1118,7 +1118,7 @@ const fa: typeof en = {
       browserError: 'راه‌اندازی اتصال مرورگر ممکن نشد'
     },
     about: {
-      built: 'دانلود منیجر برای ویندوز و لینوکس.',
+      built: 'دانلود منیجر برای ویندوز، مک و لینوکس.',
       features: 'موتور HTTP چنداتصاله · موتور ویدیو yt-dlp · بیت‌تورنت · مرورگر گیت‌هاب · رابط راست‌به‌چپ',
       version: 'نسخه',
       platform: 'پلتفرم',
@@ -1737,7 +1737,7 @@ const ja: typeof en = {
       browserError: 'ブラウザ連携を開始できませんでした'
     },
     about: {
-      built: 'Windows と Linux 向けのダウンロードマネージャー。',
+      built: 'Windows、macOS、Linux 向けのダウンロードマネージャー。',
       features: 'マルチコネクション HTTP エンジン · yt-dlp 動画エンジン · BitTorrent · GitHub ブラウザ · RTL インターフェース',
       version: 'バージョン',
       platform: 'プラットフォーム',
@@ -2357,7 +2357,7 @@ const ru: typeof en = {
       browserError: 'Не удалось запустить интеграцию с браузером'
     },
     about: {
-      built: 'Скачиватель для Windows и Linux.',
+      built: 'Скачиватель для Windows, macOS и Linux.',
       features: 'Многопоточный HTTP-движок · Видео-движок yt-dlp · BitTorrent · Обозреватель GitHub · Интерфейс RTL',
       version: 'Версия',
       platform: 'Платформа',

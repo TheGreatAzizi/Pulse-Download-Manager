@@ -1,6 +1,6 @@
 {
   "name": "pulse-download-manager",
-  "version": "1.0.56",
+  "version": "1.0.57",
   "description": "Pulse is a cross-platform download manager for direct links, YouTube videos, torrents and FTP transfers.",
   "main": "./out/main/index.js",
   "author": "TheGreatAzizi",
@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "electron-vite build && electron-builder",
     "dist:win": "electron-vite build && electron-builder --win",
+    "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:linux": "electron-vite build && electron-builder --linux"
   },
   "dependencies": {
@@ -125,6 +126,28 @@
       "category": "Network",
       "artifactName": "Pulse-${version}-${arch}.${ext}",
       "maintainer": "Pulse"
+    },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Pulse-${version}-macos-${arch}.${ext}",
+      "identity": null,
+      "hardenedRuntime": false,
+      "notarize": false
     }
   }
 }
