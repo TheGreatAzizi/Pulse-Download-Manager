@@ -57,6 +57,8 @@ export interface Settings {
   clipboardWatch: boolean
   notifyOnComplete: boolean
   ytDlpPath: string
+  /** Check the yt-dlp release feed in the background and notify about updates. */
+  ytdlpAutoCheck: boolean
   ffmpegPath: string
   torrentPort: number
   seedAfterComplete: boolean
@@ -113,6 +115,8 @@ export interface TorrentRssFeed {
   enabled: boolean
   intervalMinutes: number
   knownItems: string[]
+  /** Add new entries to the download queue automatically. Defaults to true. */
+  autoDownload?: boolean
 }
 
 export interface NyaaWatch {
@@ -121,6 +125,8 @@ export interface NyaaWatch {
   enabled: boolean
   intervalMinutes: number
   knownIds: string[]
+  /** Add new results to the download queue automatically. Defaults to false. */
+  autoDownload?: boolean
 }
 
 export interface PodcastSubscription {
@@ -779,6 +785,8 @@ export interface PulseAPI {
   updateTorrentRss(feeds: TorrentRssFeed[]): Promise<void>
   updateNyaaWatchlist(watches: NyaaWatch[]): Promise<void>
   updatePodcastSubscriptions(subscriptions: PodcastSubscription[]): Promise<void>
+  /** Schedule an existing download, or clear its schedule when at is null. */
+  scheduleTask(id: string, at: number | null): Promise<void>
   retryTask(id: string): Promise<void>
   revealTask(id: string): Promise<void>
   openTask(id: string): Promise<void>

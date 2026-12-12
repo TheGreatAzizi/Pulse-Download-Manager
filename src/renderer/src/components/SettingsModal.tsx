@@ -794,6 +794,14 @@ export function SettingsModal(): React.JSX.Element {
                   )
                 }
               />
+              <div className="rounded-xl border border-line bg-elev/25">
+                <ToggleRow
+                  title={t.settings.tools.ytdlpAutoCheck}
+                  hint={t.settings.tools.ytdlpAutoCheckHint}
+                  checked={merged.ytdlpAutoCheck}
+                  onChange={(v) => set('ytdlpAutoCheck', v)}
+                />
+              </div>
               <Group title={t.settings.tools.torrent} hint={t.settings.tools.uploadLimitHint}>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block">
@@ -809,14 +817,15 @@ export function SettingsModal(): React.JSX.Element {
               </Group>
               <Group title={t.settings.tools.torrentRss} hint={t.settings.tools.rssEnabled}>
                 <div className="space-y-2">
-                  {rssFeeds.map((feed, index) => <div key={feed.id} className="grid gap-1.5 rounded-lg border border-line/60 p-2 sm:grid-cols-[1fr_110px_auto_auto]">
+                  {rssFeeds.map((feed, index) => <div key={feed.id} className="grid gap-1.5 rounded-lg border border-line/60 p-2 sm:grid-cols-[1fr_96px_auto_auto_auto]">
                     <input value={feed.url} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, url: event.target.value } : item))} placeholder={t.settings.tools.rssUrl} aria-label={t.settings.tools.rssUrl} className="field h-8 px-2 text-[10px]" dir="ltr" />
                     <input type="number" min="5" value={feed.intervalMinutes} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, intervalMinutes: Math.max(5, Number(event.target.value) || 5) } : item))} aria-label={t.settings.tools.rssInterval} className="field h-8 px-2 text-[10px]" dir="ltr" />
                     <label className="flex items-center gap-1 text-[9px] text-muted"><input type="checkbox" checked={feed.enabled} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, enabled: event.target.checked } : item))} />{t.settings.tools.rssEnabled}</label>
+                    <label className="flex items-center gap-1 text-[9px] text-muted"><input type="checkbox" checked={feed.autoDownload !== false} onChange={(event) => setRssFeeds((items) => items.map((item, i) => i === index ? { ...item, autoDownload: event.target.checked } : item))} />{t.settings.tools.rssAuto}</label>
                     <button type="button" className="icon-btn h-8 w-8 text-bad" onClick={() => setRssFeeds((items) => items.filter((_, i) => i !== index))} aria-label={t.settings.general.removeRule}>×</button>
                   </div>)}
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => setRssFeeds((items) => [...items, { id: crypto.randomUUID(), url: '', enabled: true, intervalMinutes: 15, knownItems: [] }])}>{t.settings.tools.rssAdd}</button>
+                    <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => setRssFeeds((items) => [...items, { id: crypto.randomUUID(), url: '', enabled: true, intervalMinutes: 15, knownItems: [], autoDownload: true }])}>{t.settings.tools.rssAdd}</button>
                     <button type="button" className="btn btn-soft h-8 px-2 text-[10px]" onClick={async () => { await window.pulse.updateTorrentRss(rssFeeds); pushToast('success', t.settings.tools.rssSaved) }}>{t.settings.tools.rssSave}</button>
                   </div>
                 </div>

@@ -39,10 +39,15 @@ export function DetailPanel(): React.JSX.Element {
   const { t, selected, lang, setSelectedId, pushToast, openNewLink } = useApp()
   const [trackerDraft, setTrackerDraft] = useState('')
   const [selectedTorrentFiles, setSelectedTorrentFiles] = useState<number[]>([])
+  const [scheduleAt, setScheduleAt] = useState('')
 
   useEffect(() => {
     setTrackerDraft((selected?.torrent?.trackers || []).join('\n'))
   }, [selected?.id, selected?.torrent?.trackers])
+
+  useEffect(() => {
+    setScheduleAt(selected?.scheduledAt ? toScheduleInput(selected.scheduledAt) : '')
+  }, [selected?.id, selected?.scheduledAt])
 
   useEffect(() => {
     setSelectedTorrentFiles((selected?.torrent?.files || []).flatMap((file, index) => file.selected ? [index] : []))
@@ -81,6 +86,8 @@ export function DetailPanel(): React.JSX.Element {
           ? 'warn'
           : 'brand'
   const thumb = task.thumbnail || task.youtube?.thumbnail
+  const scheduleMs = scheduleAt ? new Date(scheduleAt).getTime() : NaN
+  const scheduleValid = Number.isFinite(scheduleMs) && scheduleMs > Date.now()
 
   const copy = async (text: string): Promise<void> => {
     try {
@@ -223,6 +230,51 @@ export function DetailPanel(): React.JSX.Element {
               </button>
             ) : null}
           </div>
+
+          {task.status !== 'completed' ? <div className="mt-3 rounded-xl border border-line/70 bg-elev/25 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+              <Clock size={12} className="text-brand" />
+              {t.detail.scheduleTitle}
+            </div>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-faint">{t.detail.scheduleHint}</p>
+            <div className="mt-2 flex gap-1.5">
+              <input
+                type="datetime-local"
+                value={scheduleAt}
+                onChange={(event) => setScheduleAt(event.target.value)}
+                aria-label={t.detail.scheduleTitle}
+                className="field h-8 min-w-0 flex-1 px-2 text-[10.5px]"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                disabled={!scheduleValid}
+                onClick={() => {
+                  void window.pulse.scheduleTask(task.id, scheduleMs).then(() => pushToast('success', t.detail.scheduledSet))
+                }}
+                className="btn btn-soft h-8 shrink-0 px-2 text-[10px]"
+              >
+                {t.detail.scheduleSave}
+              </button>
+              {task.status === 'scheduled' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScheduleAt('')
+                    void window.pulse.scheduleTask(task.id, null).then(() => pushToast('info', t.detail.scheduleClear))
+                  }}
+                  className="btn btn-ghost h-8 shrink-0 px-2 text-[10px]"
+                >
+                  {t.detail.scheduleClear}
+                </button>
+              ) : null}
+            </div>
+            {task.status === 'scheduled' && task.scheduledAt ? (
+              <p className="mt-1.5 text-[10px] text-brand" dir="auto">
+                {t.detail.scheduledFor.replace('{time}', formatDate(task.scheduledAt, lang))}
+              </p>
+            ) : null}
+          </div> : null}
 
           {task.kind === 'http' && task.linkExpired ? (
             <div className="mt-3 rounded-xl border border-bad/25 bg-bad/8 px-3 py-2.5">
@@ -473,6 +525,12 @@ export function DetailPanel(): React.JSX.Element {
       </div>
     </aside>
   )
+}
+
+function toScheduleInput(ts: number): string {
+  const date = new Date(ts)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function isRunning(task: DownloadTask): boolean {

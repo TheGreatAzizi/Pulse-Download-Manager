@@ -77,6 +77,9 @@ const NOTIFICATION_COPY: Record<
     podcastNewMany: string
     nyaaNew: string
     nyaaWatchFound: string
+    torrentRssNew: string
+    ytdlpTitle: string
+    ytdlpBody: string
   }
 > = {
   en: {
@@ -87,7 +90,10 @@ const NOTIFICATION_COPY: Record<
     podcastNewOne: 'New episode · {show}: {title}',
     podcastNewMany: '{count} new episodes · {show}',
     nyaaNew: '{count} new result(s) for {query}',
-    nyaaWatchFound: 'Watch "{query}" found {count} new result(s).'
+    nyaaWatchFound: 'Watch "{query}" found {count} new result(s).',
+    torrentRssNew: '{count} new item(s) from {feed}.',
+    ytdlpTitle: 'Pulse · yt-dlp',
+    ytdlpBody: 'yt-dlp {version} is available. Update it from Settings → Tools.'
   },
   fa: {
     complete: 'دانلود کامل شد',
@@ -97,7 +103,10 @@ const NOTIFICATION_COPY: Record<
     podcastNewOne: 'قسمت جدید · {show}: {title}',
     podcastNewMany: '{count} قسمت جدید · {show}',
     nyaaNew: '{count} نتیجه جدید برای {query}',
-    nyaaWatchFound: 'در زیرنظر «{query}» تعداد {count} نتیجه جدید پیدا شد.'
+    nyaaWatchFound: 'در زیرنظر «{query}» تعداد {count} نتیجه جدید پیدا شد.',
+    torrentRssNew: '{count} مورد جدید از {feed}.',
+    ytdlpTitle: 'Pulse · yt-dlp',
+    ytdlpBody: 'نسخه {version} از yt-dlp موجود است. از تنظیمات → ابزارها به‌روزرسانی کنید.'
   },
   ja: {
     complete: 'ダウンロード完了',
@@ -107,7 +116,10 @@ const NOTIFICATION_COPY: Record<
     podcastNewOne: '新しいエピソード · {show}: {title}',
     podcastNewMany: '{count} 件の新しいエピソード · {show}',
     nyaaNew: '{query} の新しい結果 {count} 件',
-    nyaaWatchFound: 'ウォッチ「{query}」で新しい結果が {count} 件見つかりました。'
+    nyaaWatchFound: 'ウォッチ「{query}」で新しい結果が {count} 件見つかりました。',
+    torrentRssNew: '{feed} から新しい項目が {count} 件あります。',
+    ytdlpTitle: 'Pulse · yt-dlp',
+    ytdlpBody: 'yt-dlp {version} が利用可能です。設定 → ツール から更新してください。'
   },
   ru: {
     complete: 'Загрузка завершена',
@@ -117,7 +129,10 @@ const NOTIFICATION_COPY: Record<
     podcastNewOne: 'Новый эпизод · {show}: {title}',
     podcastNewMany: 'Новые эпизоды: {count} · {show}',
     nyaaNew: 'Новые результаты: {count} · {query}',
-    nyaaWatchFound: 'Наблюдение «{query}»: найдено новых результатов: {count}.'
+    nyaaWatchFound: 'Наблюдение «{query}»: найдено новых результатов: {count}.',
+    torrentRssNew: 'Новых элементов из {feed}: {count}.',
+    ytdlpTitle: 'Pulse · yt-dlp',
+    ytdlpBody: 'Доступна версия yt-dlp {version}. Обновите её в «Настройки → Инструменты».'
   }
 }
 
@@ -187,6 +202,9 @@ export class DownloadManager implements EngineHost {
   private nyaaWatchRunning = new Set<string>()
   private podcastTimers = new Map<string, NodeJS.Timeout>()
   private podcastRunning = new Set<string>()
+  private ytdlpAutoTimer: NodeJS.Timeout | null = null
+  private ytdlpAutoDelay: NodeJS.Timeout | null = null
+  private ytdlpNotified = ''
 
   private quotaMonth(): string {
     const now = new Date()
@@ -261,6 +279,7 @@ export class DownloadManager implements EngineHost {
     this.armTorrentRss()
     this.armNyaaWatchlist()
     this.armPodcastSubscriptions()
+    this.armYtdlpAutoCheck()
     void this.refreshTools()
     void this.torrent.init().catch(() => undefined)
     if (this.store.settings.globalSpeedLimit > 0) {
@@ -963,7 +982,9 @@ export class DownloadManager implements EngineHost {
   async resume(id: string): Promise<void> {
     const task = this.tasks.get(id)
     if (!task) return
-    if (!RESUMABLE.includes(task.status)) return
+    if (!RESUMABLE.includes(task.status) && task.status !== 'scheduled') return
+    // Pressing resume on a scheduled download starts it now and drops the timer.
+    delete task.scheduledAt
     this.queueHold.delete(id)
     this.resumeFlags.add(id)
     this.patch(task, {
@@ -1320,6 +1341,9 @@ export class DownloadManager implements EngineHost {
     }
     const settings = this.store.patchSettings(nextPatch)
     if (patch.torrentRssFeeds !== undefined) this.armTorrentRss()
+    if (patch.nyaaWatchlist !== undefined) this.armNyaaWatchlist()
+    if (patch.podcastSubscriptions !== undefined) this.armPodcastSubscriptions()
+    if (patch.ytdlpAutoCheck !== undefined) this.armYtdlpAutoCheck()
     if (nextPatch.proxy !== undefined) {
       configureProxy(settings.proxy)
     }
@@ -1366,9 +1390,17 @@ export class DownloadManager implements EngineHost {
       let parsed: URL
       try { parsed = new URL(feed.url.trim()) } catch { throw new Error('Invalid torrent RSS feed URL.') }
       if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Torrent RSS feeds must use HTTP or HTTPS.')
-      return { ...feed, url: parsed.toString(), intervalMinutes: Math.max(5, Math.min(1440, Math.round(feed.intervalMinutes || 15))), knownItems: (feed.knownItems || []).slice(-500) }
+      return {
+        ...feed,
+        url: parsed.toString(),
+        intervalMinutes: Math.max(5, Math.min(1440, Math.round(feed.intervalMinutes || 15))),
+        knownItems: (feed.knownItems || []).slice(-500),
+        // Older feeds always downloaded automatically, so undefined keeps that behavior.
+        autoDownload: feed.autoDownload !== false
+      }
     })
     this.store.patchSettings({ torrentRssFeeds: normalized })
+    this.emit({ type: 'settings', settings: this.store.settings })
     this.armTorrentRss()
   }
 
@@ -1377,10 +1409,64 @@ export class DownloadManager implements EngineHost {
       ...watch,
       query: watch.query.trim(),
       intervalMinutes: Math.max(5, Math.min(1440, Math.round(watch.intervalMinutes || 15))),
-      knownIds: (watch.knownIds || []).slice(-500)
+      knownIds: (watch.knownIds || []).slice(-500),
+      autoDownload: watch.autoDownload === true
     })).filter((watch) => watch.query)
     this.store.patchSettings({ nyaaWatchlist: normalized })
+    this.emit({ type: 'settings', settings: this.store.settings })
     this.armNyaaWatchlist()
+  }
+
+  scheduleTask(id: string, at: number | null): void {
+    const task = this.tasks.get(id)
+    if (!task || task.status === 'completed') return
+    if (at && at > Date.now()) {
+      if (ACTIVE.includes(task.status)) this.pause(id)
+      this.patch(task, { status: 'scheduled', scheduledAt: at, queuedForLater: false, heldByQueue: false })
+      this.emitStats(true)
+      return
+    }
+    if (task.status === 'scheduled') {
+      delete task.scheduledAt
+      this.patch(task, { status: 'paused' })
+      this.emitStats(true)
+    }
+  }
+
+  private armYtdlpAutoCheck(): void {
+    if (this.ytdlpAutoDelay) clearTimeout(this.ytdlpAutoDelay)
+    if (this.ytdlpAutoTimer) clearInterval(this.ytdlpAutoTimer)
+    this.ytdlpAutoDelay = null
+    this.ytdlpAutoTimer = null
+    if (!this.store.settings.ytdlpAutoCheck) return
+    // Let startup finish before the first network check.
+    this.ytdlpAutoDelay = setTimeout(() => {
+      void this.autoCheckYtdlp()
+      this.ytdlpAutoTimer = setInterval(() => void this.autoCheckYtdlp(), 6 * 60 * 60_000)
+    }, 30_000)
+  }
+
+  private async autoCheckYtdlp(): Promise<void> {
+    if (this.shuttingDown || !this.store.settings.ytdlpAutoCheck) return
+    try {
+      const info = await this.checkYtdlpUpdate()
+      if (!info.hasUpdate || !info.latest || info.latest === this.ytdlpNotified) return
+      this.ytdlpNotified = info.latest
+      const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
+      const body = fillCopy(copy.ytdlpBody, { version: info.latest })
+      this.emit({ type: 'toast', level: 'info', message: body })
+      if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
+        try {
+          const notification = new Notification({ title: copy.ytdlpTitle, body, silent: false })
+          notification.on('click', () => this.emit({ type: 'navigate', view: 'all' }))
+          notification.show()
+        } catch {
+          /* notifications are best effort */
+        }
+      }
+    } catch (error) {
+      console.warn('[ytdlp-auto] check failed:', (error as Error).message)
+    }
   }
 
   updatePodcastSubscriptions(subscriptions: PodcastSubscription[]): void {
@@ -1481,7 +1567,14 @@ export class DownloadManager implements EngineHost {
       const fresh = watch.knownIds?.length ? result.items.filter((item) => !known.has(item.id)) : []
       const updated = this.store.settings.nyaaWatchlist.map((item) => item.id === id ? { ...item, knownIds: [...new Set([...result.items.map((entry) => entry.id), ...item.knownIds])].slice(0, 500) } : item)
       this.store.patchSettings({ nyaaWatchlist: updated })
+      this.emit({ type: 'settings', settings: this.store.settings })
       if (fresh.length) {
+        if (watch.autoDownload) {
+          for (const item of fresh.slice(0, 5)) {
+            const exists = [...this.tasks.values()].some((task) => task.url === item.torrentUrl || task.name === item.title)
+            if (!exists) await this.addTorrent({ uri: item.torrentUrl, name: item.title })
+          }
+        }
         const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
         this.emit({ type: 'toast', level: 'info', message: fillCopy(copy.nyaaWatchFound, { query: watch.query, count: fresh.length }) })
         if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
@@ -1539,11 +1632,33 @@ export class DownloadManager implements EngineHost {
       const fresh = feed.knownItems?.length ? entries.filter((entry) => !known.has(entry.id)) : []
       const updated = this.store.settings.torrentRssFeeds.map((item) => item.id === feedId ? { ...item, knownItems: [...new Set([...entries.map((entry) => entry.id), ...item.knownItems])].slice(0, 500) } : item)
       this.store.patchSettings({ torrentRssFeeds: updated })
-      for (const entry of fresh.slice(0, 10)) {
-        const exists = [...this.tasks.values()].some((task) => task.kind === 'torrent' && (task.url === entry.link || task.name === entry.title))
-        if (!exists) await this.addTorrent({ uri: entry.link, name: entry.title || undefined })
+      this.emit({ type: 'settings', settings: this.store.settings })
+      const auto = feed.autoDownload !== false
+      if (auto) {
+        for (const entry of fresh.slice(0, 10)) {
+          const exists = [...this.tasks.values()].some((task) => task.kind === 'torrent' && (task.url === entry.link || task.name === entry.title))
+          if (!exists) await this.addTorrent({ uri: entry.link, name: entry.title || undefined })
+        }
       }
-      if (fresh.length) this.emit({ type: 'toast', level: 'info', message: `Torrent RSS: ${fresh.length} new item(s) added.` })
+      if (fresh.length) {
+        const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
+        let host = feed.url
+        try { host = new URL(feed.url).hostname } catch { /* keep the raw URL */ }
+        this.emit({ type: 'toast', level: 'info', message: fillCopy(copy.torrentRssNew, { count: fresh.length, feed: host }) })
+        if (!this.store.settings.focusMode && this.store.settings.notifyOnComplete && Notification.isSupported()) {
+          try {
+            const notification = new Notification({
+              title: 'Pulse · RSS',
+              body: fillCopy(copy.torrentRssNew, { count: fresh.length, feed: host }),
+              silent: false
+            })
+            notification.on('click', () => this.emit({ type: 'navigate', view: 'torrents' }))
+            notification.show()
+          } catch {
+            /* notifications are best effort */
+          }
+        }
+      }
     } catch (error) {
       console.warn('[torrent-rss] feed check failed:', (error as Error).message)
     } finally {
@@ -1669,6 +1784,10 @@ export class DownloadManager implements EngineHost {
     this.nyaaWatchTimers.clear()
     for (const timer of this.podcastTimers.values()) clearInterval(timer)
     this.podcastTimers.clear()
+    if (this.ytdlpAutoDelay) clearTimeout(this.ytdlpAutoDelay)
+    if (this.ytdlpAutoTimer) clearInterval(this.ytdlpAutoTimer)
+    this.ytdlpAutoDelay = null
+    this.ytdlpAutoTimer = null
     // Remember transfers that were running so autoResume can continue them
     // after the next launch instead of leaving them paused.
     for (const task of this.tasks.values()) {

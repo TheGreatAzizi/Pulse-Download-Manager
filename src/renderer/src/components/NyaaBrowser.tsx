@@ -56,7 +56,7 @@ export function NyaaBrowser(): React.JSX.Element {
     const existing = current.find((watch) => watch.query.toLocaleLowerCase() === query.trim().toLocaleLowerCase())
     const next = existing
       ? current.map((watch) => watch.id === existing.id ? { ...watch, enabled: true, intervalMinutes: watchInterval } : watch)
-      : [...current, { id: crypto.randomUUID(), query: query.trim(), enabled: true, intervalMinutes: watchInterval, knownIds: [] }]
+      : [...current, { id: crypto.randomUUID(), query: query.trim(), enabled: true, intervalMinutes: watchInterval, knownIds: [], autoDownload: false }]
     await window.pulse.updateNyaaWatchlist(next)
     pushToast('success', t.nyaa.watchSaved)
   }
@@ -64,6 +64,10 @@ export function NyaaBrowser(): React.JSX.Element {
   const removeWatch = async (id: string): Promise<void> => {
     await window.pulse.updateNyaaWatchlist((settings.nyaaWatchlist || []).filter((watch) => watch.id !== id))
     pushToast('success', t.nyaa.watchSaved)
+  }
+
+  const setWatchAutoDownload = async (id: string, autoDownload: boolean): Promise<void> => {
+    await window.pulse.updateNyaaWatchlist((settings.nyaaWatchlist || []).map((watch) => watch.id === id ? { ...watch, autoDownload } : watch))
   }
 
   const add = async (item: NyaaItem): Promise<void> => {
@@ -98,7 +102,7 @@ export function NyaaBrowser(): React.JSX.Element {
           <button type="button" className="btn btn-ghost h-8 px-2.5 text-[11px]" onClick={() => setWatchlistOpen((value) => !value)}>{t.nyaa.watchlist}</button>
           <span className="ms-auto text-[10px] text-faint">{t.nyaa.savedCount.replace('{count}', String(favorites.length))}</span>
         </div>
-        {watchlistOpen ? <div className="mt-3 space-y-1.5 rounded-xl border border-line/60 bg-elev/20 p-2">{(settings.nyaaWatchlist || []).map((watch) => <div key={watch.id} className="flex items-center gap-2 text-[10px]"><button type="button" className="truncate text-start text-muted hover:text-ink" onClick={() => { setQuery(watch.query); setWatchInterval(watch.intervalMinutes); setWatching(watch.enabled); void refresh(watch.query) }}>{watch.query}</button><span className="ms-auto text-faint">{watch.intervalMinutes}m</span><button type="button" className="text-bad" onClick={() => void removeWatch(watch.id)} aria-label={t.nyaa.removeWatch}>×</button></div>)}</div> : null}
+        {watchlistOpen ? <div className="mt-3 space-y-1.5 rounded-xl border border-line/60 bg-elev/20 p-2">{(settings.nyaaWatchlist || []).map((watch) => <div key={watch.id} className="flex items-center gap-2 text-[10px]"><button type="button" className="truncate text-start text-muted hover:text-ink" onClick={() => { setQuery(watch.query); setWatchInterval(watch.intervalMinutes); setWatching(watch.enabled); void refresh(watch.query) }}>{watch.query}</button><label className="ms-auto flex shrink-0 items-center gap-1 text-faint"><input type="checkbox" checked={watch.autoDownload === true} onChange={(event) => void setWatchAutoDownload(watch.id, event.target.checked)} aria-label={t.nyaa.autoDownload} />{t.nyaa.autoDownload}</label><span className="shrink-0 text-faint">{watch.intervalMinutes}m</span><button type="button" className="text-bad" onClick={() => void removeWatch(watch.id)} aria-label={t.nyaa.removeWatch}>×</button></div>)}</div> : null}
       </div>
       <div className="scroll-y min-h-0 flex-1 px-5 py-4">
         {error ? <div className="rounded-xl border border-bad/30 bg-bad/8 p-4 text-[12px] text-bad">{error}</div> : null}

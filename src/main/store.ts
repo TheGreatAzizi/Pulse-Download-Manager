@@ -25,6 +25,7 @@ export function defaultSettings(): Settings {
     clipboardWatch: true,
     notifyOnComplete: true,
     ytDlpPath: '',
+    ytdlpAutoCheck: true,
     ffmpegPath: '',
     torrentPort: 0,
     seedAfterComplete: false,

@@ -131,6 +131,7 @@ const fallbackSettings: Settings = {
   clipboardWatch: true,
   notifyOnComplete: true,
   ytDlpPath: '',
+  ytdlpAutoCheck: true,
   ffmpegPath: '',
   torrentPort: 51413,
   seedAfterComplete: false,

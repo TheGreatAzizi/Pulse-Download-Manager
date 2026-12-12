@@ -77,6 +77,8 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.updateNyaaWatchlist, watches) as Promise<void>,
   updatePodcastSubscriptions: (subscriptions: PodcastSubscription[]) =>
     ipcRenderer.invoke(IP.updatePodcastSubscriptions, subscriptions) as Promise<void>,
+  scheduleTask: (id: string, at: number | null) =>
+    ipcRenderer.invoke(IP.scheduleTask, id, at) as Promise<void>,
   retryTask: (id: string) => ipcRenderer.invoke(IP.retry, id) as Promise<void>,
   revealTask: (id: string) => ipcRenderer.invoke(IP.reveal, id) as Promise<void>,
   openTask: (id: string) => ipcRenderer.invoke(IP.open, id) as Promise<void>,

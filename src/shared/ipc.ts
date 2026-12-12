@@ -24,6 +24,7 @@ export const IP = {
   updateTorrentRss: 'pulse:update-torrent-rss',
   updateNyaaWatchlist: 'pulse:update-nyaa-watchlist',
   updatePodcastSubscriptions: 'pulse:update-podcast-subscriptions',
+  scheduleTask: 'pulse:schedule-task',
   retry: 'pulse:retry',
   reveal: 'pulse:reveal',
   open: 'pulse:open',

@@ -56,16 +56,17 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
 | --- | --- |
 | HTTP downloads | Multi-connection engine, resume, named queues with schedules, global speed limit, expired link recovery, batch links |
 | Multi-network | Optional round-robin distribution of direct HTTP connections across selected Wi-Fi, Ethernet and other adapters |
-| Video and audio | yt-dlp integration, 1000+ supported sites, quality selection, audio extraction, subtitles, thumbnails, playlists |
+| Video and audio | yt-dlp integration, 1000+ supported sites, automatic update checks, quality selection, audio extraction, subtitles, thumbnails, playlists |
 | HLS and DASH | Manifest detection, stream analysis, quality selection, Referer and cookie forwarding, browser-captured streams |
 | BitTorrent | Magnet links and `.torrent` files, file selection, secure resume, peer and seeder stats, upload ratio |
 | FTP and FTPS | Two-pane local and remote file browser, folder navigation, download and upload, explicit TLS, resume for downloads |
 | Browser integration | Chrome/Edge extension, download takeover, history-safe startup, context menus, multi-link selection, stream capture, popup, `Alt+Shift+P` |
 | GitHub | Repository search, source ZIPs, release assets, optional personal access token |
-| Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse |
+| Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse, watch searches with optional auto-download |
 | Manhwa | Browse Asura Scans titles and download chapters into organized series/chapter folders |
-| Podcasts | Castbox-powered discovery, public RSS feeds, built-in player, Podcast 2.0 chapters, transcripts, people and funding links, episode downloads |
+| Podcasts | Castbox-powered discovery, public RSS feeds, built-in player, Podcast 2.0 chapters, transcripts, people and funding links, episode downloads, new episode notifications |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
+| Automation | Per-download scheduling, Torrent RSS and Nyaa watch rules with optional auto-download, settings export and import |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
 
@@ -252,6 +253,8 @@ HLS/DASH downloads require `yt-dlp` and `ffmpeg`. Pulse can install yt-dlp from 
 - **Pause all:** use the **Pause all** button above the download list to stop every queued and active download at once. Paused downloads can be resumed individually.
 - **Select multiple:** choose **Select** above the download list, tick any downloads, then pause, resume, move them to another queue or delete them together.
 - **Download queues:** open **Manage queues** in the sidebar to add named queues, set daily time windows with overnight support, limit each queue's simultaneous downloads, and choose the queue used for new downloads. Quick presets cover nightly, work hours and weekend schedules, while each queue shows its local clock state, next transition and a live countdown. Boundaries are applied at the exact minute, with a one second fallback after sleep or clock changes.
+- **Scheduled downloads:** pick a future local time in **New download** or in a download's details panel. Pulse keeps the transfer paused until that moment, then releases it automatically. Use **Clear schedule** to cancel the timer.
+- **Backup and restore:** **Settings → Tools → Export settings** saves a JSON copy of preferences, rules, feeds, watches and subscriptions. **Import settings** restores that file. Cookies, passwords and GitHub tokens are intentionally excluded.
 
 ## GitHub integration
 
@@ -259,7 +262,9 @@ Open **GitHub** in the sidebar to search public repositories, download a reposit
 
 ## Nyaa RSS
 
-Open **Nyaa RSS** in the sidebar to load the live feed from [`https://nyaa.si/?page=rss`](https://nyaa.si/?page=rss). Search terms are passed to Nyaa's official RSS query, and each entry shows its category, size, seeders and leechers. Select **Add torrent** to send the `.torrent` URL to Pulse's built-in BitTorrent client, or open the entry on Nyaa to view its details. Availability of Nyaa may depend on your network or region.
+Open **Nyaa RSS** in the sidebar to load the live feed from [`https://nyaa.si/?page=rss`](https://nyaa.si/?page=rss). Search terms are passed to Nyaa's official RSS query, and each entry shows its category, size, seeders and leechers. Select **Add torrent** to send the `.torrent` URL to Pulse's built-in BitTorrent client, or open the entry on Nyaa to view its details.
+
+Save a search as a watch to check it on an interval. Watches notify you about new results, and **Auto-download new results** can add them to the queue automatically. Keep it off to review results yourself first. Availability of Nyaa may depend on your network or region; a VPN can help when the feed does not load.
 
 ## Manhwa
 
@@ -268,6 +273,8 @@ Open **Manhwa** in the sidebar to search Asura Scans and explore a series' chapt
 ## Podcasts and Podcast 2.0
 
 Open **Podcasts** in the sidebar to search shows through Castbox and load their public RSS feed. Each show has a built-in player and a download action, so episodes can be listened to directly or saved to `Podcasts/<show>/` in your download folder. Downloads only use the public RSS enclosure URL, and DRM-protected or private feeds are not supported.
+
+Subscribe to a show with the bell button to get a toast and system notification when new episodes appear. Subscriptions never download automatically; open the show and stream or download the episodes you want.
 
 Pulse reads the [Podcast 2.0](https://podcastindex.org/podcast-standards) namespace when a publisher provides it:
 
