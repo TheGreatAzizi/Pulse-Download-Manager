@@ -12,6 +12,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.pulse.downloadmanager.R
 import com.pulse.downloadmanager.model.TaskItem
+import com.pulse.downloadmanager.model.TaskStatus
 import com.pulse.downloadmanager.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val seenStatuses = HashMap<String, TaskStatus>()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -30,6 +32,15 @@ class DownloadService : Service() {
         createChannel()
         scope.launch {
             DownloadEngine.tasks.collectLatest { tasks ->
+                for (task in tasks) {
+                    val prev = seenStatuses[task.id]
+                    if (prev != null && prev != task.status &&
+                        (task.status == TaskStatus.COMPLETED || task.status == TaskStatus.ERROR)
+                    ) {
+                        notifyFinished(task)
+                    }
+                    seenStatuses[task.id] = task.status
+                }
                 val active = tasks.filter { it.isActive }
                 if (active.isEmpty()) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -53,15 +64,26 @@ class DownloadService : Service() {
     }
 
     private fun buildNotification(activeCount: Int, totalSpeed: Long, active: List<TaskItem>): Notification {
-        val text = getString(R.string.header_speed, activeCount, formatBytes(totalSpeed))
+        val single = active.singleOrNull()
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(getString(R.string.notif_title))
-            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent())
-        val single = active.singleOrNull()
+        if (single != null) {
+            val pct = single.progressFraction?.let { "${(it * 100).toInt()}%" } ?: ""
+            val detail = listOfNotNull(
+                pct.ifBlank { null },
+                formatBytes(single.downloaded) + if (single.size > 0) " / " + formatBytes(single.size) else "",
+                if (single.speed > 0) formatBytes(single.speed) + "/s" else null
+            ).joinToString(" · ")
+            builder.setContentTitle(single.fileName)
+            builder.setContentText(detail.ifBlank { getString(R.string.header_speed, activeCount, formatBytes(totalSpeed)) })
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+        } else {
+            builder.setContentTitle(getString(R.string.notif_title))
+            builder.setContentText(getString(R.string.header_speed, activeCount, formatBytes(totalSpeed)))
+        }
         val fraction = single?.progressFraction
         if (fraction != null) {
             builder.setProgress(100, (fraction * 100).toInt(), false)
@@ -69,6 +91,29 @@ class DownloadService : Service() {
             builder.setProgress(0, 0, true)
         }
         return builder.build()
+    }
+
+    private fun notifyFinished(task: TaskItem) {
+        if (!com.pulse.downloadmanager.ui.Prefs.notifyOnComplete(this) ||
+            com.pulse.downloadmanager.ui.Prefs.focusMode(this)
+        ) {
+            return
+        }
+        val completed = task.status == TaskStatus.COMPLETED
+        val text = if (completed) getString(R.string.notif_completed) else (task.error ?: getString(R.string.notif_failed))
+        val notification = NotificationCompat.Builder(this, FINISHED_CHANNEL_ID)
+            .setSmallIcon(if (completed) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
+            .setContentTitle(task.fileName)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .build()
+        try {
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.notify(task.id.hashCode(), notification)
+        } catch (_: Exception) {
+        }
     }
 
     private fun openAppIntent(): PendingIntent {
@@ -91,10 +136,17 @@ class DownloadService : Service() {
             NotificationManager.IMPORTANCE_LOW
         )
         manager.createNotificationChannel(channel)
+        val finished = NotificationChannel(
+            FINISHED_CHANNEL_ID,
+            getString(R.string.notif_channel),
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
+        manager.createNotificationChannel(finished)
     }
 
     companion object {
         private const val CHANNEL_ID = "pulse-downloads"
+        private const val FINISHED_CHANNEL_ID = "pulse-finished"
         private const val NOTIF_ID = 1001
     }
 }

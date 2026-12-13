@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">Новая загрузка</string>
@@ -22,7 +22,7 @@
     <string name="theme_dark">Тёмная</string>
     <string name="default_connections">Соединения по умолчанию</string>
     <string name="download_folder">Папка загрузок</string>
-    <string name="folder_note">Файлы сохраняются в папку Pulse в хранилище приложения на этом устройстве.</string>
+    <string name="folder_note">Файлы после завершения сохраняются в Downloads/Pulse на этом устройстве. Через «Сменить папку» можно выбрать другое место.</string>
     <string name="filter_all">Все</string>
     <string name="filter_active">Активные</string>
     <string name="filter_completed">Завершённые</string>
@@ -53,10 +53,14 @@
     <string name="podcast_search_hint">Поиск подкастов</string>
     <string name="episodes">Выпуски</string>
     <string name="play">Играть</string>
+    <string name="stop">Стоп</string>
     <string name="manhwa_title">Манхва</string>
     <string name="manga_search_hint">Поиск манхвы</string>
     <string name="chapters">Главы</string>
     <string name="download_chapter">Скачать</string>
+    <string name="read_chapter">Читать</string>
+    <string name="notif_completed">Загрузка завершена</string>
+    <string name="notif_failed">Загрузка не удалась</string>
     <string name="chapter_progress">%1$d/%2$d стр.</string>
     <string name="nyaa_title">Nyaa RSS</string>
     <string name="nyaa_search_hint">Поиск в Nyaa</string>
@@ -98,4 +102,56 @@
     <string name="torrent_select_files">Выберите файлы</string>
     <string name="podcast_chapters">Главы</string>
     <string name="podcast_transcript">Транскрипт</string>
+    <string name="settings_general">Общие</string>
+    <string name="settings_speed">Скорость</string>
+    <string name="settings_proxy">Прокси</string>
+    <string name="settings_appearance">Внешний вид</string>
+    <string name="settings_tools">Инструменты</string>
+    <string name="settings_about">О программе</string>
+    <string name="max_concurrent">Макс. одновременных загрузок</string>
+    <string name="max_concurrent_hint">0 — без ограничения</string>
+    <string name="speed_limit">Общий лимит скорости</string>
+    <string name="unlimited">Без ограничения</string>
+    <string name="speed_limit_hint">0 — без ограничения</string>
+    <string name="proxy_hint">Пример: http://127.0.0.1:8080</string>
+    <string name="proxy_restart_note">После смены прокси перезапустите Pulse.</string>
+    <string name="notify_complete">Уведомлять о завершении загрузки</string>
+    <string name="focus_mode">Режим фокуса (без уведомлений о завершении)</string>
+    <string name="auto_resume">Возобновлять незавершённые загрузки при запуске</string>
+    <string name="clipboard_watch">Следить за ссылками в буфере обмена</string>
+    <string name="auto_check_updates">Автоматически проверять обновления на GitHub</string>
+    <string name="check_updates">Проверить обновления</string>
+    <string name="update_available">Доступна новая версия</string>
+    <string name="update_downloading">Скачивание обновления…</string>
+    <string name="install_update">Установить обновление</string>
+    <string name="update_latest">У вас последняя версия</string>
+    <string name="torrent_seed_after">Раздавать после завершения</string>
+    <string name="seed_ratio">Коэффициент раздачи</string>
+    <string name="seed_ratio_unlimited">Без ограничения (до ручной паузы)</string>
+    <string name="app_version">Версия приложения</string>
+    <string name="diagnostics">Диагностика</string>
+    <string name="tasks_count">Задачи</string>
+    <string name="free_space">Свободное место</string>
+    <string name="reader_prev">Предыдущая глава</string>
+    <string name="reader_next">Следующая глава</string>
+    <string name="now_playing">Сейчас играет</string>
+    <string name="download_update">Скачать обновление</string>
+    <string name="youtube_quality">Качество</string>
+    <string name="youtube_playlist_count">%1$d видео</string>
+    <string name="youtube_download_selected">Скачать выбранное качество</string>
+    <string name="youtube_download_playlist">Скачать %1$d видео</string>
+    <string name="about_project">О программе Pulse</string>
+    <string name="about_tagline">Быстрые многопоточные загрузки, торренты, YouTube, FTP, манхва, подкасты и многое другое — в одном приложении.</string>
+    <string name="about_github">Репозиторий на GitHub</string>
+    <string name="about_releases">Релизы</string>
+    <string name="about_license">GNU GPL v3</string>
+    <string name="about_features">Возможности</string>
+    <string name="battery_hint">Совет: если загрузки останавливаются в фоне, в настройках системы (Приложения → Pulse → Батарея) выберите «Без ограничений».</string>
+    <string name="ytdlp_current">Версия yt-dlp</string>
+    <string name="ytdlp_check">Проверить обновление yt-dlp</string>
+    <string name="ytdlp_update_now">Обновить yt-dlp</string>
+    <string name="ytdlp_updating">Обновление yt-dlp…</string>
+    <string name="ytdlp_up_to_date">yt-dlp обновлён</string>
+    <string name="ytdlp_update_available">Доступен yt-dlp %1$s</string>
+    <string name="ytdlp_autocheck">Автоматически проверять обновления yt-dlp</string>
 </resources>

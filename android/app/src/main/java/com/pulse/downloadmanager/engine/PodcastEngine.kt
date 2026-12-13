@@ -1,8 +1,11 @@
-package com.pulse.downloadmanager.engine
+﻿package com.pulse.downloadmanager.engine
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
@@ -13,9 +16,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 data class PodcastShow(
@@ -41,11 +46,58 @@ data class TranscriptCue(val startSec: Double, val text: String)
 
 object PodcastEngine {
     private const val ITUNES = "https://itunes.apple.com/search"
+    private const val CASTBOX = "https://castbox.fm/search"
+    private const val BROWSER_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    private val castboxState = Regex("""window\.__INITIAL_STATE__\s*=\s*"([^"]+)"""")
 
-    suspend fun search(query: String): List<PodcastShow> {
+    suspend fun search(query: String): List<PodcastShow> = withContext(Dispatchers.IO) {
+        val term = query.trim()
+        if (term.isBlank()) return@withContext emptyList()
+        try {
+            val castbox = searchCastbox(term)
+            if (castbox.isNotEmpty()) return@withContext castbox
+        } catch (_: Exception) {
+            // Apple is the quiet fallback, like on desktop.
+        }
+        return@withContext searchApple(term)
+    }
+
+    private fun searchCastbox(term: String): List<PodcastShow> {
+        val url = "$CASTBOX?q=${URLEncoder.encode(term, "UTF-8")}"
+        val html = HttpUtil.getString(url, mapOf("User-Agent" to BROWSER_UA, "Accept-Language" to "en-US,en;q=0.9"))
+        val match = castboxState.find(html) ?: throw IllegalStateException("Castbox returned an unexpected page.")
+        val decoded = URLDecoder.decode(match.groupValues[1], "UTF-8")
+        val state = JSONObject(decoded)
+        val list = state.optJSONObject("castbox")?.optJSONObject("search")?.optJSONArray("list")
+            ?: throw IllegalStateException("Castbox returned no results.")
+        val out = ArrayList<PodcastShow>()
+        val seen = HashSet<String>()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val title = o.optString("title").trim()
+            if (title.isBlank()) continue
+            val feed = o.optString("rss_url").trim()
+            val id = o.optString("cid").ifBlank { o.optString("provider_id") }.ifBlank { feed.ifBlank { title } }
+            if (!seen.add(id)) continue
+            val artwork = listOf(o.optString("big_cover_url"), o.optString("https_cover_url"), o.optString("small_cover_url"))
+                .firstOrNull { it.startsWith("http") }
+            out.add(
+                PodcastShow(
+                    title = title,
+                    author = o.optString("author"),
+                    feedUrl = feed,
+                    artworkUrl = artwork
+                )
+            )
+        }
+        return out
+    }
+
+    private fun searchApple(query: String): List<PodcastShow> {
         val term = URLEncoder.encode(query.trim(), "UTF-8")
-        val url = "$ITUNES?term=$term&media=podcast&limit=30&country=US"
-        val text = HttpUtil.getString(url)
+        val url = "$ITUNES?term=$term&media=podcast&entity=podcast&limit=24&country=US"
+        val text = HttpUtil.getString(url, mapOf("User-Agent" to BROWSER_UA))
         val root = JSONObject(text)
         val arr = root.optJSONArray("results") ?: return emptyList()
         val out = ArrayList<PodcastShow>()
@@ -53,15 +105,29 @@ object PodcastEngine {
             val o = arr.optJSONObject(i) ?: continue
             val feed = o.optString("feedUrl")
             if (feed.isBlank()) continue
+            val artwork = o.optString("artworkUrl600").ifBlank { o.optString("artworkUrl100") }
             out.add(
                 PodcastShow(
                     title = o.optString("collectionName"),
                     author = o.optString("artistName"),
                     feedUrl = feed,
-                    artworkUrl = o.optString("artworkUrl100").ifBlank { null }
+                    artworkUrl = artwork.ifBlank { null }
                 )
             )
         }
+        return out
+    }
+
+    suspend fun suggestions(): List<PodcastShow> {
+        val terms = listOf("true crime", "science", "comedy", "history")
+        val seen = HashSet<String>()
+        val out = ArrayList<PodcastShow>()
+        for (term in terms) {
+            for (show in search(term)) {
+                if (seen.add(show.feedUrl)) out.add(show)
+            }
+        }
+        if (out.isEmpty()) throw IllegalStateException("Podcast search is unavailable. Check your connection and try again.")
         return out
     }
 
@@ -261,16 +327,24 @@ object PodcastEngine {
 
 data class PlayingState(
     val url: String? = null,
+    val title: String? = null,
+    val artworkUrl: String? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,
     val positionMs: Long = 0L,
-    val durationMs: Long = 0L
+    val durationMs: Long = 0L,
+    val speed: Float = 1f,
+    val error: String? = null
 )
 
 object PodcastPlayer {
     private var appContext: Context? = null
     private var player: ExoPlayer? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var tickerStarted = false
+    private var currentTitle: String? = null
+    private var currentArtwork: String? = null
+    @Volatile private var playbackError: String? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow(PlayingState())
     val state: StateFlow<PlayingState> = _state
 
@@ -278,31 +352,77 @@ object PodcastPlayer {
         appContext = context.applicationContext
     }
 
+    /** Must be called on the main thread. Used by the media session service too. */
     @Synchronized
-    fun toggle(url: String) {
-        val ctx = appContext ?: return
-        val p = player ?: ExoPlayer.Builder(ctx).build().also { created ->
-            created.addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    publish()
-                }
+    fun ensurePlayer(): ExoPlayer? {
+        val ctx = appContext ?: return null
+        val existing = player
+        if (existing != null) return existing
+        val created = ExoPlayer.Builder(ctx).build()
+        created.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                publish()
+            }
 
-                override fun onIsPlayingChanged(isPlayingBefore: Boolean) {
-                    publish()
-                }
-            })
-            player = created
+            override fun onIsPlayingChanged(isPlayingBefore: Boolean) {
+                publish()
+            }
+
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                publish()
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                playbackError = error.message
+                publish()
+            }
+
+            override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+                publish()
+            }
+        })
+        player = created
+        if (!tickerStarted) {
+            tickerStarted = true
             startTicker()
         }
+        return created
+    }
+
+    @Synchronized
+    fun toggle(url: String, title: String? = null, artworkUrl: String? = null) {
+        val ctx = appContext ?: return
+        val p = ensurePlayer() ?: return
         if (p.currentMediaItem?.localConfiguration?.uri == Uri.parse(url)) {
             if (p.isPlaying) p.pause() else p.play()
         } else {
-            p.setMediaItem(MediaItem.fromUri(url))
+            currentTitle = title
+            currentArtwork = artworkUrl
+            playbackError = null
+            val metadata = MediaMetadata.Builder().setTitle(title)
+            if (!artworkUrl.isNullOrBlank()) {
+                metadata.setArtworkUri(Uri.parse(artworkUrl))
+            }
+            val item = MediaItem.Builder()
+                .setUri(url)
+                .setMediaMetadata(metadata.build())
+                .build()
+            p.setMediaItem(item)
             p.prepare()
             p.play()
         }
+        startMediaService(ctx)
         publish()
     }
+
+    private fun startMediaService(ctx: Context) {
+        try {
+            ContextCompat.startForegroundService(ctx, podcastServiceIntent(ctx))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun podcastServiceIntent(ctx: Context): Intent = Intent(ctx, PodcastService::class.java)
 
     @Synchronized
     fun pause() {
@@ -317,10 +437,26 @@ object PodcastPlayer {
     }
 
     @Synchronized
+    fun setSpeed(rate: Float) {
+        player?.setPlaybackSpeed(rate.coerceIn(0.25f, 4f))
+        publish()
+    }
+
+    @Synchronized
     fun stop() {
         player?.stop()
         player?.clearMediaItems()
+        currentTitle = null
+        currentArtwork = null
+        playbackError = null
         _state.value = PlayingState()
+        val ctx = appContext
+        if (ctx != null) {
+            try {
+                ctx.stopService(Intent(ctx, PodcastService::class.java))
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun startTicker() {
@@ -339,10 +475,14 @@ object PodcastPlayer {
         val uri = p.currentMediaItem?.localConfiguration?.uri?.toString()
         _state.value = PlayingState(
             url = uri,
+            title = p.currentMediaItem?.mediaMetadata?.title?.toString() ?: currentTitle,
+            artworkUrl = p.currentMediaItem?.mediaMetadata?.artworkUri?.toString() ?: currentArtwork,
             playing = p.isPlaying,
             buffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition.coerceAtLeast(0L),
-            durationMs = if (p.duration > 0) p.duration else 0L
+            durationMs = if (p.duration > 0) p.duration else 0L,
+            speed = p.playbackParameters.speed,
+            error = playbackError
         )
     }
 }

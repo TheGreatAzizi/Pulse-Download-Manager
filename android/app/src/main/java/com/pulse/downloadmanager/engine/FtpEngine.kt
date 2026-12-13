@@ -68,6 +68,7 @@ object FtpEngine {
             ftpPass = conn.password,
             ftpPath = remotePath,
             ftpTls = conn.tls,
+            subFolder = "FTP/" + conn.host,
             fileName = fileName,
             connections = 1,
             status = TaskStatus.PREPARING,
@@ -214,7 +215,7 @@ object FtpEngine {
                         part.absolutePath
                     } else {
                         try {
-                            Storage.publishFile(ctx, part, current.fileName)
+                            Storage.publishFile(ctx, part, current.fileName, current.subFolder)
                         } catch (_: Exception) {
                             part.absolutePath
                         }

@@ -27,6 +27,7 @@ data class TorrentUi(
     val peers: Int = 0,
     val totalDone: Long = 0L,
     val totalWanted: Long = 0L,
+    val totalUpload: Long = 0L,
     val finished: Boolean = false,
     val paused: Boolean = false,
     val stateName: String = ""
@@ -59,6 +60,8 @@ object TorrentEngine {
     private val records = ArrayList<Record>()
     private val lock = Any()
     private val publishing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val pausedByPolicy = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val publishAttempts = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private val _torrents = MutableStateFlow<List<TorrentUi>>(emptyList())
     val torrents: StateFlow<List<TorrentUi>> = _torrents
@@ -70,35 +73,62 @@ object TorrentEngine {
     val pending: StateFlow<PendingSelection?> = _pending
 
     fun init(context: Context) {
-        if (session != null) return
+        if (appContext != null) return
         appContext = context.applicationContext
         loadRecords(context.applicationContext)
+        refresh()
+        // The libtorrent session allocates roughly a gigabyte of disk-cache
+        // mappings, so it is started lazily (see ensureSession) only when
+        // torrents are actually used. Starting it at every app launch got
+        // the process OOM-killed (exit reason SIGNALED, ~0.94 GB PSS).
+        scope.launch {
+            while (true) {
+                delay(1000)
+                refresh()
+            }
+        }
+    }
+
+    /** Starts the torrent session on first use. Safe to call repeatedly. */
+    fun ensureStarted() {
         scope.launch {
             try {
-                val manager = SessionManager()
-                manager.start()
-                session = manager
-                synchronized(lock) { records.toList() }.forEach { record ->
-                    try {
-                        val info = loadInfo(record)
-                        if (info != null) {
-                            manager.download(info, saveDir())
-                            if (record.paused) {
-                                manager.find(Sha1Hash.parseHex(record.hash))?.pause()
-                            }
-                        }
-                    } catch (_: Exception) {
-                    }
-                }
-                refresh()
-                while (true) {
-                    delay(1000)
-                    refresh()
-                }
+                withContext(Dispatchers.IO) { ensureSession() }
             } catch (e: Exception) {
                 _error.value = e.message ?: e.javaClass.simpleName
             }
         }
+    }
+
+    @Synchronized
+    private fun ensureSession(): SessionManager {
+        session?.let { return it }
+        val manager = SessionManager()
+        manager.start()
+        try {
+            val pack = manager.settings()
+            pack.activeDownloads(2)
+            pack.activeSeeds(1)
+            pack.activeLimit(3)
+            manager.applySettings(pack)
+            manager.maxConnections(80)
+        } catch (_: Exception) {
+        }
+        session = manager
+        synchronized(lock) { records.toList() }.forEach { record ->
+            try {
+                val info = loadInfo(record)
+                if (info != null) {
+                    manager.download(info, saveDir())
+                    if (record.paused) {
+                        manager.find(Sha1Hash.parseHex(record.hash))?.pause()
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        refresh()
+        return manager
     }
 
     /** One-tap add used by the Nyaa screen: downloads every file. */
@@ -166,7 +196,7 @@ object TorrentEngine {
     fun resume(hash: String) {
         scope.launch {
             try {
-                val manager = session ?: return@launch
+                val manager = session ?: ensureSession()
                 val handle = manager.find(Sha1Hash.parseHex(hash))
                 if (handle == null) {
                     val record = synchronized(lock) { records.firstOrNull { it.hash == hash } }
@@ -176,6 +206,7 @@ object TorrentEngine {
                     handle.resume()
                 }
                 synchronized(lock) { records.firstOrNull { it.hash == hash }?.paused = false }
+                pausedByPolicy.remove(hash)
                 persist()
                 refresh()
             } catch (_: Exception) {
@@ -220,8 +251,7 @@ object TorrentEngine {
         }
     }
 
-    private fun requireSession(): SessionManager =
-        session ?: throw IllegalStateException("Torrent engine is starting, try again in a moment")
+    private fun requireSession(): SessionManager = ensureSession()
 
     private fun fetchMagnetBytes(uri: String): ByteArray {
         val manager = requireSession()
@@ -331,6 +361,7 @@ object TorrentEngine {
                     peers = status.numPeers(),
                     totalDone = status.totalDone(),
                     totalWanted = status.totalWanted(),
+                    totalUpload = try { status.totalUpload() } catch (_: Exception) { 0L },
                     finished = status.isFinished(),
                     paused = record.paused,
                     stateName = status.state().name
@@ -338,11 +369,39 @@ object TorrentEngine {
             }
         }
         _torrents.value = ui
+        // Seeding policy from Settings → Tools (desktop parity).
+        val appCtx = appContext
+        if (appCtx != null && manager != null) {
+            val seedAfter = com.pulse.downloadmanager.ui.Prefs.torrentSeedAfterComplete(appCtx)
+            val ratioTenths = com.pulse.downloadmanager.ui.Prefs.torrentSeedRatioTenths(appCtx)
+            for (item in ui) {
+                if (!item.finished || item.paused || pausedByPolicy.contains(item.hash)) continue
+                val shouldPause = !seedAfter ||
+                    (ratioTenths > 0 && item.totalWanted > 0 &&
+                        item.totalUpload.toDouble() / item.totalWanted.toDouble() >= ratioTenths / 10.0)
+                if (shouldPause) {
+                    try {
+                        manager.find(Sha1Hash.parseHex(item.hash))?.pause()
+                    } catch (_: Exception) {
+                    }
+                    pausedByPolicy.add(item.hash)
+                    synchronized(lock) {
+                        records.firstOrNull { it.hash == item.hash }?.paused = true
+                    }
+                    persist()
+                }
+            }
+        }
         // Publish finished torrents into the user-visible save location once.
+        // Back off after a failure: if MediaProvider is unhealthy, retrying
+        // every second only makes the crash loop worse.
         for (item in ui) {
             if (item.finished && !publishing.contains(item.hash)) {
                 val record = snapshot.firstOrNull { it.hash == item.hash }
                 if (record != null && !record.published) {
+                    val lastAttempt = publishAttempts[item.hash] ?: 0L
+                    if (System.currentTimeMillis() - lastAttempt < 30_000L) continue
+                    publishAttempts[item.hash] = System.currentTimeMillis()
                     publishing.add(item.hash)
                     scope.launch {
                         try {
@@ -368,7 +427,7 @@ object TorrentEngine {
         } ?: return
         val published = try {
             if (source.isDirectory) {
-                Storage.publishDirectory(ctx, source, source.name)
+                Storage.publishDirectory(ctx, source, "Torrents/" + source.name)
             } else {
                 val uri = Storage.publishFile(ctx, source, source.name, "Torrents")
                 source.delete()

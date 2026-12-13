@@ -11,6 +11,7 @@ resources/bin/ffmpeg.exe
 android/.gradle/
 android/build/
 android/app/build/
+android/Pulse-debug.apk
 android/local.properties
 android/pulse-release.keystore
 *.keystore

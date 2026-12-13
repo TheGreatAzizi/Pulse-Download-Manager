@@ -10,7 +10,7 @@ fun versionCodeFromName(name: String): Int {
     return parts[0] * 10000 + parts[1] * 100 + parts[2]
 }
 
-val appVersionName: String = (findProperty("appVersion") as String?) ?: "1.0.62"
+val appVersionName: String = (findProperty("appVersion") as String?) ?: "1.0.65"
 
 android {
     namespace = "com.pulse.downloadmanager"
@@ -69,10 +69,16 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        // yt-dlp's Python and FFmpeg run as executables from the native lib dir,
+        // so the libraries must be extracted to disk instead of read from the APK.
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 }
@@ -96,6 +102,8 @@ dependencies {
     implementation("commons-net:commons-net:3.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media:media:1.7.0")
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")

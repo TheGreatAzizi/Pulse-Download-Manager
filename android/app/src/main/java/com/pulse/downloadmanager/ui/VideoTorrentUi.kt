@@ -24,7 +24,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +62,76 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private data class YtFormatOption(val label: String, val selector: String, val audioOnly: Boolean)
+
+private fun ytSize(bytes: Long): String {
+    if (bytes <= 0) return ""
+    val units = arrayOf("B", "KB", "MB", "GB")
+    var value = bytes.toDouble()
+    var unit = 0
+    while (value >= 1024.0 && unit < units.size - 1) {
+        value /= 1024.0
+        unit++
+    }
+    return " · %.1f %s".format(value, units[unit])
+}
+
+private fun ytFormatOptions(info: VideoInfo): List<YtFormatOption> {
+    val formats = info.formats.orEmpty()
+    fun hasVideo(f: com.yausername.youtubedl_android.mapper.VideoFormat): Boolean =
+        !f.vcodec.isNullOrBlank() && f.vcodec != "none"
+    fun hasAudio(f: com.yausername.youtubedl_android.mapper.VideoFormat): Boolean =
+        !f.acodec.isNullOrBlank() && f.acodec != "none"
+    val out = ArrayList<YtFormatOption>()
+    // Video-only streams, best mp4 per height, merged with best audio at download time.
+    formats.filter { hasVideo(it) && !hasAudio(it) }
+        .sortedWith(
+            compareByDescending<com.yausername.youtubedl_android.mapper.VideoFormat> { it.height }
+                .thenBy { if (it.ext == "mp4") 0 else 1 }
+                .thenByDescending { it.tbr }
+        )
+        .groupBy { it.height }
+        .entries.sortedByDescending { it.key }
+        .forEach { (height, group) ->
+            if (height <= 0) return@forEach
+            val f = group.first()
+            val size = ytSize(if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate)
+            // Fallbacks stay at the selected height. A final /best used to
+            // silently download a lower resolution when YouTube hid this one.
+            val selector = "${f.formatId}+bestaudio[ext=m4a]/${f.formatId}+bestaudio/" +
+                "bestvideo[height=$height]+bestaudio[ext=m4a]/" +
+                "bestvideo[height=$height]+bestaudio/best[height=$height]"
+            out.add(YtFormatOption("${height}p · ${f.ext}$size", selector, false))
+        }
+    // Combined video+audio formats (usually up to 720p).
+    formats.filter { hasVideo(it) && hasAudio(it) }
+        .sortedWith(
+            compareByDescending<com.yausername.youtubedl_android.mapper.VideoFormat> { it.height }
+                .thenBy { if (it.ext == "mp4") 0 else 1 }
+                .thenByDescending { it.tbr }
+        )
+        .groupBy { it.height }
+        .entries.sortedByDescending { it.key }
+        .forEach { (height, group) ->
+            if (height <= 0) return@forEach
+            val f = group.first()
+            if (out.any { it.label.startsWith("${height}p") }) return@forEach
+            val size = ytSize(if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate)
+            out.add(YtFormatOption("${height}p · ${f.ext}$size", f.formatId ?: return@forEach, false))
+        }
+    // Audio-only streams, best quality per container.
+    formats.filter { hasAudio(it) && !hasVideo(it) }
+        .sortedByDescending { it.abr }
+        .groupBy { it.ext }
+        .values
+        .forEach { group ->
+            val f = group.first()
+            val size = ytSize(if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate)
+            out.add(YtFormatOption("Audio · ${f.ext} · ${f.abr}kbps$size", f.formatId ?: return@forEach, true))
+        }
+    return out
+}
+
 @Composable
 fun YoutubeScreen() {
     val context = LocalContext.current
@@ -66,9 +140,14 @@ fun YoutubeScreen() {
     var info by remember { mutableStateOf<VideoInfo?>(null) }
     var infoLoading by remember { mutableStateOf(false) }
     var infoError by remember { mutableStateOf<String?>(null) }
+    var entries by remember { mutableStateOf<List<com.pulse.downloadmanager.engine.PlaylistEntry>>(emptyList()) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedSelector by remember { mutableStateOf<String?>(null) }
+    var selectedAudioOnly by remember { mutableStateOf(false) }
     val ready by YoutubeEngine.ready.collectAsState()
     val initError by YoutubeEngine.initError.collectAsState()
     val yt by YoutubeEngine.state.collectAsState()
+    val ytUpdate by YoutubeEngine.updateState.collectAsState()
     var cookiesTick by remember { mutableStateOf(0) }
     val hasCookies = remember(cookiesTick) { YoutubeCookies.hasCookies(context) }
     val loginLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -132,17 +211,70 @@ fun YoutubeScreen() {
                 Text(initError ?: "", color = MaterialTheme.colorScheme.error)
             }
         }
+        if (ytUpdate.updateAvailable) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.ytdlp_update_available, ytUpdate.latestVersion ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    enabled = !ytUpdate.updating,
+                    onClick = { YoutubeEngine.updateYtDlp() }
+                ) { Text(stringResource(R.string.ytdlp_update_now)) }
+            }
+        }
+        if (ytUpdate.updating) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.ytdlp_updating), style = MaterialTheme.typography.bodySmall)
+        } else if (!ytUpdate.message.isNullOrBlank() && ready) {
+            Text(
+                ytUpdate.message ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 enabled = ready && !infoLoading && url.trim().isNotBlank(),
                 onClick = {
                     infoLoading = true
                     infoError = null
+                    info = null
+                    entries = emptyList()
+                    selectedIds = emptySet()
+                    selectedSelector = null
+                    val target = url.trim()
                     scope.launch {
                         try {
-                            info = withContext(Dispatchers.IO) { YoutubeEngine.info(url.trim()) }
+                            if (YoutubeEngine.isPlaylistUrl(target)) {
+                                val list = withContext(Dispatchers.IO) { YoutubeEngine.playlist(target) }
+                                if (list.size > 1) {
+                                    entries = list
+                                    selectedIds = list.map { it.id }.toSet()
+                                    selectedSelector = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]"
+                                    selectedAudioOnly = false
+                                } else {
+                                    val single = withContext(Dispatchers.IO) { YoutubeEngine.info(target) }
+                                    info = single
+                                    val options = ytFormatOptions(single)
+                                    options.firstOrNull()?.let {
+                                        selectedSelector = it.selector
+                                        selectedAudioOnly = it.audioOnly
+                                    }
+                                }
+                            } else {
+                                val single = withContext(Dispatchers.IO) { YoutubeEngine.info(target) }
+                                info = single
+                                val options = ytFormatOptions(single)
+                                options.firstOrNull()?.let {
+                                    selectedSelector = it.selector
+                                    selectedAudioOnly = it.audioOnly
+                                }
+                            }
                         } catch (e: Exception) {
-                            infoError = (e.message ?: e.javaClass.simpleName).take(300)
+                            infoError = (e.message ?: e.javaClass.simpleName).take(400)
                         } finally {
                             infoLoading = false
                         }
@@ -181,7 +313,103 @@ fun YoutubeScreen() {
                 }
             }
         }
+        val currentInfo = info
+        if (currentInfo != null) {
+            val options = ytFormatOptions(currentInfo)
+            if (options.isNotEmpty()) {
+                Text(stringResource(R.string.youtube_quality), style = MaterialTheme.typography.titleSmall)
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState())
+                ) {
+                    options.forEach { option ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSelector == option.selector && selectedAudioOnly == option.audioOnly,
+                                onClick = {
+                                    selectedSelector = option.selector
+                                    selectedAudioOnly = option.audioOnly
+                                }
+                            )
+                            Text(option.label, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+        if (entries.isNotEmpty()) {
+            Text(
+                stringResource(R.string.youtube_playlist_count, entries.size),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())
+            ) {
+                entries.forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = entry.id in selectedIds,
+                            onCheckedChange = { checked ->
+                                selectedIds = if (checked) selectedIds + entry.id else selectedIds - entry.id
+                            }
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(entry.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (entry.durationSec > 0) {
+                                Text(
+                                    "${entry.durationSec}s",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // A playlist has no single format list; offer the same quality
+            // choices through fixed selectors.
+            Text(stringResource(R.string.youtube_quality), style = MaterialTheme.typography.titleSmall)
+            fun fixedQuality(height: Int): String =
+                "bestvideo[height<=$height][ext=mp4]+bestaudio[ext=m4a]/" +
+                    "bestvideo[height<=$height]+bestaudio/best[height<=$height]"
+            val playlistOptions = listOf(
+                YtFormatOption("1080p mp4", fixedQuality(1080), false),
+                YtFormatOption("720p mp4", fixedQuality(720), false),
+                YtFormatOption("480p mp4", fixedQuality(480), false),
+                YtFormatOption("360p mp4", fixedQuality(360), false),
+                YtFormatOption(stringResource(R.string.youtube_download_audio), "bestaudio/best", true)
+            )
+            playlistOptions.forEach { option ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = selectedSelector == option.selector,
+                        onClick = {
+                            selectedSelector = option.selector
+                            selectedAudioOnly = option.audioOnly
+                        }
+                    )
+                    Text(option.label, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if (ready) {
+            if (entries.isNotEmpty()) {
+                Button(
+                    enabled = !yt.running && selectedIds.isNotEmpty() && selectedSelector != null,
+                    onClick = {
+                        val chosen = entries.filter { it.id in selectedIds }.map { it.url }
+                        YoutubeEngine.downloadPlaylist(chosen, selectedSelector ?: "best", selectedAudioOnly)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.youtube_download_playlist, selectedIds.size)) }
+            } else {
+                Button(
+                    enabled = !yt.running && url.trim().isNotBlank() && selectedSelector != null,
+                    onClick = {
+                        YoutubeEngine.download(url.trim(), selectedSelector ?: "best", selectedAudioOnly)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.youtube_download_selected)) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     enabled = !yt.running && url.trim().isNotBlank(),
@@ -201,6 +429,9 @@ fun YoutubeScreen() {
                 modifier = Modifier.fillMaxWidth()
             )
             Text("${(yt.progress * 100).toInt()}%")
+            if (yt.itemTotal > 0) {
+                Text("${yt.itemIndex}/${yt.itemTotal}", style = MaterialTheme.typography.bodySmall)
+            }
             TextButton(onClick = { YoutubeEngine.cancel() }) {
                 Text(stringResource(R.string.youtube_cancel))
             }
@@ -221,6 +452,7 @@ fun YoutubeScreen() {
 fun TorrentScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { TorrentEngine.ensureStarted() }
     var magnet by remember { mutableStateOf("") }
     val torrents by TorrentEngine.torrents.collectAsState()
     val busy by TorrentEngine.busy.collectAsState()

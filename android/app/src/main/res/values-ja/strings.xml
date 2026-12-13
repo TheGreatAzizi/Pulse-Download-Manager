@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">新しいダウンロード</string>
@@ -22,7 +22,7 @@
     <string name="theme_dark">ダーク</string>
     <string name="default_connections">デフォルト接続数</string>
     <string name="download_folder">ダウンロードフォルダー</string>
-    <string name="folder_note">ファイルはこの端末のアプリ内ストレージにある Pulse フォルダーに保存されます。</string>
+    <string name="folder_note">ファイルは完了後、この端末の Downloads/Pulse に保存されます。「フォルダーを変更」で別の場所を選べます。</string>
     <string name="filter_all">すべて</string>
     <string name="filter_active">進行中</string>
     <string name="filter_completed">完了</string>
@@ -53,10 +53,14 @@
     <string name="podcast_search_hint">ポッドキャストを検索</string>
     <string name="episodes">エピソード</string>
     <string name="play">再生</string>
+    <string name="stop">停止</string>
     <string name="manhwa_title">マンワ</string>
     <string name="manga_search_hint">マンワを検索</string>
     <string name="chapters">チャプター</string>
     <string name="download_chapter">ダウンロード</string>
+    <string name="read_chapter">読む</string>
+    <string name="notif_completed">ダウンロードが完了しました</string>
+    <string name="notif_failed">ダウンロードに失敗しました</string>
     <string name="chapter_progress">%1$d/%2$d ページ</string>
     <string name="nyaa_title">Nyaa RSS</string>
     <string name="nyaa_search_hint">Nyaa を検索</string>
@@ -98,4 +102,56 @@
     <string name="torrent_select_files">ファイルを選択</string>
     <string name="podcast_chapters">チャプター</string>
     <string name="podcast_transcript">トランスクリプト</string>
+    <string name="settings_general">一般</string>
+    <string name="settings_speed">速度</string>
+    <string name="settings_proxy">プロキシ</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_tools">ツール</string>
+    <string name="settings_about">概要</string>
+    <string name="max_concurrent">同時ダウンロード上限</string>
+    <string name="max_concurrent_hint">0 は無制限</string>
+    <string name="speed_limit">全体の速度制限</string>
+    <string name="unlimited">無制限</string>
+    <string name="speed_limit_hint">0 は制限なし</string>
+    <string name="proxy_hint">例: http://127.0.0.1:8080</string>
+    <string name="proxy_restart_note">プロキシを変更したら Pulse を再起動してください。</string>
+    <string name="notify_complete">ダウンロード完了時に通知</string>
+    <string name="focus_mode">フォーカスモード（完了通知なし）</string>
+    <string name="auto_resume">起動時に未完了を再開</string>
+    <string name="clipboard_watch">クリップボードのリンクを監視</string>
+    <string name="auto_check_updates">GitHub の更新を自動確認</string>
+    <string name="check_updates">更新を確認</string>
+    <string name="update_available">新しいバージョンがあります</string>
+    <string name="update_downloading">更新をダウンロード中…</string>
+    <string name="install_update">更新をインストール</string>
+    <string name="update_latest">最新バージョンです</string>
+    <string name="torrent_seed_after">完了後もシード</string>
+    <string name="seed_ratio">シード比</string>
+    <string name="seed_ratio_unlimited">無制限（手動停止まで）</string>
+    <string name="app_version">アプリのバージョン</string>
+    <string name="diagnostics">診断情報</string>
+    <string name="tasks_count">タスク</string>
+    <string name="free_space">空き容量</string>
+    <string name="reader_prev">前の話</string>
+    <string name="reader_next">次の話</string>
+    <string name="now_playing">再生中</string>
+    <string name="download_update">更新をダウンロード</string>
+    <string name="youtube_quality">品質</string>
+    <string name="youtube_playlist_count">%1$d 件の動画</string>
+    <string name="youtube_download_selected">選択した品質をダウンロード</string>
+    <string name="youtube_download_playlist">%1$d 件の動画をダウンロード</string>
+    <string name="about_project">Pulse について</string>
+    <string name="about_tagline">高速マルチコネクションのダウンロード、トレント、YouTube、FTP、漫画、ポッドキャストなどを一つのアプリで。</string>
+    <string name="about_github">GitHub リポジトリ</string>
+    <string name="about_releases">リリース</string>
+    <string name="about_license">GNU GPL v3</string>
+    <string name="about_features">機能</string>
+    <string name="battery_hint">ヒント: バックグラウンドでダウンロードが止まる場合は、システム設定 → アプリ → Pulse → バッテリー で「制限なし」を選んでください。</string>
+    <string name="ytdlp_current">yt-dlp バージョン</string>
+    <string name="ytdlp_check">yt-dlp の更新を確認</string>
+    <string name="ytdlp_update_now">yt-dlp を更新</string>
+    <string name="ytdlp_updating">yt-dlp を更新中…</string>
+    <string name="ytdlp_up_to_date">yt-dlp は最新です</string>
+    <string name="ytdlp_update_available">yt-dlp %1$s が利用可能</string>
+    <string name="ytdlp_autocheck">yt-dlp の更新を自動確認</string>
 </resources>

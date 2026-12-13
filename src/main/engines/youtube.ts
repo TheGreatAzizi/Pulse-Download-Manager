@@ -667,27 +667,49 @@ export class YoutubeEngine {
         .filter((p) => p.height === height)
         .slice()
         .sort((a, b) => formatRank(b) - formatRank(a))[0]
-      // Without ffmpeg separate streams cannot be merged, so prefer a muxed
-      // variant when this height has no progressive one.
+      // Without ffmpeg separate streams cannot be merged, so only offer a muxed
+      // variant for this height. Never fall back to a video-only stream here,
+      // otherwise the downloaded file would silently have no audio.
       const muxedCandidate = !ffmpeg
         ? candidates
             .filter((c) => c.acodec && c.acodec !== 'none')
             .sort((a, b) => formatRank(b) - formatRank(a))[0]
         : undefined
-      const chosen = !ffmpeg ? prog || muxedCandidate || best : best
+      const chosen = !ffmpeg ? prog || muxedCandidate : best
+      if (!chosen?.format_id) continue
       // A muxed stream already contains audio, so it is selected on its own.
       // Only video-only streams are paired with the best audio track.
       const muxed = !!chosen.acodec && chosen.acodec !== 'none'
-      const heightFallback = `bestvideo[height<=${height}]+bestaudio/best[height<=${height}]/best`
-      const selector = muxed || !ffmpeg
-        ? `${chosen.format_id}/${heightFallback}`
-        : bestAudio?.format_id
-          ? `${chosen.format_id}+${bestAudio.format_id}/${chosen.format_id}+bestaudio/${heightFallback}`
-          : `${chosen.format_id}+bestaudio/${heightFallback}`
+      // Fallbacks stay inside the same resolution. A final `/best` used to
+      // silently download 720p when YouTube hid the requested 1080p format,
+      // while the task card still said 1080p. If the resolution is no longer
+      // available the download now fails with a clear message instead.
+      const sameHeight = `bestvideo[height=${height}]+bestaudio/best[height=${height}]`
+      const codecFamily = (chosen.vcodec || '').split('.')[0].toLowerCase()
+      const sameCodec = codecFamily
+        ? `bestvideo[height=${height}][vcodec^=${codecFamily}]+bestaudio`
+        : ''
+      const parts: string[] = []
+      if (muxed) {
+        parts.push(String(chosen.format_id), `best[height=${height}]`)
+      } else {
+        if (bestAudio?.format_id) parts.push(`${chosen.format_id}+${bestAudio.format_id}`)
+        parts.push(`${chosen.format_id}+bestaudio`)
+        if (sameCodec) parts.push(sameCodec)
+        parts.push(sameHeight)
+      }
+      const selector = parts.join('/')
       const videoSize = sizeOf(chosen) || 0
       const audioSize = !muxed && bestAudio ? sizeOf(bestAudio) || 0 : 0
       const size = videoSize || audioSize ? videoSize + audioSize : undefined
       const fps = chosen.fps && chosen.fps > 30 ? `${Math.round(chosen.fps)}fps` : ''
+      const codecLabel = codecFamily.startsWith('avc')
+        ? 'AVC'
+        : codecFamily.startsWith('av01')
+          ? 'AV1'
+          : codecFamily.startsWith('vp')
+            ? 'VP9'
+            : ''
       options.push({
         id: String(chosen.format_id),
         height,
@@ -698,7 +720,7 @@ export class YoutubeEngine {
         filesize: size,
         tbr: chosen.tbr || undefined,
         selector,
-        label: `${height}p${fps ? ' ' + fps : ''}`,
+        label: `${height}p${fps ? ' ' + fps : ''}${codecLabel ? ` · ${codecLabel}` : ''}`,
         note: chosen.format_note
       })
     }

@@ -1,10 +1,18 @@
-package com.pulse.downloadmanager.ui
+﻿package com.pulse.downloadmanager.ui
 
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,14 +33,19 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +64,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.pulse.downloadmanager.R
 import com.pulse.downloadmanager.engine.DownloadEngine
 import com.pulse.downloadmanager.engine.MangaDetails
@@ -71,20 +88,257 @@ import kotlinx.coroutines.withContext
 @Composable
 fun BrowseScreen() {
     var pane by remember { mutableStateOf("hub") }
-    when (pane) {
-        "podcast" -> PodcastScreen(onBack = { pane = "hub" })
-        "manhwa" -> ManhwaScreen(onBack = { pane = "hub" })
-        "nyaa" -> NyaaScreen(onBack = { pane = "hub" })
-        else -> {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(stringResource(R.string.nav_browse), style = MaterialTheme.typography.headlineSmall)
-                BrowseCard(stringResource(R.string.manhwa_title)) { pane = "manhwa" }
-                BrowseCard(stringResource(R.string.podcasts_title)) { pane = "podcast" }
-                BrowseCard(stringResource(R.string.nyaa_title)) { pane = "nyaa" }
+    var playerOpen by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+            if (playerOpen) {
+                PodcastPlayerScreen(onBack = { playerOpen = false })
+            } else when (pane) {
+                "podcast" -> PodcastScreen(onBack = { pane = "hub" })
+                "manhwa" -> ManhwaScreen(onBack = { pane = "hub" })
+                "nyaa" -> NyaaScreen(onBack = { pane = "hub" })
+                else -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(stringResource(R.string.nav_browse), style = MaterialTheme.typography.headlineSmall)
+                        BrowseCard(stringResource(R.string.manhwa_title)) { pane = "manhwa" }
+                        BrowseCard(stringResource(R.string.podcasts_title)) { pane = "podcast" }
+                        BrowseCard(stringResource(R.string.nyaa_title)) { pane = "nyaa" }
+                    }
+                }
             }
+        }
+        if (!playerOpen) {
+            PodcastMiniBar(onOpen = { playerOpen = true })
+        }
+    }
+}
+
+@Composable
+private fun PodcastMiniBar(onOpen: () -> Unit) {
+    val playing by PodcastPlayer.state.collectAsState()
+    val url = playing.url ?: return
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
+        border = BorderStroke(1.dp, pulseGlassBorderColor()),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.clickable { onOpen() }
+            ) {
+                if (!playing.artworkUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(playing.artworkUrl)
+                            .addHeader("User-Agent", "Mozilla/5.0 (Android) Pulse Download Manager")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.now_playing),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        playing.title ?: stringResource(R.string.episodes),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${formatDuration(playing.positionMs / 1000)} / ${formatDuration(playing.durationMs / 1000)}" +
+                            if (playing.speed != 1f) " · ${playing.speed}×" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                PlayerPlayButton(playing = playing.playing, size = 48.dp) {
+                    PodcastPlayer.toggle(url, playing.title, playing.artworkUrl)
+                }
+                TextButton(onClick = { PodcastPlayer.stop() }) { Text(stringResource(R.string.stop)) }
+            }
+            if (!playing.error.isNullOrBlank()) {
+                Text(
+                    playing.error ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Slider(
+                value = playing.positionMs.toFloat(),
+                onValueChange = { PodcastPlayer.seekTo(it.toLong()) },
+                valueRange = 0f..playing.durationMs.coerceAtLeast(1L).toFloat(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { PodcastPlayer.seekTo(playing.positionMs - 30_000L) }) { Text("−30s") }
+                TextButton(onClick = { PodcastPlayer.seekTo(playing.positionMs + 30_000L) }) { Text("+30s") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerPlayButton(playing: Boolean, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        if (playing) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.width(5.dp).height(18.dp).background(MaterialTheme.colorScheme.onPrimary))
+                Box(modifier = Modifier.width(5.dp).height(18.dp).background(MaterialTheme.colorScheme.onPrimary))
+            }
+        } else {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.play),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(size * 0.55f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PodcastPlayerScreen(onBack: () -> Unit) {
+    val playing by PodcastPlayer.state.collectAsState()
+    val url = playing.url
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        PaneHeader(stringResource(R.string.now_playing), onBack)
+        if (url == null) {
+            Text(stringResource(R.string.nothing_found), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Column
+        }
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (!playing.artworkUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(playing.artworkUrl)
+                        .addHeader("User-Agent", "Mozilla/5.0 (Android) Pulse Download Manager")
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = playing.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(248.dp).clip(RoundedCornerShape(28.dp))
+                        .border(1.dp, pulseGlassBorderColor(), RoundedCornerShape(28.dp))
+                )
+            } else {
+                Box(
+                    modifier = Modifier.size(248.dp).clip(RoundedCornerShape(28.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(72.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                playing.title ?: stringResource(R.string.episodes),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "${formatDuration(playing.positionMs / 1000)} / ${formatDuration(playing.durationMs / 1000)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (!playing.error.isNullOrBlank()) {
+            Text(
+                playing.error ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Slider(
+            value = playing.positionMs.toFloat(),
+            onValueChange = { PodcastPlayer.seekTo(it.toLong()) },
+            valueRange = 0f..playing.durationMs.coerceAtLeast(1L).toFloat(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(onClick = { PodcastPlayer.seekTo(playing.positionMs - 30_000L) }) { Text("−30s") }
+            PlayerPlayButton(playing = playing.playing, size = 76.dp) {
+                PodcastPlayer.toggle(url, playing.title, playing.artworkUrl)
+            }
+            OutlinedButton(onClick = { PodcastPlayer.seekTo(playing.positionMs + 30_000L) }) { Text("+30s") }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            val rates = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                rates.forEach { rate ->
+                    FilterChip(
+                        selected = playing.speed == rate,
+                        onClick = { PodcastPlayer.setSpeed(rate) },
+                        label = { Text(if (rate == 1f) "1×" else rate.toString() + "×") }
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val ext = url.substringBefore('?').substringAfterLast(".", "mp3")
+                        .takeIf { it.length in 2..5 } ?: "mp3"
+                    val base = (playing.title ?: "episode").replace(Regex("[/\\\\:*?\"<>|]"), "_").trim().take(80)
+                        .ifBlank { "episode" }
+                    DownloadEngine.add(url, "$base.$ext", 4, "Podcasts/" + base)
+                }
+            ) { Text(stringResource(R.string.download_chapter)) }
+            OutlinedButton(onClick = {
+                PodcastPlayer.stop()
+                onBack()
+            }) { Text(stringResource(R.string.stop)) }
         }
     }
 }
@@ -93,7 +347,11 @@ fun BrowseScreen() {
 private fun BrowseCard(title: String, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
+        border = BorderStroke(1.dp, pulseGlassBorderColor()),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -150,6 +408,18 @@ private fun PodcastScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<PodcastShow?>(null) }
 
+    LaunchedEffect(Unit) {
+        loading = true
+        error = null
+        try {
+            shows = withContext(Dispatchers.IO) { PodcastEngine.suggestions() }
+        } catch (e: Exception) {
+            error = (e.message ?: e.javaClass.simpleName).take(300)
+        } finally {
+            loading = false
+        }
+    }
+
     val show = selected
     if (show != null) {
         PodcastEpisodesScreen(show = show, onBack = { selected = null })
@@ -185,10 +455,14 @@ private fun PodcastScreen(onBack: () -> Unit) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!item.artworkUrl.isNullOrBlank()) {
                             AsyncImage(
-                                model = item.artworkUrl,
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(item.artworkUrl)
+                                    .addHeader("User-Agent", "Mozilla/5.0 (Android) Pulse Download Manager")
+                                    .crossfade(true)
+                                    .build(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(56.dp)
+                                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
                             )
                             Spacer(Modifier.width(12.dp))
                         }
@@ -238,10 +512,39 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PaneHeader(stringResource(R.string.episodes), onBack)
-        Text(show.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!show.artworkUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(show.artworkUrl)
+                        .addHeader("User-Agent", "Mozilla/5.0 (Android) Pulse Download Manager")
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = show.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp))
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(show.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (show.author.isNotBlank()) {
+                    Text(
+                        show.author,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
         if (loading) Text(stringResource(R.string.loading))
         if (!error.isNullOrBlank()) Text(error ?: "", color = MaterialTheme.colorScheme.error)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(episodes, key = { it.audioUrl }) { episode ->
                 val isCurrent = playing.url == episode.audioUrl
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -250,7 +553,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                         val meta = listOfNotNull(
                             episode.publishedAt.takeIf { it.isNotBlank() },
                             episode.durationSec?.let { formatDuration(it) }
-                        ).joinToString(" Ã‚Â· ")
+                        ).joinToString(" · ")
                         if (meta.isNotBlank()) {
                             Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -258,12 +561,12 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                             Text(stringResource(R.string.loading), style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            TextButton(onClick = { PodcastPlayer.toggle(episode.audioUrl) }) {
+                            TextButton(onClick = { PodcastPlayer.toggle(episode.audioUrl, episode.title, show.artworkUrl) }) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                                 Text(stringResource(if (isCurrent && playing.playing) R.string.pause else R.string.play))
                             }
                             TextButton(onClick = {
-                                DownloadEngine.add(episode.audioUrl, episodeFileName(episode), 4)
+                                DownloadEngine.add(episode.audioUrl, episodeFileName(episode), 4, "Podcasts/" + show.title)
                             }) { Text(stringResource(R.string.download_chapter)) }
                             if (episode.chaptersUrl != null) {
                                 TextButton(onClick = {
@@ -312,7 +615,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                                     .fillMaxWidth()
                                     .clickable {
                                         if (playing.url != chapterEpisode.audioUrl) {
-                                            PodcastPlayer.toggle(chapterEpisode.audioUrl)
+                                            PodcastPlayer.toggle(chapterEpisode.audioUrl, chapterEpisode.title, show.artworkUrl)
                                         }
                                         PodcastPlayer.seekTo((chapter.startSec * 1000).toLong())
                                         chaptersEpisode = null
@@ -351,7 +654,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                                         val ep = transcriptEpisode
                                         if (ep != null) {
                                             if (playing.url != ep.audioUrl) {
-                                                PodcastPlayer.toggle(ep.audioUrl)
+                                                PodcastPlayer.toggle(ep.audioUrl, ep.title, show.artworkUrl)
                                             }
                                             PodcastPlayer.seekTo((cue.startSec * 1000).toLong())
                                         }
@@ -445,7 +748,12 @@ private fun ManhwaScreen(onBack: () -> Unit) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!item.coverUrl.isNullOrBlank()) {
                             AsyncImage(
-                                model = item.coverUrl,
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(item.coverUrl)
+                                    .addHeader("Referer", "https://asurascans.com/")
+                                    .addHeader("User-Agent", "Mozilla/5.0 (Android) Pulse Download Manager")
+                                    .crossfade(true)
+                                    .build(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(56.dp)
@@ -458,7 +766,7 @@ private fun ManhwaScreen(onBack: () -> Unit) {
                                 item.year?.toString(),
                                 item.status,
                                 item.tags.firstOrNull()
-                            ).joinToString(" Ã‚Â· ")
+                            ).joinToString(" · ")
                             if (meta.isNotBlank()) {
                                 Text(
                                     meta,
@@ -478,12 +786,20 @@ private fun ManhwaScreen(onBack: () -> Unit) {
 
 @Composable
 private fun MangaDetailsScreen(item: MangaItem, onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
     var details by remember(item.slug) { mutableStateOf<MangaDetails?>(null) }
     var loading by remember(item.slug) { mutableStateOf(true) }
     var error by remember(item.slug) { mutableStateOf<String?>(null) }
-    var busyChapter by remember { mutableStateOf<String?>(null) }
-    var progressText by remember { mutableStateOf<String?>(null) }
+    var readingIndex by remember(item.slug) { mutableStateOf(-1) }
+    val loadedDetails = details
+    if (readingIndex >= 0 && loadedDetails != null) {
+        MangaReaderScreen(
+            slug = item.slug,
+            chapters = loadedDetails.chapters,
+            initialIndex = readingIndex,
+            onBack = { readingIndex = -1 }
+        )
+        return
+    }
 
     LaunchedEffect(item.slug) {
         try {
@@ -508,13 +824,52 @@ private fun MangaDetailsScreen(item: MangaItem, onBack: () -> Unit) {
         }
         val current = details
         if (current != null) {
-            if (current.item.description.isNotBlank()) {
-                Text(
-                    current.item.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                val cover = current.item.coverUrl ?: item.coverUrl
+                if (!cover.isNullOrBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(cover)
+                            .addHeader("Referer", "https://asurascans.com/")
+                            .addHeader("User-Agent", "Pulse-Download-Manager/1.0")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = current.item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(width = 92.dp, height = 124.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (current.authors.isNotEmpty()) {
+                        Text(
+                            current.authors.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    val meta = listOfNotNull(
+                        current.item.year?.toString(),
+                        current.item.status,
+                        current.item.tags.firstOrNull()
+                    ).joinToString(" · ")
+                    if (meta.isNotBlank()) {
+                        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (current.item.description.isNotBlank()) {
+                        Text(
+                            current.item.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
             Text(stringResource(R.string.chapters), style = MaterialTheme.typography.titleSmall)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -526,35 +881,155 @@ private fun MangaDetailsScreen(item: MangaItem, onBack: () -> Unit) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(chapter.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (busyChapter == chapter.key && progressText != null) {
-                                    Text(progressText ?: "", style = MaterialTheme.typography.bodySmall)
-                                }
                             }
+                            TextButton(onClick = { readingIndex = current.chapters.indexOf(chapter) }) { Text(stringResource(R.string.read_chapter)) }
                             TextButton(
-                                enabled = busyChapter == null,
-                                onClick = {
-                                    busyChapter = chapter.key
-                                    progressText = null
-                                    error = null
-                                    scope.launch {
-                                        try {
-                                            withContext(Dispatchers.IO) {
-                                                ManhwaEngine.downloadChapter(current, chapter) { done, total ->
-                                                    progressText = "$done/$total"
-                                                }
-                                            }
-                                        } catch (e: Exception) {
-                                            error = (e.message ?: e.javaClass.simpleName).take(300)
-                                        } finally {
-                                            busyChapter = null
-                                            progressText = null
-                                        }
-                                    }
-                                }
+                                onClick = { ManhwaEngine.enqueueChapter(current, chapter) }
                             ) { Text(stringResource(R.string.download_chapter)) }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MangaReaderScreen(
+    slug: String,
+    chapters: List<com.pulse.downloadmanager.engine.MangaChapter>,
+    initialIndex: Int,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var chapterIndex by remember(initialIndex) { mutableStateOf(initialIndex.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))) }
+    val chapter = chapters.getOrNull(chapterIndex)
+    var pages by remember(slug, chapter?.key) { mutableStateOf<List<String>>(emptyList()) }
+    var loading by remember(slug, chapter?.key) { mutableStateOf(true) }
+    var error by remember(slug, chapter?.key) { mutableStateOf<String?>(null) }
+    var barsVisible by remember { mutableStateOf(true) }
+    val scrollState = rememberScrollState()
+
+    DisposableEffect(Unit) {
+        val activity = context as? android.app.Activity
+        activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    LaunchedEffect(slug, chapter?.key) {
+        scrollState.scrollTo(0)
+        val current = chapter ?: return@LaunchedEffect
+        loading = true
+        error = null
+        try {
+            pages = withContext(Dispatchers.IO) { ManhwaEngine.readChapter(slug, current.key) }
+        } catch (e: Exception) {
+            error = (e.message ?: e.javaClass.simpleName).take(300)
+            pages = emptyList()
+        } finally {
+            loading = false
+        }
+    }
+
+    val approxPage = remember(scrollState.value, pages.size) {
+        if (pages.isEmpty() || scrollState.maxValue <= 0) 1
+        else ((scrollState.value.toFloat() / scrollState.maxValue.toFloat()) * (pages.size - 1)).toInt() + 1
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (barsVisible) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                PaneHeader(chapter?.name ?: "", onBack)
+                if (pages.isNotEmpty()) {
+                    Text(
+                        "$approxPage / ${pages.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (loading) {
+            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+        if (!error.isNullOrBlank()) {
+            Text(
+                error ?: "",
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+        // Tap toggles the bars; a vertically scrolling column lets Coil
+        // images take their real height once loaded (LazyColumn collapsed
+        // pages measured before load and showed only the first one).
+        Column(
+            modifier = Modifier.fillMaxSize().weight(1f).clickable { barsVisible = !barsVisible }
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            pages.forEachIndexed { index, url ->
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(url)
+                        .addHeader("Referer", "https://asurascans.com/")
+                        .addHeader("User-Agent", "Pulse-Download-Manager/1.0")
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .size(1080, 2400)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "${index + 1}/${pages.size}",
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth(),
+                    loading = {
+                        Box(modifier = Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(180.dp).padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                stringResource(R.string.nothing_found),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                )
+            }
+            if (pages.isNotEmpty() && chapterIndex < chapters.lastIndex) {
+                Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                    Button(onClick = { chapterIndex += 1 }) {
+                        Text(stringResource(R.string.reader_next))
+                    }
+                }
+            }
+        }
+        if (barsVisible && chapters.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    enabled = chapterIndex > 0,
+                    onClick = { chapterIndex -= 1 }
+                ) { Text(stringResource(R.string.reader_prev)) }
+                Text(
+                    "${chapterIndex + 1} / ${chapters.size}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(
+                    enabled = chapterIndex < chapters.lastIndex,
+                    onClick = { chapterIndex += 1 }
+                ) { Text(stringResource(R.string.reader_next)) }
             }
         }
     }
@@ -609,8 +1084,8 @@ private fun NyaaScreen(onBack: () -> Unit) {
                             listOfNotNull(
                                 item.category.takeIf { it.isNotBlank() },
                                 item.size.takeIf { it.isNotBlank() },
-                                "S ${item.seeders} Ã‚Â· P ${item.leechers}"
-                            ).joinToString(" Ã‚Â· "),
+                                "S ${item.seeders} · P ${item.leechers}"
+                            ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -631,7 +1106,7 @@ private fun NyaaScreen(onBack: () -> Unit) {
                         listOfNotNull(
                             current.category.takeIf { it.isNotBlank() },
                             current.size.takeIf { it.isNotBlank() },
-                            "S ${current.seeders} Ã‚Â· P ${current.leechers} Ã‚Â· D ${current.downloads}"
+                            "S ${current.seeders} · P ${current.leechers} · D ${current.downloads}"
                         ).joinToString("\n"),
                         style = MaterialTheme.typography.bodySmall
                     )

@@ -193,12 +193,64 @@ jobs:
       - name: Package for Linux
         run: npx electron-builder --linux --publish never
 
+      - name: Add AppImage update information and zsync
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zsync squashfs-tools
+          APPIMAGE_PATH="$(realpath "$(ls dist/Pulse-*-x86_64.AppImage | head -n 1)")"
+          NAME="$(basename "$APPIMAGE_PATH")"
+          WORK="${RUNNER_TEMP}/pulse-appimage"
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          chmod +x "$APPIMAGE_PATH"
+          # Extract the AppImage so appimagetool can embed the update
+          # information section used by AppImageUpdate and AppManager.
+          (cd "$WORK" && "$APPIMAGE_PATH" --appimage-extract > /dev/null)
+          curl -fsSL -o "${RUNNER_TEMP}/appimagetool" \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x "${RUNNER_TEMP}/appimagetool"
+          UPDATE_INFO="gh-releases-zsync|TheGreatAzizi|Pulse-Download-Manager|latest|Pulse-*-x86_64.AppImage.zsync"
+          ARCH=x86_64 "${RUNNER_TEMP}/appimagetool" --appimage-extract-and-run \
+            --no-appstream -u "$UPDATE_INFO" "$WORK/squashfs-root" "$WORK/$NAME"
+          mv "$WORK/$NAME" "$APPIMAGE_PATH"
+          cd dist
+          zsyncmake -u "$NAME" -o "$NAME.zsync" "$NAME"
+          ls -lh "$NAME" "$NAME.zsync"
+
+      - name: Verify Linux artifacts
+        run: |
+          set -euo pipefail
+          APPIMAGE=$(realpath "$(ls dist/Pulse-*-x86_64.AppImage | head -n 1)")
+          ZSYNC="${APPIMAGE}.zsync"
+          test -f "$ZSYNC"
+          # The update information must be embedded in the AppImage runtime.
+          grep -aF 'gh-releases-zsync|TheGreatAzizi|Pulse-Download-Manager' "$APPIMAGE"
+          # The zsync manifest must reference the uploaded AppImage file.
+          grep -aF "Filename: $(basename "$APPIMAGE")" "$ZSYNC"
+          # AppManager reads these desktop-entry keys from inside the image.
+          VERIFY="${RUNNER_TEMP}/pulse-appimage-verify"
+          rm -rf "$VERIFY"
+          mkdir -p "$VERIFY"
+          (cd "$VERIFY" && "$APPIMAGE" --appimage-extract '*.desktop' > /dev/null)
+          DESKTOP=$(find "$VERIFY/squashfs-root" -name '*.desktop' | head -n 1)
+          test -n "$DESKTOP"
+          VERSION=$(node -p "require('./package.json').version")
+          grep -F "X-AppImage-Version=${VERSION}" "$DESKTOP"
+          grep -F 'X-AppImage-Name=Pulse' "$DESKTOP"
+          grep -F 'X-AppImage-Arch=x86_64' "$DESKTOP"
+          grep -F 'X-AppImage-Homepage=https://github.com/TheGreatAzizi/Pulse-Download-Manager' "$DESKTOP"
+          grep -F 'X-AppImage-UpdateURL=https://github.com/TheGreatAzizi/Pulse-Download-Manager' "$DESKTOP"
+          file "$APPIMAGE"
+          ls -lh dist/Pulse-*.AppImage dist/Pulse-*.AppImage.zsync dist/Pulse-*.deb
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: pulse-linux
           path: |
             dist/Pulse-*.AppImage
+            dist/Pulse-*.AppImage.zsync
             dist/Pulse-*.deb
           if-no-files-found: error
 

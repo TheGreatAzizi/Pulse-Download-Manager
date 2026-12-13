@@ -60,6 +60,7 @@ class TaskStore(context: Context) {
                             ftpPath = o.optString("ftpPath", ""),
                             ftpTls = o.optBoolean("ftpTls", false),
                             localUri = if (o.has("localUri") && !o.isNull("localUri")) o.optString("localUri") else null,
+                            subFolder = o.optString("subFolder", ""),
                             fileName = o.optString("fileName", "download"),
                             size = o.optLong("size", -1L),
                             downloaded = o.optLong("downloaded", 0L),
@@ -98,6 +99,7 @@ class TaskStore(context: Context) {
                     o.put("ftpPath", t.ftpPath)
                     o.put("ftpTls", t.ftpTls)
                     o.put("localUri", t.localUri ?: JSONObject.NULL)
+                    o.put("subFolder", t.subFolder)
                     o.put("fileName", t.fileName)
                     o.put("size", t.size)
                     o.put("downloaded", t.downloaded)

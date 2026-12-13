@@ -31,6 +31,8 @@ data class TaskItem(
     var ftpPath: String = "",
     var ftpTls: Boolean = false,
     var localUri: String? = null,
+    /** Sub-folder under the save location, e.g. Podcasts/<show>. */
+    var subFolder: String = "",
     var fileName: String,
     var size: Long = -1L,
     var downloaded: Long = 0L,

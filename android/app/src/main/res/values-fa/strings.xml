@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">دانلود جدید</string>
@@ -22,7 +22,7 @@
     <string name="theme_dark">تیره</string>
     <string name="default_connections">تعداد اتصال پیش‌فرض</string>
     <string name="download_folder">پوشه دانلود</string>
-    <string name="folder_note">فایل‌ها در پوشه Pulse داخل فضای ذخیره برنامه روی همین دستگاه ذخیره می‌شوند.</string>
+    <string name="folder_note">فایل‌ها پس از تکمیل در Downloads/Pulse روی همین دستگاه ذخیره می‌شوند. با «تغییر پوشه» می‌توانید مسیر دیگری انتخاب کنید.</string>
     <string name="filter_all">همه</string>
     <string name="filter_active">در حال انجام</string>
     <string name="filter_completed">تمام‌شده</string>
@@ -53,10 +53,14 @@
     <string name="podcast_search_hint">جستجوی پادکست</string>
     <string name="episodes">قسمت‌ها</string>
     <string name="play">پخش</string>
+    <string name="stop">توقف</string>
     <string name="manhwa_title">مانهوا</string>
     <string name="manga_search_hint">جستجوی مانهوا</string>
     <string name="chapters">فصل‌ها</string>
     <string name="download_chapter">دانلود</string>
+    <string name="read_chapter">خواندن</string>
+    <string name="notif_completed">دانلود تمام شد</string>
+    <string name="notif_failed">دانلود ناموفق بود</string>
     <string name="chapter_progress">%1$d/%2$d صفحه</string>
     <string name="nyaa_title">Nyaa RSS</string>
     <string name="nyaa_search_hint">جستجو در Nyaa</string>
@@ -98,4 +102,56 @@
     <string name="torrent_select_files">انتخاب فایل‌ها</string>
     <string name="podcast_chapters">فصل‌ها</string>
     <string name="podcast_transcript">متن گفتار</string>
+    <string name="settings_general">عمومی</string>
+    <string name="settings_speed">سرعت</string>
+    <string name="settings_proxy">پروکسی</string>
+    <string name="settings_appearance">ظاهر</string>
+    <string name="settings_tools">ابزارها</string>
+    <string name="settings_about">درباره</string>
+    <string name="max_concurrent">حداکثر دانلود همزمان</string>
+    <string name="max_concurrent_hint">۰ یعنی نامحدود</string>
+    <string name="speed_limit">محدودیت سرعت کلی</string>
+    <string name="unlimited">نامحدود</string>
+    <string name="speed_limit_hint">۰ یعنی بدون محدودیت</string>
+    <string name="proxy_hint">مثال: http://127.0.0.1:8080</string>
+    <string name="proxy_restart_note">بعد از تغییر پروکسی، برنامه را یک بار ببندید و باز کنید.</string>
+    <string name="notify_complete">اطلاع‌رسانی پایان دانلود</string>
+    <string name="focus_mode">حالت تمرکز (بدون اعلان پایان)</string>
+    <string name="auto_resume">ادامه خودکار دانلودهای نیمه‌کاره هنگام اجرا</string>
+    <string name="clipboard_watch">تماشای کلیپ‌بورد برای لینک دانلود</string>
+    <string name="auto_check_updates">بررسی خودکار آپدیت از گیت‌هاب</string>
+    <string name="check_updates">بررسی آپدیت</string>
+    <string name="update_available">نسخه جدید موجود است</string>
+    <string name="update_downloading">در حال دانلود آپدیت…</string>
+    <string name="install_update">نصب آپدیت</string>
+    <string name="update_latest">شما آخرین نسخه را دارید</string>
+    <string name="torrent_seed_after">سید تورنت بعد از اتمام</string>
+    <string name="seed_ratio">نسبت سید</string>
+    <string name="seed_ratio_unlimited">نامحدود (تا توقف دستی)</string>
+    <string name="app_version">نسخه برنامه</string>
+    <string name="diagnostics">اطلاعات و عیب‌یابی</string>
+    <string name="tasks_count">تعداد تسک‌ها</string>
+    <string name="free_space">فضای خالی</string>
+    <string name="reader_prev">فصل قبلی</string>
+    <string name="reader_next">فصل بعدی</string>
+    <string name="now_playing">در حال پخش</string>
+    <string name="download_update">دانلود آپدیت</string>
+    <string name="youtube_quality">کیفیت</string>
+    <string name="youtube_playlist_count">%1$d ویدیو</string>
+    <string name="youtube_download_selected">دانلود کیفیت انتخاب‌شده</string>
+    <string name="youtube_download_playlist">دانلود %1$d ویدیو</string>
+    <string name="about_project">درباره پالس</string>
+    <string name="about_tagline">دانلود چنداتصاله سریع، تورنت، یوتیوب، FTP، مانهوا، پادکست و بیشتر — همه در یک برنامه.</string>
+    <string name="about_github">مخزن گیت‌هاب</string>
+    <string name="about_releases">ریلیزها</string>
+    <string name="about_license">GNU GPL نسخه ۳</string>
+    <string name="about_features">امکانات</string>
+    <string name="battery_hint">نکته: اگر دانلودها در پس‌زمینه متوقف می‌شوند، در تنظیمات سیستم (برنامه‌ها → پالس → باتری) گزینه «بدون محدودیت» را انتخاب کنید.</string>
+    <string name="ytdlp_current">نسخه yt-dlp</string>
+    <string name="ytdlp_check">بررسی آپدیت yt-dlp</string>
+    <string name="ytdlp_update_now">آپدیت yt-dlp</string>
+    <string name="ytdlp_updating">در حال آپدیت yt-dlp…</string>
+    <string name="ytdlp_up_to_date">yt-dlp به‌روز است</string>
+    <string name="ytdlp_update_available">نسخه %1$s از yt-dlp موجود است</string>
+    <string name="ytdlp_autocheck">بررسی خودکار آپدیت yt-dlp</string>
 </resources>

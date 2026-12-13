@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">New download</string>
@@ -22,7 +22,7 @@
     <string name="theme_dark">Dark</string>
     <string name="default_connections">Default connections</string>
     <string name="download_folder">Download folder</string>
-    <string name="folder_note">Files are saved in the Pulse folder inside the app storage on this device.</string>
+    <string name="folder_note">Files are published to Downloads/Pulse on this device when they finish. Change folder to pick another location.</string>
     <string name="filter_all">All</string>
     <string name="filter_active">Active</string>
     <string name="filter_completed">Completed</string>
@@ -53,10 +53,14 @@
     <string name="podcast_search_hint">Search podcasts</string>
     <string name="episodes">Episodes</string>
     <string name="play">Play</string>
+    <string name="stop">Stop</string>
     <string name="manhwa_title">Manhwa</string>
     <string name="manga_search_hint">Search manhwa</string>
     <string name="chapters">Chapters</string>
     <string name="download_chapter">Download</string>
+    <string name="read_chapter">Read</string>
+    <string name="notif_completed">Download complete</string>
+    <string name="notif_failed">Download failed</string>
     <string name="chapter_progress">%1$d/%2$d pages</string>
     <string name="nyaa_title">Nyaa RSS</string>
     <string name="nyaa_search_hint">Search Nyaa</string>
@@ -98,4 +102,56 @@
     <string name="torrent_select_files">Select files</string>
     <string name="podcast_chapters">Chapters</string>
     <string name="podcast_transcript">Transcript</string>
+    <string name="settings_general">General</string>
+    <string name="settings_speed">Speed</string>
+    <string name="settings_proxy">Proxy</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_tools">Tools</string>
+    <string name="settings_about">About</string>
+    <string name="max_concurrent">Max concurrent downloads</string>
+    <string name="max_concurrent_hint">0 means unlimited</string>
+    <string name="speed_limit">Global speed limit</string>
+    <string name="unlimited">Unlimited</string>
+    <string name="speed_limit_hint">0 means no limit</string>
+    <string name="proxy_hint">Example: http://127.0.0.1:8080</string>
+    <string name="proxy_restart_note">Restart Pulse once after changing the proxy.</string>
+    <string name="notify_complete">Notify when a download finishes</string>
+    <string name="focus_mode">Focus mode (no finish notifications)</string>
+    <string name="auto_resume">Resume unfinished downloads on launch</string>
+    <string name="clipboard_watch">Watch clipboard for links</string>
+    <string name="auto_check_updates">Check for updates from GitHub automatically</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="update_available">A new version is available</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="install_update">Install update</string>
+    <string name="update_latest">You are on the latest version</string>
+    <string name="torrent_seed_after">Seed torrents after completion</string>
+    <string name="seed_ratio">Seed ratio</string>
+    <string name="seed_ratio_unlimited">Unlimited (until paused manually)</string>
+    <string name="app_version">App version</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="tasks_count">Tasks</string>
+    <string name="free_space">Free space</string>
+    <string name="reader_prev">Previous chapter</string>
+    <string name="reader_next">Next chapter</string>
+    <string name="now_playing">Now playing</string>
+    <string name="download_update">Download update</string>
+    <string name="youtube_quality">Quality</string>
+    <string name="youtube_playlist_count">%1$d videos</string>
+    <string name="youtube_download_selected">Download selected quality</string>
+    <string name="youtube_download_playlist">Download %1$d videos</string>
+    <string name="about_project">About Pulse</string>
+    <string name="about_tagline">Fast multi-connection downloads, torrents, YouTube, FTP, manhwa, podcasts and more — in one app.</string>
+    <string name="about_github">GitHub repository</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_license">GNU GPL v3</string>
+    <string name="about_features">Features</string>
+    <string name="battery_hint">Tip: if downloads stop in the background, set Battery saver to “No restrictions” for Pulse (system Settings → Apps → Pulse → Battery).</string>
+    <string name="ytdlp_current">yt-dlp version</string>
+    <string name="ytdlp_check">Check yt-dlp update</string>
+    <string name="ytdlp_update_now">Update yt-dlp</string>
+    <string name="ytdlp_updating">Updating yt-dlp…</string>
+    <string name="ytdlp_up_to_date">yt-dlp is up to date</string>
+    <string name="ytdlp_update_available">yt-dlp %1$s is available</string>
+    <string name="ytdlp_autocheck">Check yt-dlp updates automatically</string>
 </resources>

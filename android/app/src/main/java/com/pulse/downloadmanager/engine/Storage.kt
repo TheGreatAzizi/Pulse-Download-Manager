@@ -27,8 +27,14 @@ object Storage {
     const val DEFAULT_LABEL = "Download/Pulse"
 
     fun stagingDir(context: Context): File {
-        val base = context.getExternalFilesDir(null) ?: context.filesDir
-        return File(base, "PulseParts").apply { mkdirs() }
+        // Internal storage on purpose: engines (libtorrent above all) open
+        // many files concurrently in here. On Android 16 / HyperOS the
+        // MediaProvider FUSE daemon crashes under that load
+        // (pf_open NodeTracker check) and the system then kills this
+        // process when the FUSE volume remounts. Internal files bypass
+        // FUSE entirely; finished files are still published to
+        // Downloads/Pulse through MediaStore by publishFile.
+        return File(context.filesDir, "PulseParts").apply { mkdirs() }
     }
 
     fun customTree(context: Context): DocumentFile? {
@@ -202,6 +208,37 @@ object Storage {
         }
         target.outputStream().use { input.copyTo(it) }
         return target.absolutePath
+    }
+
+    /** True when a file with this name already exists in the published folder. */
+    fun existsPublished(context: Context, subFolder: String, displayName: String): Boolean {
+        val tree = customTree(context)
+        if (tree != null) {
+            var dir: DocumentFile = tree
+            for (segment in subFolder.split('/').filter { it.isNotBlank() }) {
+                val next = dir.findFile(segment) ?: return false
+                dir = next
+            }
+            return dir.findFile(displayName) != null
+        }
+        return if (Build.VERSION.SDK_INT >= 29) {
+            val relativePath = buildString {
+                append(Environment.DIRECTORY_DOWNLOADS)
+                append("/Pulse")
+                val cleanSub = subFolder.trim('/')
+                if (cleanSub.isNotBlank()) {
+                    append('/')
+                    append(cleanSub)
+                }
+            }
+            mediaStoreNameExists(context, displayName, relativePath)
+        } else {
+            val base = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "Pulse"
+            )
+            File(if (subFolder.isBlank()) base else File(base, subFolder.trim('/')), displayName).exists()
+        }
     }
 
     fun publishDirectory(context: Context, sourceDir: File, rootName: String): String? {

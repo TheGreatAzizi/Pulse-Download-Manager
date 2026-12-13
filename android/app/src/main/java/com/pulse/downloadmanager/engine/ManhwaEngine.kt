@@ -83,12 +83,13 @@ object ManhwaEngine {
         coroutineScope {
             val infoDeferred = async {
                 val primary = if (!sourceId.isNullOrBlank()) sourceId else slug
-                var root = api("$API/${enc(primary)}")
-                var series = root.optJSONObject("data")?.optJSONObject("series") ?: root.optJSONObject("series")
-                if (series == null && !sourceId.isNullOrBlank()) {
-                    root = api("$API/${enc(slug)}")
-                    series = root.optJSONObject("data")?.optJSONObject("series") ?: root.optJSONObject("series")
+                val root = try {
+                    api("$API/${enc(primary)}")
+                } catch (e: Exception) {
+                    if (sourceId.isNullOrBlank() || primary == slug) throw e
+                    api("$API/${enc(slug)}")
                 }
+                val series = root.optJSONObject("data")?.optJSONObject("series") ?: root.optJSONObject("series")
                 series ?: throw IllegalStateException("Series details were not returned.")
             }
             val feedDeferred = async {
@@ -146,32 +147,48 @@ object ManhwaEngine {
                 .ifBlank { "jpg" }
             val target = File(root, "%02d.%s".format(index + 1, ext))
             if (!target.exists() || target.length() == 0L) {
-                val request = Request.Builder()
-                    .url(url)
-                    .header("User-Agent", USER_AGENT)
-                    .header("Referer", REFERER)
-                    .build()
-                HttpUtil.client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) throw IllegalStateException("Image HTTP ${resp.code}")
-                    val bytes = resp.body?.bytes() ?: throw IllegalStateException("Empty image")
-                    target.writeBytes(bytes)
+                var lastError: Exception? = null
+                var done = false
+                var attempt = 0
+                while (!done && attempt < 3) {
+                    attempt++
+                    try {
+                        val request = Request.Builder()
+                            .url(url)
+                            .header("User-Agent", USER_AGENT)
+                            .header("Referer", REFERER)
+                            .build()
+                        HttpUtil.client.newCall(request).execute().use { resp ->
+                            if (!resp.isSuccessful) throw IllegalStateException("Image HTTP ${resp.code}")
+                            val bytes = resp.body?.bytes() ?: throw IllegalStateException("Empty image")
+                            target.writeBytes(bytes)
+                        }
+                        done = true
+                    } catch (e: Exception) {
+                        lastError = e
+                        if (attempt < 3) kotlinx.coroutines.delay(600L * attempt)
+                    }
                 }
-                try {
-                    val published = Storage.publishFile(
-                        DownloadEngine.context(),
-                        target,
-                        target.name,
-                        "Manhwa/${sanitize(details.item.title)}/${sanitize(chapter.name)}"
-                    )
-                    if (published != target.absolutePath) target.delete()
-                } catch (_: Exception) {
-                    // Keep the staged copy if publishing is unavailable.
-                }
+                if (!done) throw lastError ?: IllegalStateException("Image download failed")
             }
             onProgress(index + 1, pages.size)
         }
         root
     }
+
+    /** Downloads every page of a chapter through the shared task list so it shows in Downloads and notifications. */
+    fun enqueueChapter(details: MangaDetails, chapter: MangaChapter) {
+        DownloadEngine.addManhwaChapter(
+            title = "${details.item.title} - ${chapter.name}",
+            folder = "Manhwa/${sanitize(details.item.title)}/${sanitize(chapter.name)}",
+            fetch = { onProgress ->
+                downloadChapter(details, chapter, onProgress)
+            }
+        )
+    }
+
+    suspend fun readChapter(slug: String, chapterKey: String): List<String> = chapterPages(slug, chapterKey)
+
 
     private fun api(url: String): JSONObject {
         val text = HttpUtil.getString(url, mapOf("Accept" to "application/json", "User-Agent" to USER_AGENT))

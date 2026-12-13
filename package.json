@@ -1,6 +1,6 @@
 {
   "name": "pulse-download-manager",
-  "version": "1.0.64",
+  "version": "1.0.65",
   "description": "Pulse is a cross-platform download manager for direct links, YouTube videos, torrents and FTP transfers.",
   "main": "./out/main/index.js",
   "author": "TheGreatAzizi",
@@ -125,7 +125,15 @@
       ],
       "category": "Network",
       "artifactName": "Pulse-${version}-${arch}.${ext}",
-      "maintainer": "Pulse"
+      "maintainer": "Pulse",
+      "desktop": {
+        "entry": {
+          "X-AppImage-Name": "Pulse",
+          "X-AppImage-Arch": "x86_64",
+          "X-AppImage-Homepage": "https://github.com/TheGreatAzizi/Pulse-Download-Manager",
+          "X-AppImage-UpdateURL": "https://github.com/TheGreatAzizi/Pulse-Download-Manager"
+        }
+      }
     },
     "mac": {
       "icon": "icon.png",
