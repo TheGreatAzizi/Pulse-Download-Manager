@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, promises as fs } from 'node:fs'
+import { existsSync, promises as fs, type Stats } from 'node:fs'
 import { isAbsolute, join, resolve as resolvePath } from 'node:path'
 import { app } from 'electron'
 import type {
@@ -999,7 +999,7 @@ export class YoutubeEngine {
       )
       const files = stats.filter((s) => s.st && s.st.isFile()) as Array<{
         c: string
-        st: Awaited<ReturnType<typeof fs.stat>>
+        st: Stats
       }>
       if (!files.length) return null
       // Prefer files touched by this run; fall back to the biggest match.
