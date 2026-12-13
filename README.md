@@ -175,7 +175,12 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 **Notes**
 
 - Windows builds are currently unsigned. SmartScreen may show a warning; choose **More info → Run anyway**.
-- macOS builds are currently unsigned and not notarized. Gatekeeper blocks the first launch; right-click (or Control-click) Pulse in Applications and choose **Open**, or remove the quarantine flag in a terminal with `xattr -dr com.apple.quarantine /Applications/Pulse.app`.
+- macOS builds are currently unsigned and not notarized, so Gatekeeper may block the first launch with an "Apple could not verify Pulse is free of malware" warning, or tell you the app is from an unidentified developer. Do not delete the app; it is not damaged. Approve it like this:
+  1. Drag Pulse into **Applications** and try to open it once so macOS registers the block.
+  2. Open **System Settings > Privacy & Security**, scroll down to the Security section, and under the message that Pulse was blocked from opening, click **Open Anyway**. Confirm with your password or Touch ID.
+  3. Open Pulse again from Applications; it launches normally from now on.
+  - On older macOS versions without that button, right-click (or Control-click) Pulse in Applications and choose **Open**, then confirm **Open** in the dialog.
+  - Terminal alternative: remove the quarantine flag with `xattr -dr com.apple.quarantine /Applications/Pulse.app`, then open Pulse.
 - On Linux, make the AppImage executable with `chmod +x Pulse-*.AppImage`.
 - Arch and similar distributions: install `fuse2` for AppImage support (`sudo pacman -S fuse2`). If FUSE is unavailable, run `./Pulse-*.AppImage --appimage-extract-and-run`.
 - `.deb` packages can be converted with `debtap`.
