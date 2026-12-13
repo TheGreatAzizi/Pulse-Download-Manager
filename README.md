@@ -111,6 +111,10 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 | --- | --- |
 | ![Nyaa RSS browser with search, torrent details and add buttons][nyaa-browser] | ![Manhwa browser with Asura Scans results and chapter controls][manhwa-browser] |
 
+| Pulse Share on desktop | Pulse Share on Android |
+| --- | --- |
+| ![Pulse Share on desktop with this device card, file picker, a nearby phone and transfer history][share-desktop] | ![Pulse Share on Android with this device, file picker and a nearby desktop][android-share] |
+
 ### Browser extension
 
 | Extension popup | Extension options |
@@ -133,6 +137,24 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 | ![Podcast 2.0 transcript viewer][podcast-transcript] |
 
 </details>
+
+### Android app
+
+| Downloads | Video |
+| --- | --- |
+| ![Android downloads library with glass filter pills, empty state and floating bottom navigation][android-library] | ![Android video screen with link field, YouTube sign-in, cookies import and quality download][android-video] |
+
+| Torrents | FTP |
+| --- | --- |
+| ![Android torrent screen with magnet link field and torrent file picker][android-torrents] | ![Android FTP screen with host, port, username, password and FTPS options][android-ftp] |
+
+| Browse | Settings |
+| --- | --- |
+| ![Android browse hub with Manhwa, Podcasts and Nyaa RSS cards][android-browse] | ![Android settings with save location, toggles and speed sliders][android-settings] |
+
+| Dark theme |
+| --- |
+| ![Android downloads library in the dark theme][android-library-dark] |
 
 ## Download
 
@@ -499,3 +521,12 @@ The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) Persian font i
 [podcast-transcript]: docs/screenshots/final/podcast-transcript.png
 [nyaa-browser]: docs/screenshots/final/nyaa-browser.png
 [manhwa-browser]: docs/screenshots/final/manhwa-browser.png
+[share-desktop]: docs/screenshots/final/share-desktop.png
+[android-library]: docs/screenshots/final/android-library.jpg
+[android-library-dark]: docs/screenshots/final/android-library-dark.jpg
+[android-video]: docs/screenshots/final/android-video.jpg
+[android-torrents]: docs/screenshots/final/android-torrents.jpg
+[android-ftp]: docs/screenshots/final/android-ftp.jpg
+[android-browse]: docs/screenshots/final/android-browse.jpg
+[android-settings]: docs/screenshots/final/android-settings.jpg
+[android-share]: docs/screenshots/final/android-share.jpg
