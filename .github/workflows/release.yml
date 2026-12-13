@@ -207,6 +207,10 @@ jobs:
           # Extract the AppImage so appimagetool can embed the update
           # information section used by AppImageUpdate and AppManager.
           (cd "$WORK" && "$APPIMAGE_PATH" --appimage-extract > /dev/null)
+          # The AppImage runtime extracts its root as 0700; appimagetool
+          # refuses to package an AppDir that other users cannot read.
+          chmod -R a+rX "$WORK/squashfs-root"
+          chmod a+rx "$WORK/squashfs-root/AppRun"
           curl -fsSL -o "${RUNNER_TEMP}/appimagetool" \
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x "${RUNNER_TEMP}/appimagetool"
