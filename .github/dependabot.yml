@@ -1,17 +1,6 @@
-
 version: 2
 
 updates:
-  # PHP / Composer
-  - package-ecosystem: "composer"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    labels:
-      - dependencies
-      - security
-
   # JavaScript / Node.js
   - package-ecosystem: "npm"
     directory: "/"
@@ -21,13 +10,15 @@ updates:
     labels:
       - dependencies
       - security
-
-  # Docker
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+    # Ship routine minor and patch bumps together in one PR; majors
+    # (undici, basic-ftp, @types/node, ...) still arrive separately.
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -35,3 +26,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - security
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
