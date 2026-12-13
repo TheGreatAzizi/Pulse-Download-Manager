@@ -10,7 +10,7 @@ fun versionCodeFromName(name: String): Int {
     return parts[0] * 10000 + parts[1] * 100 + parts[2]
 }
 
-val appVersionName: String = (findProperty("appVersion") as String?) ?: "1.0.65"
+val appVersionName: String = (findProperty("appVersion") as String?) ?: "1.0.66"
 
 android {
     namespace = "com.pulse.downloadmanager"

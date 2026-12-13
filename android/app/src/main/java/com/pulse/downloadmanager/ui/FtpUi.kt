@@ -95,65 +95,76 @@ fun FtpScreen() {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(stringResource(R.string.ftp_title), style = MaterialTheme.typography.headlineSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = host,
-                onValueChange = { host = it },
-                label = { Text(stringResource(R.string.ftp_host)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = port,
-                onValueChange = { port = it.filter { c -> c.isDigit() } },
-                label = { Text(stringResource(R.string.ftp_port)) },
-                singleLine = true,
-                modifier = Modifier.width(96.dp)
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = user,
-                onValueChange = { user = it },
-                label = { Text(stringResource(R.string.ftp_username)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text(stringResource(R.string.ftp_password)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = tls, onCheckedChange = { tls = it })
-            Text(stringResource(R.string.ftp_tls))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                enabled = host.trim().isNotBlank() && !loading,
-                onClick = {
-                    val connection = FtpConnection(
-                        host = host.trim(),
-                        port = port.toIntOrNull() ?: if (tls) 990 else 21,
-                        user = user.trim().ifBlank { "anonymous" },
-                        password = password,
-                        tls = tls
+        PulseScreenHeader(title = stringResource(R.string.ftp_title))
+        PulseGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = host,
+                        onValueChange = { host = it },
+                        label = { Text(stringResource(R.string.ftp_host)) },
+                        singleLine = true,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f)
                     )
-                    conn = connection
-                    load(connection, "/")
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { port = it.filter { c -> c.isDigit() } },
+                        label = { Text(stringResource(R.string.ftp_port)) },
+                        singleLine = true,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        modifier = Modifier.width(96.dp)
+                    )
                 }
-            ) { Text(stringResource(R.string.ftp_connect)) }
-            if (conn != null) {
-                TextButton(onClick = {
-                    conn = null
-                    entries = emptyList()
-                    path = "/"
-                }) { Text(stringResource(R.string.ftp_disconnect)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = user,
+                        onValueChange = { user = it },
+                        label = { Text(stringResource(R.string.ftp_username)) },
+                        singleLine = true,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.ftp_password)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = tls, onCheckedChange = { tls = it })
+                    Text(stringResource(R.string.ftp_tls))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = host.trim().isNotBlank() && !loading,
+                        onClick = {
+                            val connection = FtpConnection(
+                                host = host.trim(),
+                                port = port.toIntOrNull() ?: if (tls) 990 else 21,
+                                user = user.trim().ifBlank { "anonymous" },
+                                password = password,
+                                tls = tls
+                            )
+                            conn = connection
+                            load(connection, "/")
+                        }
+                    ) { Text(stringResource(R.string.ftp_connect)) }
+                    if (conn != null) {
+                        TextButton(onClick = {
+                            conn = null
+                            entries = emptyList()
+                            path = "/"
+                        }) { Text(stringResource(R.string.ftp_disconnect)) }
+                    }
+                }
             }
         }
         if (!error.isNullOrBlank()) {

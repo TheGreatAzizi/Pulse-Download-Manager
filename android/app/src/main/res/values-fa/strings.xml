@@ -46,6 +46,7 @@
     <string name="nav_torrents">تورنت‌ها</string>
     <string name="nav_ftp">FTP</string>
     <string name="nav_browse">کاوش</string>
+    <string name="browse_subtitle">مانهوا، پادکست و ریلیزها</string>
     <string name="search_hint">جستجو</string>
     <string name="loading">در حال بارگذاری…</string>
     <string name="nothing_found">چیزی پیدا نشد.</string>

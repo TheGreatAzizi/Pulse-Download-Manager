@@ -46,6 +46,7 @@
     <string name="nav_torrents">トレント</string>
     <string name="nav_ftp">FTP</string>
     <string name="nav_browse">探索</string>
+    <string name="browse_subtitle">マンガ・ポッドキャスト・リリース</string>
     <string name="search_hint">検索</string>
     <string name="loading">読み込み中…</string>
     <string name="nothing_found">見つかりませんでした。</string>

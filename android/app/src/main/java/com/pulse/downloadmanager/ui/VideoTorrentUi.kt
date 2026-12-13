@@ -176,34 +176,43 @@ fun YoutubeScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(stringResource(R.string.nav_video), style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text(stringResource(R.string.url_label)) },
-            placeholder = { Text(stringResource(R.string.url_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = {
-                loginLauncher.launch(Intent(context, LoginActivity::class.java))
-            }) { Text(stringResource(R.string.youtube_sign_in)) }
-            TextButton(onClick = {
-                cookiesImportLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
-            }) { Text(stringResource(R.string.youtube_import_cookies)) }
-            if (hasCookies) {
+        PulseScreenHeader(title = stringResource(R.string.nav_video))
+        PulseGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)
+        ) {
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text(stringResource(R.string.url_label)) },
+                placeholder = { Text(stringResource(R.string.url_hint)) },
+                singleLine = true,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = {
-                    YoutubeCookies.clear(context)
-                    cookiesTick++
-                }) { Text(stringResource(R.string.youtube_clear_cookies)) }
+                    loginLauncher.launch(Intent(context, LoginActivity::class.java))
+                }) { Text(stringResource(R.string.youtube_sign_in)) }
+                TextButton(onClick = {
+                    cookiesImportLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
+                }) { Text(stringResource(R.string.youtube_import_cookies)) }
+                if (hasCookies) {
+                    TextButton(onClick = {
+                        YoutubeCookies.clear(context)
+                        cookiesTick++
+                    }) { Text(stringResource(R.string.youtube_clear_cookies)) }
+                }
             }
-        }
-        if (hasCookies) {
-            Text(stringResource(R.string.youtube_cookies_on), style = MaterialTheme.typography.bodySmall)
+            if (hasCookies) {
+                Text(stringResource(R.string.youtube_cookies_on), style = MaterialTheme.typography.bodySmall)
+            }
         }
         if (!ready) {
             Text(stringResource(R.string.youtube_preparing), style = MaterialTheme.typography.bodyMedium)
@@ -290,7 +299,10 @@ fun YoutubeScreen() {
         }
         val current = info
         if (current != null) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            PulseGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+            ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val thumb = current.thumbnail
                     if (!thumb.isNullOrBlank()) {
@@ -477,28 +489,34 @@ fun TorrentScreen() {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(stringResource(R.string.torrent_title), style = MaterialTheme.typography.headlineSmall)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        PulseScreenHeader(title = stringResource(R.string.torrent_title))
+        PulseGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)
         ) {
-            OutlinedTextField(
-                value = magnet,
-                onValueChange = { magnet = it },
-                label = { Text(stringResource(R.string.torrent_magnet_hint)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            Button(
-                enabled = magnet.trim().startsWith("magnet:?"),
-                onClick = {
-                    TorrentEngine.prepareMagnet(magnet.trim())
-                    magnet = ""
-                }
-            ) { Text(stringResource(R.string.torrent_add_magnet)) }
-        }
-        TextButton(onClick = { fileLauncher.launch(arrayOf("*/*")) }) {
-            Text(stringResource(R.string.torrent_add_file))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = magnet,
+                    onValueChange = { magnet = it },
+                    label = { Text(stringResource(R.string.torrent_magnet_hint)) },
+                    singleLine = true,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    enabled = magnet.trim().startsWith("magnet:?"),
+                    onClick = {
+                        TorrentEngine.prepareMagnet(magnet.trim())
+                        magnet = ""
+                    }
+                ) { Text(stringResource(R.string.torrent_add_magnet)) }
+            }
+            TextButton(onClick = { fileLauncher.launch(arrayOf("*/*")) }) {
+                Text(stringResource(R.string.torrent_add_file))
+            }
         }
         if (busy) {
             Text(stringResource(R.string.torrent_fetching))
@@ -511,7 +529,10 @@ fun TorrentScreen() {
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(torrents, key = { it.hash }) { torrent ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                PulseGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             torrent.name,

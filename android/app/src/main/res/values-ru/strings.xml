@@ -46,6 +46,7 @@
     <string name="nav_torrents">Торренты</string>
     <string name="nav_ftp">FTP</string>
     <string name="nav_browse">Обзор</string>
+    <string name="browse_subtitle">Манхва, подкасты и релизы</string>
     <string name="search_hint">Поиск</string>
     <string name="loading">Загрузка…</string>
     <string name="nothing_found">Ничего не найдено.</string>

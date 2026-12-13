@@ -3,6 +3,7 @@
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,8 +28,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -56,11 +59,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -89,6 +94,8 @@ import kotlinx.coroutines.withContext
 fun BrowseScreen() {
     var pane by remember { mutableStateOf("hub") }
     var playerOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = playerOpen) { playerOpen = false }
+    BackHandler(enabled = !playerOpen && pane != "hub") { pane = "hub" }
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f).fillMaxSize()) {
             if (playerOpen) {
@@ -99,13 +106,29 @@ fun BrowseScreen() {
                 "nyaa" -> NyaaScreen(onBack = { pane = "hub" })
                 else -> {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(stringResource(R.string.nav_browse), style = MaterialTheme.typography.headlineSmall)
-                        BrowseCard(stringResource(R.string.manhwa_title)) { pane = "manhwa" }
-                        BrowseCard(stringResource(R.string.podcasts_title)) { pane = "podcast" }
-                        BrowseCard(stringResource(R.string.nyaa_title)) { pane = "nyaa" }
+                        PulseScreenHeader(
+                            title = stringResource(R.string.nav_browse),
+                            subtitle = stringResource(R.string.browse_subtitle)
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        BrowseCard(
+                            title = stringResource(R.string.manhwa_title),
+                            icon = Icons.AutoMirrored.Filled.List,
+                            accent = MaterialTheme.colorScheme.primary
+                        ) { pane = "manhwa" }
+                        BrowseCard(
+                            title = stringResource(R.string.podcasts_title),
+                            icon = Icons.Filled.PlayArrow,
+                            accent = MaterialTheme.colorScheme.secondary
+                        ) { pane = "podcast" }
+                        BrowseCard(
+                            title = stringResource(R.string.nyaa_title),
+                            icon = Icons.Filled.Search,
+                            accent = MaterialTheme.colorScheme.tertiary
+                        ) { pane = "nyaa" }
                     }
                 }
             }
@@ -120,12 +143,10 @@ fun BrowseScreen() {
 private fun PodcastMiniBar(onOpen: () -> Unit) {
     val playing by PodcastPlayer.state.collectAsState()
     val url = playing.url ?: return
-    Card(
+    PulseGlassCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
-        border = BorderStroke(1.dp, pulseGlassBorderColor()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        contentPadding = PaddingValues(0.dp)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -224,6 +245,7 @@ private fun PlayerPlayButton(playing: Boolean, size: androidx.compose.ui.unit.Dp
 
 @Composable
 private fun PodcastPlayerScreen(onBack: () -> Unit) {
+    BackHandler { onBack() }
     val playing by PodcastPlayer.state.collectAsState()
     val url = playing.url
     Column(
@@ -344,33 +366,66 @@ private fun PodcastPlayerScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun BrowseCard(title: String, onClick: () -> Unit) {
-    Card(
+private fun BrowseCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    val palette = rememberPulseGlassPalette()
+    val badgeShape = RoundedCornerShape(16.dp)
+    PulseGlassCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
-        border = BorderStroke(1.dp, pulseGlassBorderColor()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        contentPadding = PaddingValues(18.dp)
     ) {
         Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.ArrowForward, contentDescription = null)
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(badgeShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(accent.copy(alpha = 0.24f), accent.copy(alpha = 0.08f))
+                        )
+                    )
+                    .border(1.dp, palette.borderTop, badgeShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun PaneHeader(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cancel))
-        }
-        Text(title, style = MaterialTheme.typography.titleLarge)
-    }
+    PulseScreenHeader(title = title, onBack = onBack)
 }
 
 @Composable
@@ -407,6 +462,7 @@ private fun PodcastScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<PodcastShow?>(null) }
+    BackHandler(enabled = selected != null) { selected = null }
 
     LaunchedEffect(Unit) {
         loading = true
@@ -448,9 +504,10 @@ private fun PodcastScreen(onBack: () -> Unit) {
         if (!error.isNullOrBlank()) Text(error ?: "", color = MaterialTheme.colorScheme.error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(shows, key = { it.feedUrl }) { item ->
-                Card(
+                PulseGlassCard(
                     onClick = { selected = item },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp)
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!item.artworkUrl.isNullOrBlank()) {
@@ -487,6 +544,7 @@ private fun PodcastScreen(onBack: () -> Unit) {
 
 @Composable
 private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
+    BackHandler { onBack() }
     val scope = rememberCoroutineScope()
     var chaptersEpisode by remember { mutableStateOf<PodcastEpisode?>(null) }
     var chaptersData by remember { mutableStateOf<List<PodcastChapter>>(emptyList()) }
@@ -547,7 +605,10 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(episodes, key = { it.audioUrl }) { episode ->
                 val isCurrent = playing.url == episode.audioUrl
-                Card(modifier = Modifier.fillMaxWidth()) {
+                PulseGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(episode.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val meta = listOfNotNull(
@@ -708,6 +769,7 @@ private fun ManhwaScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<MangaItem?>(null) }
+    BackHandler(enabled = selected != null) { selected = null }
 
     fun runSearch(term: String) {
         loading = true
@@ -741,9 +803,10 @@ private fun ManhwaScreen(onBack: () -> Unit) {
         if (!error.isNullOrBlank()) Text(error ?: "", color = MaterialTheme.colorScheme.error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.slug }) { item ->
-                Card(
+                PulseGlassCard(
                     onClick = { selected = item },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp)
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!item.coverUrl.isNullOrBlank()) {
@@ -786,6 +849,7 @@ private fun ManhwaScreen(onBack: () -> Unit) {
 
 @Composable
 private fun MangaDetailsScreen(item: MangaItem, onBack: () -> Unit) {
+    BackHandler { onBack() }
     var details by remember(item.slug) { mutableStateOf<MangaDetails?>(null) }
     var loading by remember(item.slug) { mutableStateOf(true) }
     var error by remember(item.slug) { mutableStateOf<String?>(null) }
@@ -874,7 +938,11 @@ private fun MangaDetailsScreen(item: MangaItem, onBack: () -> Unit) {
             Text(stringResource(R.string.chapters), style = MaterialTheme.typography.titleSmall)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(current.chapters, key = { it.key + it.name }) { chapter ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    PulseGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -901,6 +969,7 @@ private fun MangaReaderScreen(
     initialIndex: Int,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
     val context = LocalContext.current
     var chapterIndex by remember(initialIndex) { mutableStateOf(initialIndex.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))) }
     val chapter = chapters.getOrNull(chapterIndex)
@@ -1074,9 +1143,10 @@ private fun NyaaScreen(onBack: () -> Unit) {
         if (!error.isNullOrBlank()) Text(error ?: "", color = MaterialTheme.colorScheme.error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.id + it.title }) { item ->
-                Card(
+                PulseGlassCard(
                     onClick = { selected = item },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp)
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

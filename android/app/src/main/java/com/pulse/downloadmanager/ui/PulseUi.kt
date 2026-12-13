@@ -4,15 +4,21 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,19 +26,22 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -98,99 +107,94 @@ import com.pulse.downloadmanager.model.TaskItem
 import com.pulse.downloadmanager.model.TaskStatus
 import java.io.File
 
-private val PulseBlue = androidx.compose.ui.graphics.Color(0xFF2F5FD0)
+private val PulseBlue = Color(0xFF2F5FD0)
+private val PulseViolet = Color(0xFF7B5CE6)
 
-/** Translucent surface used for the liquid-glass look on cards and bars. */
+/** Kept for the few surfaces that cannot use the glass modifier directly. */
 @Composable
 fun pulseGlassColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.72f)
+    return if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.58f)
 }
 
 @Composable
 fun pulseGlassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.14f)
-    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    return if (dark) Color.White.copy(alpha = 0.18f)
+    else Color.White.copy(alpha = 0.80f)
 }
 
-fun Modifier.pulseGlass(shape: Shape, container: Color, border: Color): Modifier =
-    this.background(container, shape).border(1.dp, border, shape)
-
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is android.content.ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}
 
 @Composable
 fun PulseTheme(dark: Boolean, content: @Composable () -> Unit) {
     val scheme = if (dark) {
         darkColorScheme(
-            primary = PulseBlue,
-            onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-            primaryContainer = androidx.compose.ui.graphics.Color(0xFF1D3266),
-            onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFDCE6FF),
-            secondaryContainer = androidx.compose.ui.graphics.Color(0xFF232B3D),
-            onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFC6D2EA),
-            background = androidx.compose.ui.graphics.Color(0xFF0E1118),
-            onBackground = androidx.compose.ui.graphics.Color(0xFFE6EAF2),
-            surface = androidx.compose.ui.graphics.Color(0xFF151923),
-            onSurface = androidx.compose.ui.graphics.Color(0xFFE6EAF2),
-            surfaceVariant = androidx.compose.ui.graphics.Color(0xFF1B2130),
-            onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFA7B0C2),
-            surfaceContainer = androidx.compose.ui.graphics.Color(0xFF1B2130),
-            surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF252C3D),
-            surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF12161F),
-            outline = androidx.compose.ui.graphics.Color(0xFF39415A),
-            outlineVariant = androidx.compose.ui.graphics.Color(0xFF2B3247)
+            primary = Color(0xFF8FB0FF),
+            onPrimary = Color(0xFF06173F),
+            primaryContainer = Color(0xFF1D3266),
+            onPrimaryContainer = Color(0xFFDCE6FF),
+            secondary = Color(0xFFB7A8FF),
+            secondaryContainer = Color(0xFF2B2845),
+            onSecondaryContainer = Color(0xFFDAD4FF),
+            tertiary = Color(0xFF8FE7F7),
+            background = Color(0xFF080C16),
+            onBackground = Color(0xFFEDF0F8),
+            surface = Color(0xFF111726),
+            onSurface = Color(0xFFEDF0F8),
+            surfaceVariant = Color(0xFF1B2130),
+            onSurfaceVariant = Color(0xFFB2BACB),
+            surfaceContainer = Color(0xFF171E2D),
+            surfaceContainerHigh = Color(0xFF212A3D),
+            surfaceContainerLow = Color(0xFF101623),
+            outline = Color(0xFF4A5573),
+            outlineVariant = Color(0xFF2E3852)
         )
     } else {
         lightColorScheme(
             primary = PulseBlue,
-            onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-            primaryContainer = androidx.compose.ui.graphics.Color(0xFFDCE6FF),
-            onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF0B2A6B),
-            secondaryContainer = androidx.compose.ui.graphics.Color(0xFFE3E8F5),
-            onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF2C3A5E),
-            background = androidx.compose.ui.graphics.Color(0xFFF6F7FB),
-            onBackground = androidx.compose.ui.graphics.Color(0xFF141826),
-            surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-            onSurface = androidx.compose.ui.graphics.Color(0xFF141826),
-            surfaceVariant = androidx.compose.ui.graphics.Color(0xFFEDEFF6),
-            onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF5A6172),
-            surfaceContainer = androidx.compose.ui.graphics.Color(0xFFEDEFF6),
-            surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFFE2E6F0),
-            surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFF0F1F7),
-            outline = androidx.compose.ui.graphics.Color(0xFFC0C7D8),
-            outlineVariant = androidx.compose.ui.graphics.Color(0xFFD6DAE6)
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFDCE6FF),
+            onPrimaryContainer = Color(0xFF0B2A6B),
+            secondary = PulseViolet,
+            secondaryContainer = Color(0xFFE9E2FF),
+            onSecondaryContainer = Color(0xFF31235C),
+            tertiary = Color(0xFF0E8FAE),
+            background = Color(0xFFF2F5FD),
+            onBackground = Color(0xFF141826),
+            surface = Color(0xFFFFFFFF),
+            onSurface = Color(0xFF141826),
+            surfaceVariant = Color(0xFFEDEFF6),
+            onSurfaceVariant = Color(0xFF5A6172),
+            surfaceContainer = Color(0xFFEDEFF6),
+            surfaceContainerHigh = Color(0xFFE2E6F0),
+            surfaceContainerLow = Color(0xFFF0F1F7),
+            outline = Color(0xFFC0C7D8),
+            outlineVariant = Color(0xFFD6DAE6)
         )
     }
     MaterialTheme(colorScheme = scheme) {
-        Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        val activity = remember(view) { view.context.findActivity() }
+        androidx.compose.runtime.SideEffect {
+            val window = activity?.window ?: return@SideEffect
+            val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Quiet ambient glow behind everything; the glass surfaces
-                // pick it up, content stays solid and readable.
-                val dark = scheme.background.luminance() < 0.5f
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.20f else 0.13f),
-                                Color.Transparent
-                            ),
-                            center = Offset(0f, 0f),
-                            radius = 1100f
-                        )
-                    )
-                )
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (dark) 0.55f else 0.8f),
-                                Color.Transparent
-                            ),
-                            center = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-                            radius = 1000f
-                        )
-                    )
-                )
+                PulseBackdrop()
                 content()
             }
         }
@@ -216,6 +220,13 @@ fun PulseRoot(sharedUrl: String?) {
         var initialUrl by remember { mutableStateOf(sharedUrl ?: "") }
         var selectedId by remember { mutableStateOf<String?>(null) }
         var deleteId by remember { mutableStateOf<String?>(null) }
+
+        // Android back should never drop the user out of the app while a
+        // panel, the settings screen or another tab is still open.
+        BackHandler(enabled = settingsOpen) { settingsOpen = false }
+        BackHandler(enabled = !settingsOpen && section != "downloads") {
+            section = "downloads"
+        }
 
         // Re-open the add dialog when a new share intent arrives.
         LaunchedEffect(sharedUrl) {
@@ -324,7 +335,12 @@ fun PulseRoot(sharedUrl: String?) {
             )
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.background)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                ) {
                     when (section) {
                         "video" -> YoutubeScreen()
                         "torrents" -> TorrentScreen()
@@ -345,38 +361,7 @@ fun PulseRoot(sharedUrl: String?) {
                         )
                     }
                 }
-                NavigationBar(containerColor = pulseGlassColor()) {
-                    NavigationBarItem(
-                        selected = section == "downloads",
-                        onClick = { section = "downloads" },
-                        icon = { Icon(Icons.Filled.List, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_downloads)) }
-                    )
-                    NavigationBarItem(
-                        selected = section == "video",
-                        onClick = { section = "video" },
-                        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_video)) }
-                    )
-                    NavigationBarItem(
-                        selected = section == "torrents",
-                        onClick = { section = "torrents" },
-                        icon = { Icon(Icons.Filled.Share, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_torrents)) }
-                    )
-                    NavigationBarItem(
-                        selected = section == "ftp",
-                        onClick = { section = "ftp" },
-                        icon = { Icon(Icons.Filled.Send, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_ftp)) }
-                    )
-                    NavigationBarItem(
-                        selected = section == "browse",
-                        onClick = { section = "browse" },
-                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_browse)) }
-                    )
-                }
+                PulseBottomBar(section = section, onSelect = { section = it })
             }
         }
 
@@ -431,7 +416,80 @@ fun PulseRoot(sharedUrl: String?) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class PulseNavItem(
+    val id: String,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
+
+@Composable
+private fun PulseBottomBar(section: String, onSelect: (String) -> Unit) {
+    val items = listOf(
+        PulseNavItem("downloads", stringResource(R.string.nav_downloads), Icons.AutoMirrored.Filled.List),
+        PulseNavItem("video", stringResource(R.string.nav_video), Icons.Filled.PlayArrow),
+        PulseNavItem("torrents", stringResource(R.string.nav_torrents), Icons.Filled.Share),
+        PulseNavItem("ftp", stringResource(R.string.nav_ftp), Icons.AutoMirrored.Filled.Send),
+        PulseNavItem("browse", stringResource(R.string.nav_browse), Icons.Filled.Search)
+    )
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(shape, elevation = 22.dp)
+                .glassSheen(shape)
+                .padding(horizontal = 5.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { item ->
+                val selected = section == item.id
+                val pill by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                    else Color.Transparent,
+                    label = "nav-pill"
+                )
+                val tint by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "nav-tint"
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(pill)
+                        .clickable { onSelect(item.id) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        modifier = Modifier.size(21.dp),
+                        tint = tint
+                    )
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = tint,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun LibraryScreen(
     tasks: List<TaskItem>,
@@ -455,86 +513,103 @@ private fun LibraryScreen(
     }
     val activeCount = tasks.count { it.isActive }
     val totalSpeed = tasks.filter { it.isActive }.sumOf { it.speed }
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Pulse", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_title))
-            }
-        }
-    ) { padding ->
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-            if (activeCount > 0) {
-                Text(
-                    stringResource(R.string.header_speed, activeCount, formatBytes(totalSpeed)),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = filter == TaskFilter.ALL,
-                    onClick = { filter = TaskFilter.ALL },
-                    label = { Text(stringResource(R.string.filter_all)) }
-                )
-                FilterChip(
-                    selected = filter == TaskFilter.ACTIVE,
-                    onClick = { filter = TaskFilter.ACTIVE },
-                    label = { Text(stringResource(R.string.filter_active)) }
-                )
-                FilterChip(
-                    selected = filter == TaskFilter.COMPLETED,
-                    onClick = { filter = TaskFilter.COMPLETED },
-                    label = { Text(stringResource(R.string.filter_completed)) }
-                )
-                FilterChip(
-                    selected = filter == TaskFilter.FAILED,
-                    onClick = { filter = TaskFilter.FAILED },
-                    label = { Text(stringResource(R.string.filter_failed)) }
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            if (filtered.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 72.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.size(88.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Filled.List,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.no_downloads),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            PulseScreenHeader(
+                title = "Pulse",
+                subtitle = if (activeCount > 0) {
+                    stringResource(R.string.header_speed, activeCount, formatBytes(totalSpeed))
+                } else null,
+                actions = {
+                    PulseGlassIconButton(
+                        onClick = onSettings,
+                        icon = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings_title)
                     )
                 }
+            )
+            Spacer(Modifier.height(6.dp))
+            PulseFilterRow {
+                PulseFilterChip(
+                    label = stringResource(R.string.filter_all),
+                    selected = filter == TaskFilter.ALL,
+                    onClick = { filter = TaskFilter.ALL }
+                )
+                PulseFilterChip(
+                    label = stringResource(R.string.filter_active),
+                    selected = filter == TaskFilter.ACTIVE,
+                    onClick = { filter = TaskFilter.ACTIVE }
+                )
+                PulseFilterChip(
+                    label = stringResource(R.string.filter_completed),
+                    selected = filter == TaskFilter.COMPLETED,
+                    onClick = { filter = TaskFilter.COMPLETED }
+                )
+                PulseFilterChip(
+                    label = stringResource(R.string.filter_failed),
+                    selected = filter == TaskFilter.FAILED,
+                    onClick = { filter = TaskFilter.FAILED }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            if (filtered.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PulseGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 30.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            val palette = rememberPulseGlassPalette()
+                            Box(
+                                modifier = Modifier
+                                    .size(78.dp)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, palette.borderTop, RoundedCornerShape(26.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.List,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(34.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.no_downloads),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     items(filtered, key = { it.id }) { task ->
                         TaskCard(
                             task = task,
@@ -547,6 +622,37 @@ private fun LibraryScreen(
                     }
                 }
             }
+        }
+
+        val fabShape = CircleShape
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 18.dp)
+                .size(62.dp)
+                .shadow(
+                    elevation = if (dark) 10.dp else 18.dp,
+                    shape = fabShape,
+                    clip = false,
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                )
+                .clip(fabShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.45f), fabShape)
+                .clickable(onClick = onAdd),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = stringResource(R.string.add_title),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }
@@ -567,76 +673,139 @@ private fun TaskCard(
         "${formatBytes(task.downloaded)} · $unknownSize"
     }
     val speedText = if (task.speed > 0) " · ${formatBytes(task.speed)}/s" else ""
-    Card(
-        onClick = onDetails,
+    val palette = rememberPulseGlassPalette()
+    val badgeShape = RoundedCornerShape(14.dp)
+    val statusColor = when (task.status) {
+        TaskStatus.DOWNLOADING, TaskStatus.PREPARING, TaskStatus.QUEUED, TaskStatus.COMPLETED ->
+            MaterialTheme.colorScheme.primary
+        TaskStatus.ERROR -> MaterialTheme.colorScheme.error
+        TaskStatus.PAUSED -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    PulseGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
-        border = BorderStroke(1.dp, pulseGlassBorderColor()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        onClick = onDetails,
+        contentPadding = PaddingValues(14.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                task.fileName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                "${statusLabel(task.status)} · $sizeText$speedText",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (task.status == TaskStatus.ERROR && !task.error.isNullOrBlank()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(badgeShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f)
+                            )
+                        )
+                    )
+                    .border(1.dp, palette.borderTop, badgeShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.List,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    task.error ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 2,
+                    task.fileName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-            val fraction = task.progressFraction
-            if (fraction != null) {
-                LinearProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    "${statusLabel(task.status)} · $sizeText$speedText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = statusColor
                 )
-            } else if (task.isActive) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
+        }
+        if (task.status == TaskStatus.ERROR && !task.error.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                task.error ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        val fraction = task.progressFraction
+        if (fraction != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.track)
             ) {
-                when (task.status) {
-                    TaskStatus.DOWNLOADING, TaskStatus.PREPARING, TaskStatus.QUEUED -> {
-                        TextButton(onClick = onPause) {
-                            Text(stringResource(R.string.pause))
-                        }
-                    }
-                    TaskStatus.PAUSED -> {
-                        TextButton(onClick = onResume) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Text(stringResource(R.string.resume))
-                        }
-                    }
-                    TaskStatus.ERROR -> {
-                        TextButton(onClick = onResume) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Text(stringResource(R.string.retry))
-                        }
-                    }
-                    TaskStatus.COMPLETED -> {
-                        TextButton(onClick = onOpen) { Text(stringResource(R.string.open_action)) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.secondary
+                                )
+                            )
+                        )
+                )
+            }
+        } else if (task.isActive) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = palette.track
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            when (task.status) {
+                TaskStatus.DOWNLOADING, TaskStatus.PREPARING, TaskStatus.QUEUED -> {
+                    TextButton(onClick = onPause) {
+                        Text(stringResource(R.string.pause))
                     }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
+                TaskStatus.PAUSED -> {
+                    TextButton(onClick = onResume) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text(stringResource(R.string.resume))
+                    }
                 }
+                TaskStatus.ERROR -> {
+                    TextButton(onClick = onResume) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+                TaskStatus.COMPLETED -> {
+                    TextButton(onClick = onOpen) { Text(stringResource(R.string.open_action)) }
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.delete),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -785,6 +954,7 @@ private fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tasks by DownloadEngine.tasks.collectAsState()
@@ -840,15 +1010,18 @@ private fun SettingsScreen(
     val speedOptions = listOf(0, 128, 256, 512, 1024, 2048, 5120, 10240, 25600)
 
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cancel))
-            }
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
-        }
+        PulseScreenHeader(
+            title = stringResource(R.string.settings_title),
+            onBack = onBack
+        )
 
         // ---- General (desktop parity) ----
         SettingsGroup(stringResource(R.string.settings_general)) {
@@ -1151,17 +1324,36 @@ private fun SettingsScreen(
 
 @Composable
 private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
-    Card(
+    PulseGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = pulseGlassColor()),
-        border = BorderStroke(1.dp, pulseGlassBorderColor()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        contentPadding = PaddingValues(18.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            content()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.secondary
+                            )
+                        )
+                    )
+            )
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
+        Spacer(Modifier.height(10.dp))
+        content()
     }
 }
 
@@ -1202,17 +1394,21 @@ private fun UpdateStatusText(state: com.pulse.downloadmanager.engine.UpdateState
 
 @Composable
 private fun AboutProjectScreen(onBack: () -> Unit) {
+    BackHandler { onBack() }
     val context = LocalContext.current
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cancel))
-            }
-            Text(stringResource(R.string.about_project), style = MaterialTheme.typography.titleLarge)
-        }
+        PulseScreenHeader(
+            title = stringResource(R.string.about_project),
+            onBack = onBack
+        )
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
