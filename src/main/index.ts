@@ -7,6 +7,7 @@ import { DownloadManager } from './manager'
 import { BrowserBridge } from './browserBridge'
 import { BrowserPromptWindow } from './browserPrompt'
 import { registerIpc } from './ipc'
+import { PulseShare } from './share'
 import { applyLaunchAtStartup } from './autostart'
 import { configureProxy } from './proxy'
 import { IP } from '@shared/ipc'
@@ -17,6 +18,7 @@ let mainWindow: BrowserWindow | null = null
 let manager: DownloadManager
 let store: Store
 let browserBridge: BrowserBridge | null = null
+let shareService: PulseShare | null = null
 let browserPrompt: BrowserPromptWindow | null = null
 let clipboardTimer: NodeJS.Timeout | null = null
 let lastClipboard = ''
@@ -252,6 +254,21 @@ async function bootstrap(): Promise<void> {
   manager = new DownloadManager({ store, emit: send })
   await manager.init()
 
+  shareService = new PulseShare({
+    dir: join(electronApp.getPath('userData')),
+    downloadsDir: () => join(manager.settings().downloadDir, 'PulseShared'),
+    emit: (state) => send({ type: 'share:state', state }),
+    notify: (level, message) => manager.toast(level, message),
+    bringToFront: () => {
+      if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.show()
+        mainWindow.focus()
+      }
+    }
+  })
+  await shareService.init()
+
   browserPrompt = new BrowserPromptWindow({
     manager,
     getTheme: () => store.settings.theme,
@@ -279,7 +296,7 @@ async function bootstrap(): Promise<void> {
     promptAction: (action, ids, queueId) =>
       browserPrompt?.resolve(action, ids, queueId) ?? Promise.resolve({ ok: true, count: 0 }),
     promptResize: (height) => browserPrompt?.resize(height)
-  })
+  }, shareService)
   void browserBridge.start()
   removeStaleElectronShortcut()
   createWindow()
@@ -318,6 +335,7 @@ electronApp.on('before-quit', (event) => {
   browserPrompt?.dispose()
   void (async () => {
     try {
+      await shareService?.stop().catch(() => undefined)
       await manager?.shutdown()
     } finally {
       electronApp.exit(0)

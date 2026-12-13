@@ -17,6 +17,7 @@ import { GithubBrowser } from './components/GithubBrowser'
 import { MangaBrowser } from './components/MangaBrowser'
 import { NyaaBrowser } from './components/NyaaBrowser'
 import { PodcastBrowser } from './components/PodcastBrowser'
+import { ShareBrowser, ShareIncomingModal } from './components/ShareBrowser'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
 import { cleanIpcError } from './lib/format'
@@ -124,6 +125,8 @@ export function App(): React.JSX.Element {
             <NyaaBrowser />
           ) : view === 'podcast' ? (
             <PodcastBrowser />
+          ) : view === 'share' ? (
+            <ShareBrowser />
           ) : (
             <>
               {!settings.focusMode ? <StatsStrip /> : null}
@@ -156,6 +159,7 @@ export function App(): React.JSX.Element {
       <QueueManagerModal />
       <UpdateModal />
       <NewLinkModal />
+      <ShareIncomingModal />
       <Toasts />
 
       {dropping ? (

@@ -21,6 +21,7 @@ import {
   Podcast,
   PauseCircle,
   Server,
+  Share2,
   Settings,
   SlidersHorizontal,
   Video as Youtube
@@ -145,6 +146,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<GitBranch size={16} />} label={t.nav.github} count={0} active={view === 'github'} onClick={() => selectView('github')} />
           <Item icon={<BookOpen size={16} />} label={t.nav.manga} count={0} active={view === 'manga'} onClick={() => selectView('manga')} />
           <Item icon={<Radio size={16} />} label={t.nav.nyaa} count={0} active={view === 'nyaa'} onClick={() => selectView('nyaa')} />
+          <Item icon={<Share2 size={16} />} label={t.nav.share} count={0} active={view === 'share'} onClick={() => selectView('share')} />
         </Section>
 
         <Section title={t.nav.files}>

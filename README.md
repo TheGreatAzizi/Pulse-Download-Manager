@@ -65,6 +65,7 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
 | Nyaa RSS | Browse and search the official Nyaa RSS feed, check torrent seeders and leechers, add torrents directly to Pulse, watch searches with optional auto-download |
 | Manhwa | Browse Asura Scans titles and download chapters into organized series/chapter folders |
 | Podcasts | Castbox-powered discovery, public RSS feeds, built-in player, Podcast 2.0 chapters, transcripts, people and funding links, episode downloads, new episode notifications |
+| Pulse Share | Send and receive files between Pulse on desktop and Android over the local network, no internet or account needed. Uses the LocalSend v2 protocol (multicast discovery on port 53317), so Pulse devices also show up in LocalSend and vice versa. Received files ask for approval first and land in a PulseShared folder |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Automation | Per-download scheduling, Torrent RSS and Nyaa watch rules with optional auto-download, settings export and import |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |

@@ -28,6 +28,8 @@ import type {
   PulseAPI,
   ResumeWithUrlResult,
   Settings,
+  SharePickedFile,
+  ShareState,
   UpdateDownloadResult,
   UpdateInfo,
   TorrentRssFeed,
@@ -140,6 +142,18 @@ const api: PulseAPI = {
   browserPromptResize: (height: number) => {
     ipcRenderer.send(IP.browserPromptResize, height)
   },
+  shareState: () => ipcRenderer.invoke(IP.shareState) as Promise<ShareState>,
+  shareDiscover: () => ipcRenderer.invoke(IP.shareDiscover) as Promise<void>,
+  shareProbe: (ip: string) => ipcRenderer.invoke(IP.shareProbe, ip) as Promise<boolean>,
+  shareRespond: (promptId: string, accept: boolean) =>
+    ipcRenderer.invoke(IP.shareRespond, promptId, accept) as Promise<boolean>,
+  shareChooseFiles: () => ipcRenderer.invoke(IP.shareChooseFiles) as Promise<SharePickedFile[]>,
+  shareSend: (deviceId: string, paths: string[]) =>
+    ipcRenderer.invoke(IP.shareSend, deviceId, paths) as Promise<void>,
+  shareCancel: (transferId: string) => ipcRenderer.invoke(IP.shareCancel, transferId) as Promise<void>,
+  shareSetAlias: (alias: string) => ipcRenderer.invoke(IP.shareSetAlias, alias) as Promise<void>,
+  shareOpen: (path: string) => ipcRenderer.invoke(IP.shareOpen, path) as Promise<void>,
+  shareOpenFolder: () => ipcRenderer.invoke(IP.shareOpenFolder) as Promise<void>,
   networkAdapters: () => ipcRenderer.invoke(IP.networkAdapters) as Promise<NetworkAdapter[]>,
   openExtensionFolder: () => ipcRenderer.invoke(IP.openExtensionFolder) as Promise<void>,
   openFirefoxExtensionFolder: () =>

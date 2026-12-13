@@ -63,6 +63,7 @@ export function TopBar(): React.JSX.Element {
     manga: t.nav.manga,
     podcast: t.nav.podcast,
     nyaa: t.nav.nyaa,
+    share: t.nav.share,
     video: t.nav.video,
     audio: t.nav.audio,
     image: t.nav.image,

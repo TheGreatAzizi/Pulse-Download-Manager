@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulse Share speaks the LocalSend protocol over HTTP on the LAN, and
+     downloads can start from user-pasted http:// links, so cleartext has to
+     stay permitted app-wide (targetSdk 35 otherwise blocks every LAN IP). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

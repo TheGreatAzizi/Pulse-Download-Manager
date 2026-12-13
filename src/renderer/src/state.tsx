@@ -16,6 +16,7 @@ import type {
   MainEvent,
   NetworkAdapter,
   Settings,
+  ShareState,
   UpdateInfo
 } from '@shared/types'
 import { DEFAULT_QUEUE_ID, makeDefaultQueue } from '@shared/queues'
@@ -37,6 +38,7 @@ export type ViewId =
   | 'manga'
   | 'podcast'
   | 'nyaa'
+  | 'share'
   | 'video'
   | 'audio'
   | 'image'
@@ -73,6 +75,7 @@ interface AppContextValue {
   settings: Settings
   stats: GlobalStats | null
   browser: BrowserStatus | null
+  shareState: ShareState | null
   adapters: NetworkAdapter[]
   refreshAdapters: () => Promise<void>
   system: AppSnapshot['system'] | null
@@ -171,6 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   const [settings, setSettings] = useState<Settings>(fallbackSettings)
   const [stats, setStats] = useState<GlobalStats | null>(null)
   const [browser, setBrowser] = useState<BrowserStatus | null>(null)
+  const [shareState, setShareState] = useState<ShareState | null>(null)
   const [adapters, setAdapters] = useState<NetworkAdapter[]>([])
   const [system, setSystem] = useState<AppSnapshot['system'] | null>(null)
   const [view, setView] = useState<ViewId>('all')
@@ -264,6 +268,9 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
         case 'browser:status':
           setBrowser(event.status)
           break
+        case 'share:state':
+          setShareState(event.state)
+          break
         case 'toast':
           pushToast(event.level, event.message)
           break
@@ -294,7 +301,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
           openAdd({ url: event.url })
           break
         case 'navigate': {
-          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other']
+          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'share', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other']
           if (views.includes(event.view as ViewId)) setView(event.view as ViewId)
           break
         }
@@ -318,6 +325,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
         setSystem(snap.system)
         setMaximized(Boolean(snap.system.maximized))
         setReady(true)
+        void window.pulse.shareState().then(setShareState).catch(() => setShareState(null))
         void window.pulse.networkAdapters().then(setAdapters).catch(() => setAdapters([]))
       })
       .catch((err: Error) => {
@@ -473,6 +481,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     settings,
     stats,
     browser,
+    shareState,
     adapters,
     refreshAdapters,
     system,

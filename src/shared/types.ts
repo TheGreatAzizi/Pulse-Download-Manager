@@ -765,6 +765,83 @@ export interface ResumeWithUrlResult {
   error?: string
 }
 
+/** Pulse Share: a LocalSend v2 compatible device-to-device file transfer. */
+export interface ShareDevice {
+  /** fingerprint + '@' + ip; stable key inside one run. */
+  id: string
+  alias: string
+  deviceModel?: string | null
+  deviceType?: string | null
+  fingerprint: string
+  ip: string
+  port: number
+  protocol: string
+  lastSeen: number
+}
+
+export interface ShareFileMeta {
+  id: string
+  fileName: string
+  size: number
+  fileType: string
+  sha256?: string | null
+  modified?: string | null
+}
+
+export interface ShareIncoming {
+  promptId: string
+  fromAlias: string
+  fromFingerprint: string
+  ip: string
+  files: ShareFileMeta[]
+  totalSize: number
+  receivedAt: number
+}
+
+export type ShareTransferStatus =
+  | 'preparing'
+  | 'waiting'
+  | 'transferring'
+  | 'completed'
+  | 'failed'
+  | 'rejected'
+  | 'canceled'
+
+export interface ShareTransfer {
+  id: string
+  direction: 'send' | 'receive'
+  peerAlias: string
+  peerIp?: string
+  fileNames: string[]
+  totalSize: number
+  doneBytes: number
+  status: ShareTransferStatus
+  error?: string
+  startedAt: number
+  finishedAt?: number
+  /** Absolute path of the first received file. */
+  localPath?: string
+}
+
+export interface ShareState {
+  running: boolean
+  error?: string
+  alias: string
+  fingerprint: string
+  port: number
+  ips: string[]
+  devices: ShareDevice[]
+  incoming: ShareIncoming | null
+  transfers: ShareTransfer[]
+  history: ShareTransfer[]
+}
+
+export interface SharePickedFile {
+  path: string
+  name: string
+  size: number
+}
+
 export type MainEvent =
   | { type: 'task:update'; task: DownloadTask }
   | { type: 'update:progress'; received: number; total: number }
@@ -780,6 +857,7 @@ export type MainEvent =
   | { type: 'settings'; settings: Settings }
   | { type: 'browser:status'; status: BrowserStatus }
   | { type: 'browser:prompt'; tasks: DownloadTask[] }
+  | { type: 'share:state'; state: ShareState }
 
 export interface PulseAPI {
   diagnostics(): Promise<{ appVersion: string; platform: string; electron: string; node: string; statePath: string; downloadDir: string; freeDisk: number; tasks: number; active: number; queued: number; errors: Array<{ name: string; error: string; updatedAt: number }>; torrentEngine: GlobalStats['torrentEngine']; ytdlp: GlobalStats['ytdlp']; ffmpeg: GlobalStats['ffmpeg']; proxyConfigured: boolean }>
@@ -855,6 +933,16 @@ export interface PulseAPI {
     queueId?: string
   ): Promise<BrowserPromptResult>
   browserPromptResize(height: number): void
+  shareState(): Promise<ShareState>
+  shareDiscover(): Promise<void>
+  shareProbe(ip: string): Promise<boolean>
+  shareRespond(promptId: string, accept: boolean): Promise<boolean>
+  shareChooseFiles(): Promise<SharePickedFile[]>
+  shareSend(deviceId: string, paths: string[]): Promise<void>
+  shareCancel(transferId: string): Promise<void>
+  shareSetAlias(alias: string): Promise<void>
+  shareOpen(path: string): Promise<void>
+  shareOpenFolder(): Promise<void>
   networkAdapters(): Promise<NetworkAdapter[]>
   openExtensionFolder(): Promise<void>
   openFirefoxExtensionFolder(): Promise<void>

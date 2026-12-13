@@ -32,6 +32,7 @@ import {
   searchPodcasts
 } from './podcasts'
 import * as updater from './updater'
+import { PulseShare, statPickedFiles } from './share'
 
 interface BrowserIpc {
   status: () => BrowserStatus
@@ -50,7 +51,8 @@ interface BrowserIpc {
 export function registerIpc(
   manager: DownloadManager,
   getWindow: () => BrowserWindow | null,
-  browser: BrowserIpc
+  browser: BrowserIpc,
+  share: PulseShare
 ): void {
   const handle = (channel: string, fn: (...args: any[]) => any): void => {
     ipcMain.handle(channel, async (_event, ...args) => {
@@ -341,6 +343,58 @@ export function registerIpc(
   handle(IP.openExtensionFolder, () => browser.openFolder())
 
   handle(IP.openFirefoxExtensionFolder, () => browser.openFirefoxFolder())
+
+  // Pulse Share (LocalSend-compatible LAN transfer). sendFiles runs in the
+  // background; progress and failures arrive through share:state events.
+  handleQuiet(IP.shareState, () => share.state())
+
+  handleQuiet(IP.shareDiscover, () => share.discover())
+
+  handleQuiet(IP.shareProbe, (ip: unknown) => share.probeIp(typeof ip === 'string' ? ip : ''))
+
+  handleQuiet(IP.shareRespond, (promptId: unknown, accept: unknown) =>
+    share.respond(typeof promptId === 'string' ? promptId : '', accept === true)
+  )
+
+  handle(IP.shareChooseFiles, async () => {
+    const win = getWindow()
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Choose files to send',
+      properties: ['openFile', 'multiSelections']
+    })
+    if (result.canceled || !result.filePaths.length) return []
+    return statPickedFiles(result.filePaths)
+  })
+
+  handle(IP.shareSend, async (deviceId: unknown, paths: unknown) => {
+    const list = Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string') : []
+    const id = typeof deviceId === 'string' ? deviceId : ''
+    if (!id || !list.length) throw new Error('Choose a device and at least one file.')
+    void share.sendFiles(id, list).catch((err) => {
+      manager.toast('error', (err as Error)?.message || String(err))
+    })
+  })
+
+  handleQuiet(IP.shareCancel, (transferId: unknown) => {
+    if (typeof transferId === 'string') share.cancelTransfer(transferId)
+  })
+
+  handleQuiet(IP.shareSetAlias, (alias: unknown) => {
+    share.setAlias(typeof alias === 'string' ? alias : '')
+  })
+
+  handle(IP.shareOpen, async (path: unknown) => {
+    const target = typeof path === 'string' ? path : ''
+    if (!target) throw new Error('Nothing to open.')
+    const error = await shell.openPath(target)
+    if (error) throw new Error(error)
+  })
+
+  handle(IP.shareOpenFolder, async () => {
+    const dir = await share.receivedDir()
+    const error = await shell.openPath(dir)
+    if (error) throw new Error(error)
+  })
 
   handle(IP.windowControl, (action: 'minimize' | 'maximize' | 'close') => {
     const win = getWindow()

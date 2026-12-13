@@ -86,7 +86,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -99,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.pulse.downloadmanager.R
 import com.pulse.downloadmanager.engine.DownloadEngine
+import com.pulse.downloadmanager.engine.PulseShare
 import com.pulse.downloadmanager.engine.Storage
 import com.pulse.downloadmanager.engine.Updater
 import kotlinx.coroutines.delay
@@ -241,6 +245,9 @@ fun PulseRoot(sharedUrl: String?) {
         var updateDismissed by remember { mutableStateOf(false) }
         val rootScope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
+            // Pulse Share: start the LAN server + discovery once for the
+            // whole app lifetime so incoming files can be accepted from any tab.
+            PulseShare.start(context)
             if (Prefs.autoCheckUpdates(context)) {
                 val last = Prefs.lastUpdateCheck(context)
                 if (System.currentTimeMillis() - last > 24L * 60L * 60L * 1000L) {
@@ -346,6 +353,7 @@ fun PulseRoot(sharedUrl: String?) {
                         "torrents" -> TorrentScreen()
                         "ftp" -> FtpScreen()
                         "browse" -> BrowseScreen()
+                        "share" -> ShareScreen()
                         else -> LibraryScreen(
                             tasks = tasks,
                             onAdd = {
@@ -396,6 +404,9 @@ fun PulseRoot(sharedUrl: String?) {
             )
         }
 
+        // Incoming Pulse Share files: prompt on top of every screen.
+        ShareIncomingDialog()
+
         val deleting = tasks.firstOrNull { it.id == deleteId }
         if (deleting != null) {
             AlertDialog(
@@ -416,6 +427,36 @@ fun PulseRoot(sharedUrl: String?) {
     }
 }
 
+/** Exchange-arrows icon for Pulse Share (not in material-icons-core). */
+private val ShareSwapIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "PulseShareSwap",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(6.99f, 11f)
+            lineTo(3f, 15f)
+            lineTo(6.99f, 19f)
+            verticalLineToRelative(-3f)
+            horizontalLineTo(14f)
+            verticalLineToRelative(-2f)
+            horizontalLineTo(6.99f)
+            close()
+            moveTo(21f, 9f)
+            lineTo(17.01f, 5f)
+            verticalLineToRelative(3f)
+            horizontalLineTo(10f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(7.01f)
+            verticalLineToRelative(3f)
+            close()
+        }
+    }.build()
+}
+
 private data class PulseNavItem(
     val id: String,
     val label: String,
@@ -429,7 +470,8 @@ private fun PulseBottomBar(section: String, onSelect: (String) -> Unit) {
         PulseNavItem("video", stringResource(R.string.nav_video), Icons.Filled.PlayArrow),
         PulseNavItem("torrents", stringResource(R.string.nav_torrents), Icons.Filled.Share),
         PulseNavItem("ftp", stringResource(R.string.nav_ftp), Icons.AutoMirrored.Filled.Send),
-        PulseNavItem("browse", stringResource(R.string.nav_browse), Icons.Filled.Search)
+        PulseNavItem("browse", stringResource(R.string.nav_browse), Icons.Filled.Search),
+        PulseNavItem("share", stringResource(R.string.nav_share), ShareSwapIcon)
     )
     val shape = RoundedCornerShape(28.dp)
     Box(
