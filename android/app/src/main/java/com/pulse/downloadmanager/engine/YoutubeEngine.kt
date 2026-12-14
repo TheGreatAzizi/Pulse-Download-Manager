@@ -125,6 +125,18 @@ object YoutubeEngine {
                 currentVersion = currentYtDlpVersion(),
                 message = null
             )
+            // A bundled yt-dlp goes stale quickly and old builds lose formats
+            // (YouTube SABR/client changes), so when the automatic check is
+            // on, apply the update in the background instead of only
+            // nagging. The manual Update buttons remain available.
+            val ctx = appContext
+            val currentNow = _updateState.value.currentVersion
+            if (ctx != null && latest.isNotBlank() && currentNow != null &&
+                Updater.compareVersions(latest, currentNow) > 0 &&
+                Prefs.ytDlpAutoCheck(ctx)
+            ) {
+                updateYtDlp()
+            }
         } catch (e: Exception) {
             _updateState.value = _updateState.value.copy(
                 checking = false,

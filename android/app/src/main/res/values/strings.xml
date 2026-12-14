@@ -196,4 +196,5 @@
     <string name="share_accept">Accept</string>
     <string name="share_reject">Reject</string>
     <string name="share_total">Total size</string>
+    <string name="youtube_unavailable_hint">This video may be private, age-restricted or unavailable in your region. Try signing in to YouTube or importing cookies.txt, then check the link.</string>
 </resources>

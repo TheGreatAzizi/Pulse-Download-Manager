@@ -196,4 +196,5 @@
     <string name="share_accept">承諾</string>
     <string name="share_reject">拒否</string>
     <string name="share_total">合計サイズ</string>
+    <string name="youtube_unavailable_hint">この動画は非公開、年齢制限、またはお住まいの地域では利用できない可能性があります。YouTube にサインインするか cookies.txt をインポートして、リンクを確認してください。</string>
 </resources>

@@ -196,4 +196,5 @@
     <string name="share_accept">Принять</string>
     <string name="share_reject">Отклонить</string>
     <string name="share_total">Общий размер</string>
+    <string name="youtube_unavailable_hint">Это видео может быть приватным, возрастным или недоступным в вашем регионе. Попробуйте войти в YouTube или импортировать cookies.txt и проверьте ссылку.</string>
 </resources>

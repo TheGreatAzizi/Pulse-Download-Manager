@@ -196,4 +196,5 @@
     <string name="share_accept">پذیرفتن</string>
     <string name="share_reject">ردکردن</string>
     <string name="share_total">حجم کل</string>
+    <string name="youtube_unavailable_hint">این ویدیو ممکن است خصوصی، محدود سنی یا در منطقهٔ شما در دسترس نباشد. ورود به یوتیوب یا واردکردن cookies.txt را امتحان کن و لینک را دوباره بررسی کن.</string>
 </resources>

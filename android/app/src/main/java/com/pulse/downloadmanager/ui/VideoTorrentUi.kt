@@ -150,6 +150,7 @@ fun YoutubeScreen() {
     val ytUpdate by YoutubeEngine.updateState.collectAsState()
     var cookiesTick by remember { mutableStateOf(0) }
     val hasCookies = remember(cookiesTick) { YoutubeCookies.hasCookies(context) }
+    val unavailableHint = stringResource(R.string.youtube_unavailable_hint)
     val loginLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         cookiesTick++
     }
@@ -296,6 +297,16 @@ fun YoutubeScreen() {
         }
         if (!infoError.isNullOrBlank()) {
             Text(infoError ?: "", color = MaterialTheme.colorScheme.error)
+            val msg = infoError ?: ""
+            if (msg.contains("unavailable", ignoreCase = true) ||
+                msg.contains("Sign in to confirm", ignoreCase = true)
+            ) {
+                Text(
+                    unavailableHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         val current = info
         if (current != null) {
@@ -450,6 +461,16 @@ fun YoutubeScreen() {
         }
         if (!yt.error.isNullOrBlank()) {
             Text(yt.error ?: "", color = MaterialTheme.colorScheme.error)
+            val msg = yt.error ?: ""
+            if (msg.contains("unavailable", ignoreCase = true) ||
+                msg.contains("Sign in to confirm", ignoreCase = true)
+            ) {
+                Text(
+                    unavailableHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (!yt.filePath.isNullOrBlank()) {
             Text(yt.filePath ?: "", style = MaterialTheme.typography.bodySmall)
