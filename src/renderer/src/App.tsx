@@ -18,6 +18,7 @@ import { MangaBrowser } from './components/MangaBrowser'
 import { NyaaBrowser } from './components/NyaaBrowser'
 import { PodcastBrowser } from './components/PodcastBrowser'
 import { ShareBrowser, ShareIncomingModal } from './components/ShareBrowser'
+import { SupportPrompt } from './components/SupportPrompt'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
 import { cleanIpcError } from './lib/format'
@@ -33,9 +34,27 @@ function base64(buffer: ArrayBuffer): string {
 }
 
 export function App(): React.JSX.Element {
-  const { ready, loadError, openAdd, pushToast, t, addOpen, settings, view } = useApp()
+  const {
+    ready,
+    loadError,
+    openAdd,
+    pushToast,
+    t,
+    addOpen,
+    settings,
+    view,
+    settingsOpen,
+    updateOpen
+  } = useApp()
   const [dropping, setDropping] = useState(false)
   const [dropKind, setDropKind] = useState<'url' | 'torrent'>('url')
+  const [supportPromptOpen, setSupportPromptOpen] = useState(false)
+
+  useEffect(() => {
+    if (!ready || settings.supportPromptSeen || settingsOpen || updateOpen || addOpen) return
+    const timer = window.setTimeout(() => setSupportPromptOpen(true), 2600)
+    return () => window.clearTimeout(timer)
+  }, [ready, settings.supportPromptSeen, settingsOpen, updateOpen, addOpen])
 
   useEffect(() => {
     let depth = 0
@@ -160,6 +179,7 @@ export function App(): React.JSX.Element {
       <UpdateModal />
       <NewLinkModal />
       <ShareIncomingModal />
+      <SupportPrompt open={supportPromptOpen} onClose={() => setSupportPromptOpen(false)} />
       <Toasts />
 
       {dropping ? (

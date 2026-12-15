@@ -509,7 +509,17 @@ const en = {
       checking: 'Checking for updates…',
       upToDate: 'You are on the latest version',
       updateFailed: 'Could not check for updates',
-      made: 'Crafted for speed.'
+      made: 'Crafted for speed.',
+      donations: 'Crypto donations',
+      donationsHint:
+        'Prefer crypto? Send USDT, TON or TRX to the addresses below, or use Daramet for Iranian rial. Click an address to copy it.',
+      copy: 'Copy',
+      copied: 'Address copied',
+      rialSupport: 'Support with Iranian rial (Daramet)',
+      promptTitle: 'Support Pulse',
+      promptBody:
+        'Pulse is free and open source and maintained in spare time. If it saves you time, you can support the project through Daramet or crypto. This message appears once.',
+      promptDismiss: "Don't show again"
     },
     save: 'Save changes',
     close: 'Close'
@@ -1131,7 +1141,17 @@ const fa: typeof en = {
       checking: 'در حال بررسی به‌روزرسانی…',
       upToDate: 'شما آخرین نسخه را دارید',
       updateFailed: 'بررسی به‌روزرسانی انجام نشد',
-      made: 'برای سرعت ساخته شده.'
+      made: 'برای سرعت ساخته شده.',
+      donations: 'حمایت با ارز دیجیتال',
+      donationsHint:
+        'اگر ترجیح می‌دهید با ارز دیجیتال حمایت کنید، USDT، TON یا TRX را به یکی از آدرس‌های زیر بفرستید. برای پرداخت ریالی از دارامت استفاده کنید. روی هر آدرس بزنید تا کپی شود.',
+      copy: 'کپی',
+      copied: 'آدرس کپی شد',
+      rialSupport: 'حمایت ریالی از طریق دارامت',
+      promptTitle: 'از پالس حمایت کنید',
+      promptBody:
+        'پالس رایگان و متن‌باز است و در وقت آزاد نگهداری می‌شود. اگر برایتان مفید بوده، می‌توانید از طریق دارامت یا ارز دیجیتال حمایت کنید. این پیام فقط یک‌بار نمایش داده می‌شود.',
+      promptDismiss: 'دیگه نمایش نده'
     },
     save: 'ذخیره تغییرات',
     close: 'بستن'
@@ -1750,7 +1770,17 @@ const ja: typeof en = {
       checking: 'アップデートを確認中…',
       upToDate: '最新バージョンです',
       updateFailed: 'アップデートを確認できませんでした',
-      made: '高速のために作られました。'
+      made: '高速のために作られました。',
+      donations: '暗号通貨での支援',
+      donationsHint:
+        'USDT、TON、TRX で支援する場合は、以下のアドレスへ送金してください。イランリヤルは Daramet から送れます。アドレスをクリックするとコピーできます。',
+      copy: 'コピー',
+      copied: 'アドレスをコピーしました',
+      rialSupport: 'Daramet で支援（イランリヤル）',
+      promptTitle: 'Pulse を支援',
+      promptBody:
+        'Pulse は無料のオープンソースアプリで、空き時間に維持されています。役に立っている場合は、Daramet または暗号通貨で支援できます。このメッセージは一度だけ表示されます。',
+      promptDismiss: '今後表示しない'
     },
     save: '変更を保存',
     close: '閉じる'
@@ -2370,7 +2400,17 @@ const ru: typeof en = {
       checking: 'Проверка обновлений…',
       upToDate: 'У вас последняя версия',
       updateFailed: 'Не удалось проверить обновления',
-      made: 'Сделано для скорости.'
+      made: 'Сделано для скорости.',
+      donations: 'Поддержка криптовалютой',
+      donationsHint:
+        'Отправьте USDT, TON или TRX на один из адресов ниже. Для иранского риала используйте Daramet. Нажмите на адрес, чтобы скопировать его.',
+      copy: 'Копировать',
+      copied: 'Адрес скопирован',
+      rialSupport: 'Поддержать через Daramet (иранский риал)',
+      promptTitle: 'Поддержать Pulse',
+      promptBody:
+        'Pulse бесплатен, имеет открытый исходный код и поддерживается в свободное время. Если он экономит ваше время, вы можете поддержать проект через Daramet или криптовалюту. Это сообщение показывается один раз.',
+      promptDismiss: 'Больше не показывать'
     },
     save: 'Сохранить изменения',
     close: 'Закрыть'

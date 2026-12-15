@@ -147,6 +147,15 @@
     <string name="about_releases">リリース</string>
     <string name="about_license">GNU GPL v3</string>
     <string name="about_features">機能</string>
+    <string name="about_donations">暗号通貨での支援</string>
+    <string name="about_donations_hint">USDT、TON、TRX で支援する場合は、以下のアドレスへ送金してください。イランリヤルは Daramet から送れます。各アドレスの「コピー」を押すとコピーできます。</string>
+    <string name="about_copy">コピー</string>
+    <string name="about_copied">アドレスをコピーしました</string>
+    <string name="about_daramet">Daramet で支援（イランリヤル）</string>
+    <string name="support_prompt_title">Pulse を支援</string>
+    <string name="support_prompt_body">Pulse は無料のオープンソースアプリで、空き時間に維持されています。役に立っている場合は、Daramet または暗号通貨で支援できます。アドレスは「Pulse について」にあります。このメッセージは一度だけ表示されます。</string>
+    <string name="support_prompt_support">プロジェクトを支援</string>
+    <string name="support_prompt_dismiss">今後表示しない</string>
     <string name="battery_hint">ヒント: バックグラウンドでダウンロードが止まる場合は、システム設定 → アプリ → Pulse → バッテリー で「制限なし」を選んでください。</string>
     <string name="ytdlp_current">yt-dlp バージョン</string>
     <string name="ytdlp_check">yt-dlp の更新を確認</string>

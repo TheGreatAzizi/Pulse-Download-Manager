@@ -29,6 +29,7 @@ import { parseProxy, proxyEndpoint } from '@shared/proxy'
 import { useApp } from '../state'
 import { dictionaries } from '../i18n'
 import { Modal } from './Modal'
+import { DonationCard } from './DonationCard'
 import { Logo, Toggle } from './primitives'
 import { cn } from '../lib/format'
 
@@ -1141,6 +1142,9 @@ export function SettingsModal(): React.JSX.Element {
                 <Heart size={15} className="text-brand" />
                 {t.settings.about.support}
               </button>
+              <div className="mt-5 w-full max-w-lg">
+                <DonationCard />
+              </div>
               <div className="mt-5 w-full max-w-sm divide-y divide-line/60 overflow-hidden rounded-xl border border-line text-start">
                 <Row label={t.settings.about.version} value={system?.appVersion ?? '1.0.0'} />
                 <Row label={t.settings.about.platform} value={`${system?.platform} ${system?.version}`} />

@@ -147,6 +147,15 @@
     <string name="about_releases">Релизы</string>
     <string name="about_license">GNU GPL v3</string>
     <string name="about_features">Возможности</string>
+    <string name="about_donations">Поддержка криптовалютой</string>
+    <string name="about_donations_hint">Отправьте USDT, TON или TRX на один из адресов ниже. Для иранского риала используйте Daramet. Нажмите «Копировать» рядом с адресом.</string>
+    <string name="about_copy">Копировать</string>
+    <string name="about_copied">Адрес скопирован</string>
+    <string name="about_daramet">Поддержать через Daramet (иранский риал)</string>
+    <string name="support_prompt_title">Поддержать Pulse</string>
+    <string name="support_prompt_body">Pulse бесплатен, имеет открытый исходный код и поддерживается в свободное время. Если он экономит ваше время, вы можете поддержать проект через Daramet или криптовалюту. Адреса находятся в разделе «О Pulse». Это сообщение показывается один раз.</string>
+    <string name="support_prompt_support">Поддержать проект</string>
+    <string name="support_prompt_dismiss">Больше не показывать</string>
     <string name="battery_hint">Совет: если загрузки останавливаются в фоне, в настройках системы (Приложения → Pulse → Батарея) выберите «Без ограничений».</string>
     <string name="ytdlp_current">Версия yt-dlp</string>
     <string name="ytdlp_check">Проверить обновление yt-dlp</string>

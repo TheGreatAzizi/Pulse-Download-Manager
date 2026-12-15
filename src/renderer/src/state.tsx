@@ -162,7 +162,8 @@ const fallbackSettings: Settings = {
   organizeRules: [],
   monthlyDownloadLimit: 0,
   monthlyDownloadUsed: 0,
-  monthlyDownloadMonth: ''
+  monthlyDownloadMonth: '',
+  supportPromptSeen: true
 }
 
 const AppCtx = createContext<AppContextValue | null>(null)

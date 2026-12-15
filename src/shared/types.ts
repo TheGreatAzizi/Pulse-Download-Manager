@@ -107,6 +107,8 @@ export interface Settings {
   monthlyDownloadUsed: number
   /** YYYY-MM key for monthlyDownloadUsed. */
   monthlyDownloadMonth: string
+  /** The one-time support prompt has already been shown. */
+  supportPromptSeen: boolean
 }
 
 export interface TorrentRssFeed {

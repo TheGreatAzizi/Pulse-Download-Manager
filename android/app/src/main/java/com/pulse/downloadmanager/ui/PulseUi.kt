@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -95,8 +97,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -257,7 +263,17 @@ fun PulseRoot(sharedUrl: String?) {
             }
         }
         val updateInfo = updateState.info
-        if (updateInfo != null && updateInfo.hasUpdate && !updateDismissed && updateInfo.assetUrl != null) {
+        val updateDialogVisible =
+            updateInfo != null && updateInfo.hasUpdate && !updateDismissed && updateInfo.assetUrl != null
+        var supportPromptVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            delay(2600)
+            if (!Prefs.supportPromptSeen(context)) {
+                supportPromptVisible = true
+                Prefs.setSupportPromptSeen(context, true)
+            }
+        }
+        if (updateDialogVisible) {
             AlertDialog(
                 onDismissRequest = { updateDismissed = true },
                 title = { Text(stringResource(R.string.update_available)) },
@@ -293,6 +309,32 @@ fun PulseRoot(sharedUrl: String?) {
                 },
                 dismissButton = {
                     TextButton(onClick = { updateDismissed = true }) { Text(stringResource(R.string.cancel)) }
+                }
+            )
+        }
+        if (supportPromptVisible && !updateDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { supportPromptVisible = false },
+                title = { Text(stringResource(R.string.support_prompt_title)) },
+                text = { Text(stringResource(R.string.support_prompt_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        supportPromptVisible = false
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://daramet.com/AziziWarmCorner")
+                                )
+                            )
+                        } catch (_: Exception) {
+                        }
+                    }) { Text(stringResource(R.string.support_prompt_support)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { supportPromptVisible = false }) {
+                        Text(stringResource(R.string.support_prompt_dismiss))
+                    }
                 }
             )
         }
@@ -1434,10 +1476,18 @@ private fun UpdateStatusText(state: com.pulse.downloadmanager.engine.UpdateState
     }
 }
 
+private val donationWallets = listOf(
+    "USDT · BEP20 (BNB Chain)" to "0x026aa48a8464424949e6AcAe52DE78DFb83203E4",
+    "USDT · Polygon PoS" to "0x026aa48a8464424949e6AcAe52DE78DFb83203E4",
+    "TON" to "UQD_LJ0950yxxtmbnRyktCIIspWJOHvXvTU9VPX4EwAm03qa",
+    "TRX · Tron" to "TXFe5kA7k4nAzf5FPUhZsDsdarJx639Rj2"
+)
+
 @Composable
 private fun AboutProjectScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1456,17 +1506,11 @@ private fun AboutProjectScreen(onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier.size(76.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "P",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.pulse_logo),
+                contentDescription = "Pulse",
+                modifier = Modifier.size(88.dp)
+            )
             Text("Pulse Download Manager", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 "${stringResource(R.string.app_version)} ${Updater.currentVersion()}",
@@ -1522,6 +1566,57 @@ private fun AboutProjectScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        SettingsGroup(stringResource(R.string.about_donations)) {
+            Text(
+                stringResource(R.string.about_donations_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            donationWallets.forEach { (label, address) ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = {
+                            clipboard.setText(AnnotatedString(address))
+                            Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()
+                        }) {
+                            Text(stringResource(R.string.about_copy))
+                        }
+                    }
+                    Text(
+                        address,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.Left
+                    )
+                }
+            }
+            TextButton(onClick = {
+                try {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://daramet.com/AziziWarmCorner")
+                        )
+                    )
+                } catch (_: Exception) {
+                }
+            }) {
+                Text(stringResource(R.string.about_daramet))
+            }
         }
     }
 }

@@ -50,6 +50,27 @@ Pulse brings everyday downloads and specialist workflows together in one desktop
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/issues">Report a problem</a>
 </p>
 
+## Support the project
+
+Pulse is free and open source, and development continues in the maintainer's spare time. If Pulse saves you time, you can support the project through Daramet:
+
+<p align="center">
+  <a href="https://daramet.com/AziziWarmCorner"><img src="https://img.shields.io/badge/Support%20Pulse-Daramet-e11d48?style=for-the-badge" alt="Support Pulse on Daramet"></a>
+</p>
+
+### Crypto donations
+
+| Coin | Network | Address |
+| --- | --- | --- |
+| USDT | BEP20 (BNB Chain) | `0x026aa48a8464424949e6AcAe52DE78DFb83203E4` |
+| USDT | Polygon PoS | `0x026aa48a8464424949e6AcAe52DE78DFb83203E4` |
+| TON | TON | `UQD_LJ0950yxxtmbnRyktCIIspWJOHvXvTU9VPX4EwAm03qa` |
+| TRX | Tron | `TXFe5kA7k4nAzf5FPUhZsDsdarJx639Rj2` |
+
+Send only the listed coin on the listed network. For Iranian rial, use the Daramet link above.
+
+Donations are optional. Starring the repository, reporting bugs and sharing Pulse with others also help the project grow.
+
 ## Features
 
 | Area | Highlights |
@@ -387,16 +408,6 @@ BitTorrent traffic, including peer connections and trackers, stays direct. Pulse
 ## Notifications
 
 Pulse can show a system notification when a download completes or fails. Turn on **Settings → General → Show a notification when a download finishes or fails**. Failed downloads include the task name and the error detail. Notifications are best effort and depend on support in the operating system.
-
-## Support the project
-
-Pulse is free and open source, and development continues in the maintainer's spare time. If Pulse saves you time, you can support the project through Daramet:
-
-<p align="center">
-  <a href="https://daramet.com/AziziWarmCorner"><img src="https://img.shields.io/badge/Support%20Pulse-Daramet-e11d48?style=for-the-badge" alt="Support Pulse on Daramet"></a>
-</p>
-
-Donations are optional. Starring the repository, reporting bugs and sharing Pulse with others also help the project grow.
 
 ## Development
 

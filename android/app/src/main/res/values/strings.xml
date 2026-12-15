@@ -147,6 +147,15 @@
     <string name="about_releases">Releases</string>
     <string name="about_license">GNU GPL v3</string>
     <string name="about_features">Features</string>
+    <string name="about_donations">Crypto donations</string>
+    <string name="about_donations_hint">Prefer crypto? Send USDT, TON or TRX to the addresses below, or use Daramet for Iranian rial. Tap Copy next to an address.</string>
+    <string name="about_copy">Copy</string>
+    <string name="about_copied">Address copied</string>
+    <string name="about_daramet">Support with Iranian rial (Daramet)</string>
+    <string name="support_prompt_title">Support Pulse</string>
+    <string name="support_prompt_body">Pulse is free and open source and maintained in spare time. If it saves you time, you can support the project through Daramet or crypto. The addresses are in About Pulse. This message appears once.</string>
+    <string name="support_prompt_support">Support the project</string>
+    <string name="support_prompt_dismiss">Don\'t show again</string>
     <string name="battery_hint">Tip: if downloads stop in the background, set Battery saver to “No restrictions” for Pulse (system Settings → Apps → Pulse → Battery).</string>
     <string name="ytdlp_current">yt-dlp version</string>
     <string name="ytdlp_check">Check yt-dlp update</string>

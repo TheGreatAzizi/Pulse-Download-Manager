@@ -102,4 +102,11 @@ object Prefs {
     fun setYtDlpAutoCheck(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("ytDlpAutoCheck", value).apply()
     }
+
+    fun supportPromptSeen(context: Context): Boolean =
+        prefs(context).getBoolean("supportPromptSeen", false)
+
+    fun setSupportPromptSeen(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("supportPromptSeen", value).apply()
+    }
 }

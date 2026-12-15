@@ -147,6 +147,15 @@
     <string name="about_releases">ریلیزها</string>
     <string name="about_license">GNU GPL نسخه ۳</string>
     <string name="about_features">امکانات</string>
+    <string name="about_donations">حمایت با ارز دیجیتال</string>
+    <string name="about_donations_hint">اگر ترجیح می‌دهید با ارز دیجیتال حمایت کنید، USDT، TON یا TRX را به یکی از آدرس‌های زیر بفرستید. برای پرداخت ریالی از دارامت استفاده کنید. برای کپی، دکمهٔ کپی کنار هر آدرس را بزنید.</string>
+    <string name="about_copy">کپی</string>
+    <string name="about_copied">آدرس کپی شد</string>
+    <string name="about_daramet">حمایت ریالی از طریق دارامت</string>
+    <string name="support_prompt_title">از پالس حمایت کنید</string>
+    <string name="support_prompt_body">پالس رایگان و متن‌باز است و در وقت آزاد نگهداری می‌شود. اگر برایتان مفید بوده، می‌توانید از طریق دارامت یا ارز دیجیتال حمایت کنید. آدرس‌ها در بخش «درباره پالس» هستند. این پیام فقط یک‌بار نمایش داده می‌شود.</string>
+    <string name="support_prompt_support">حمایت از پروژه</string>
+    <string name="support_prompt_dismiss">دیگه نمایش نده</string>
     <string name="battery_hint">نکته: اگر دانلودها در پس‌زمینه متوقف می‌شوند، در تنظیمات سیستم (برنامه‌ها → پالس → باتری) گزینه «بدون محدودیت» را انتخاب کنید.</string>
     <string name="ytdlp_current">نسخه yt-dlp</string>
     <string name="ytdlp_check">بررسی آپدیت yt-dlp</string>

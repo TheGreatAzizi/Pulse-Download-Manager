@@ -53,7 +53,8 @@ export function defaultSettings(): Settings {
     organizeRules: [],
     monthlyDownloadLimit: 0,
     monthlyDownloadUsed: 0,
-    monthlyDownloadMonth: new Date().toISOString().slice(0, 7)
+    monthlyDownloadMonth: new Date().toISOString().slice(0, 7),
+    supportPromptSeen: false
   }
 }
 
