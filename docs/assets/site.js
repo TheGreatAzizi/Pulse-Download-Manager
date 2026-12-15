@@ -125,6 +125,23 @@
     revealEls.forEach(function(el){ el.classList.add("in"); el.style.transitionDelay = ""; });
   }
 
+  /* Reveal fallback: catch elements after anchor jumps or fast scrolls */
+  function revealCheck(){
+    revealEls.forEach(function(el){
+      if (!el.classList.contains("in")) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.94 && r.bottom > 0) {
+          el.classList.add("in");
+          el.style.transitionDelay = "";
+        }
+      }
+    });
+  }
+  if (!reduced) {
+    window.addEventListener("scroll", function(){ requestAnimationFrame(revealCheck); }, { passive: true });
+    revealCheck();
+  }
+
   /* Animated counters */
   if (!reduced && "IntersectionObserver" in window) {
     var counterIO = new IntersectionObserver(function(entries){
@@ -451,6 +468,45 @@
     lbItems.forEach(function(it, i){
       var target = it.el || (heroImg ? heroImg.parentNode : null);
       if (target) target.addEventListener("click", function(){ lbOpen(i); });
+    });
+  }
+
+  /* Documentation: sidebar scrollspy and live search filter */
+  var spyLinks = {};
+  document.querySelectorAll('.docs-side a[href^="#"]').forEach(function(a){ spyLinks[a.getAttribute("href").slice(1)] = a; });
+  if (Object.keys(spyLinks).length && !reduced) {
+    var spySections = Array.prototype.slice.call(document.querySelectorAll(".doc-section[id]"));
+    var spyTicking = false;
+    function spyUpdate(){
+      var current = null;
+      spySections.forEach(function(sec){
+        if (sec.classList.contains("hide")) return;
+        if (sec.getBoundingClientRect().top <= 190) current = sec;
+      });
+      if (!current) {
+        for (var i = 0; i < spySections.length; i++) {
+          if (!spySections[i].classList.contains("hide")) { current = spySections[i]; break; }
+        }
+      }
+      Object.keys(spyLinks).forEach(function(k){ spyLinks[k].classList.remove("active"); });
+      if (current && spyLinks[current.id]) spyLinks[current.id].classList.add("active");
+      spyTicking = false;
+    }
+    window.addEventListener("scroll", function(){
+      if (!spyTicking) { spyTicking = true; requestAnimationFrame(spyUpdate); }
+    }, { passive: true });
+    spyUpdate();
+  }
+  var docsSearch = document.getElementById("docs-search");
+  if (docsSearch) {
+    docsSearch.addEventListener("input", function(){
+      var q = docsSearch.value.trim().toLowerCase();
+      document.querySelectorAll(".doc-section").forEach(function(sec){
+        var match = !q || sec.textContent.toLowerCase().indexOf(q) !== -1;
+        sec.classList.toggle("hide", !match);
+        var link = spyLinks[sec.id];
+        if (link) link.classList.toggle("hide", !match);
+      });
     });
   }
 })();

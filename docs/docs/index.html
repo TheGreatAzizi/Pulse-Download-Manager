@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documentation | Pulse Download Manager</title>
+<meta name="description" content="Complete Pulse documentation: getting started, downloads, video, streams, torrents, FTP, browser extension, Android, multi-network, proxy, settings and troubleshooting.">
+<link rel="canonical" href="https://thegreatazizi.github.io/Pulse-Download-Manager/docs/">
+<link rel="alternate" hreflang="en" href="https://thegreatazizi.github.io/Pulse-Download-Manager/docs/">
+<link rel="alternate" hreflang="fa" href="https://thegreatazizi.github.io/Pulse-Download-Manager/fa/docs/">
+<link rel="alternate" hreflang="ja" href="https://thegreatazizi.github.io/Pulse-Download-Manager/ja/docs/">
+<link rel="alternate" hreflang="ru" href="https://thegreatazizi.github.io/Pulse-Download-Manager/ru/docs/">
+<link rel="alternate" hreflang="x-default" href="https://thegreatazizi.github.io/Pulse-Download-Manager/docs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pulse Download Manager">
+<meta property="og:title" content="Documentation | Pulse Download Manager">
+<meta property="og:description" content="Complete Pulse documentation: getting started, downloads, video, streams, torrents, FTP, browser extension, Android, multi-network, proxy, settings and troubleshooting.">
+<meta property="og:url" content="https://thegreatazizi.github.io/Pulse-Download-Manager/docs/">
+<meta property="og:image" content="https://thegreatazizi.github.io/Pulse-Download-Manager/screenshots/final/main-dark.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Documentation | Pulse Download Manager">
+<meta name="twitter:description" content="Complete Pulse documentation: getting started, downloads, video, streams, torrents, FTP, browser extension, Android, multi-network, proxy, settings and troubleshooting.">
+<meta name="twitter:image" content="https://thegreatazizi.github.io/Pulse-Download-Manager/screenshots/final/main-dark.png">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="preconnect" href="https://api.github.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Sora:wght@600;700;800&family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"Documentation | Pulse Download Manager","url":"https://thegreatazizi.github.io/Pulse-Download-Manager/docs/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Pulse Download Manager","url":"https://thegreatazizi.github.io/Pulse-Download-Manager/"}}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#getting-started">Skip to documentation</a>
+
+<div class="aurora" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="grid-overlay" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="../"><img src="../assets/icon.png" alt="Pulse logo">Pulse</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../#features">Features</a>
+      <a href="../#screenshots">Screenshots</a>
+      <a href="../#download">Download</a>
+      <a class="active" href="./" aria-current="page">Documentation</a>
+      <a href="../#support">Support</a>
+    </nav>
+    <nav class="langs" aria-label="Language"><a class="active" href="./" aria-current="page">English</a><a data-lang-link href="../fa/docs/">فارسی</a><a data-lang-link href="../ja/docs/">日本語</a><a data-lang-link href="../ru/docs/">Русский</a></nav>
+    <a class="btn btn-ghost nav-cta" href="https://github.com/TheGreatAzizi/Pulse-Download-Manager" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap docs-hero">
+    <span class="badge"><span class="dot"></span>Documentation</span>
+    <h1>Pulse documentation</h1>
+    <p class="lead">Everything about how Pulse works and how to use it: setup, every download type, the browser extension, the Android app, settings and fixes for common problems.</p>
+    <div class="docs-search">
+      <input id="docs-search" type="search" placeholder="Search the documentation…" aria-label="Search the documentation…">
+    </div>
+    <p style="margin-top:20px"><a class="btn btn-ghost" href="../">Back to the overview page</a></p>
+  </div>
+
+  <div class="wrap docs-layout">
+    <aside class="docs-side">
+      <h3>Contents</h3>
+      <nav>
+        <a href="#getting-started">Getting started</a>
+        <a href="#install-macos">Installing Pulse on macOS</a>
+        <a href="#downloads">Direct downloads, queues and schedules</a>
+        <a href="#video">Video and audio (yt-dlp)</a>
+        <a href="#streams">HLS and DASH streams</a>
+        <a href="#torrents">Torrents and watch rules</a>
+        <a href="#ftp">FTP and FTPS browser</a>
+        <a href="#extension">Browser extension</a>
+        <a href="#android">Android app</a>
+        <a href="#multi-network">Multi-network downloads</a>
+        <a href="#media">Manhwa, Nyaa and podcasts</a>
+        <a href="#share">Pulse Share (local network sharing)</a>
+        <a href="#github">GitHub browser</a>
+        <a href="#proxy">Proxy support</a>
+        <a href="#settings">Settings, backup and local data</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#development">Development and building from source</a>
+        <a href="#license">License and credits</a>
+      </nav>
+    </aside>
+    <div class="docs-content">
+    <section class="doc-section reveal" id="getting-started"><h2>Getting started</h2>
+<p>Pulse keeps every download type in one queue, with the same controls on Windows, macOS and Linux. The Android app follows the same ideas in a native interface.</p>
+<ol>
+<li>Install Pulse for your platform from the <a href="../#download">download section</a> and open it.</li>
+<li>Choose a download folder in <strong>Settings → General</strong>.</li>
+<li>Decide about auto-start: Pulse launches at system start by default. Change it in <strong>Settings → General → Launch Pulse when the system starts</strong>. Portable builds never enable auto-start.</li>
+</ol>
+<h3>Add your first download</h3>
+<ul>
+<li><strong>Direct link:</strong> choose <strong>New download</strong> or press <kbd>Ctrl+N</kbd>, paste the URL, then start.</li>
+<li><strong>Video or audio:</strong> paste a YouTube or supported site URL, analyze it, then pick a quality or audio-only mode.</li>
+<li><strong>HLS or DASH stream:</strong> open the <strong>HLS/DASH</strong> tab and paste a <code>.m3u8</code> playlist or <code>.mpd</code> manifest.</li>
+<li><strong>BitTorrent:</strong> open a magnet link or a <code>.torrent</code> file.</li>
+<li><strong>FTP or FTPS:</strong> open the <strong>FTP</strong> tab, connect to the server, and pick files on both sides.</li>
+<li><strong>Nyaa, Manhwa and podcasts:</strong> use the sidebar pages for the RSS feed, Asura Scans and show search.</li>
+<li><strong>From your browser:</strong> install the extension (see the <a href="#extension">Browser extension</a> section) and let Pulse take over browser downloads.</li>
+</ul>
+<p>Use the sidebar to filter tasks by status, source or category. From each task row you can pause, resume, retry, open the containing folder, copy the link or remove the task.</p>
+<div class="doc-note">New to video downloads? Read the <a href="#video">Video and audio</a> section before your first YouTube download, especially the sign-in checks part, and keep the <a href="#troubleshooting">Troubleshooting</a> section handy.</div>
+<h3>How the first-run setup fits together</h3>
+<p>The download folder is the root for almost everything Pulse saves. Direct downloads land there by name, podcast episodes go to a <code>Podcasts/&lt;show&gt;/</code> subfolder, manhwa pages go to <code>Manhwa/&lt;series&gt;/&lt;chapter&gt;/</code>, and Pulse Share arrivals go to <code>PulseShared</code> inside that folder. That is why the folder deserves thirty seconds of attention before your first big download: pick a drive with enough free space, especially if you plan to download torrents, playlists or full podcast archives. Changing the folder later applies to new downloads; files you already downloaded stay where they are, so there is no migration step to worry about.</p>
+<p>Language and theme also shape the first impression. Pulse ships in English, Persian (right-to-left), Japanese and Russian, with light and dark appearances. If you share a machine or switch languages often, note that interface language is a setting, not a reinstall: you can change it later without losing your queue.</p>
+<h3>Walkthrough: your first direct download, end to end</h3>
+<ol>
+<li>Find a direct file link, for example a ZIP archive or an ISO image. The URL should point at the file itself, not at an HTML page about the file.</li>
+<li>Press <kbd>Ctrl+N</kbd>, paste the URL, and confirm the filename and destination folder.</li>
+<li>Start the download and watch the row fill in: connection count, current speed and progress percentage update live.</li>
+<li>Pause it once on purpose. Then resume it. The transfer continues from where it stopped instead of restarting, which is the single most useful habit to verify once. It proves resume and your network path both work before you trust Pulse with a 20 GB overnight job.</li>
+<li>When it finishes, use the row action to open the containing folder and confirm the complete file is there.</li>
+</ol>
+<h3>A concrete first session</h3>
+<p>Imagine you want three things tonight: a Linux ISO, one podcast episode, and a tutorial video. Add the ISO as a direct download. For the episode, open <strong>Podcasts</strong>, search the show, expand the episode list and press download. For the video, paste the watch URL, analyze it, and choose a 720p format so it finishes before bed. All three appear in the same queue with the same pause, resume and remove controls, and the sidebar filters let you look at only the videos, only the podcasts, or only what is still running.</p>
+<h3>Good habits and common first-week mistakes</h3>
+<ul>
+<li><strong>Pasting a landing page instead of a file link.</strong> If the URL ends in <code>.html</code> or opens a product page in your browser, it is probably not a direct file. Follow the site's real download link first, then give that address to Pulse.</li>
+<li><strong>Forgetting the folder has a job.</strong> Set the download folder before queueing a batch, not after: every task created afterwards uses the folder that was current at creation time in its details.</li>
+<li><strong>Deleting tasks while learning.</strong> Removing a task row is different from having a finished file: check the row action carefully when you mean to clear history versus delete data.</li>
+<li><strong>Ignoring the error text.</strong> Every failed row carries the reason. Read it before retrying: a 404 means the address is wrong or expired, a 403 usually means the site needs headers or cookies, and a timeout usually means network or proxy trouble.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="install-macos"><h2>Installing Pulse on macOS</h2>
+<p>This tutorial takes you from an empty Mac to a running Pulse, step by step. Pulse ships one <strong>universal build</strong> for macOS, so the same download runs on Apple silicon (M1, M2, M3, M4 and successors) and on Intel Macs. There is nothing to choose between architectures and no Rosetta translation involved: pick the file by format, not by chip.</p>
+<ul>
+<li><strong><code>Pulse-&lt;version&gt;-macos-universal.dmg</code></strong>: the standard installer image. Drag-and-drop install, then eject the image. Recommended for most people.</li>
+<li><strong><code>Pulse-&lt;version&gt;-macos-universal.zip</code></strong>: the app in an archive, without the DMG installer window. Handy if you deploy by script or prefer unzipping over mounting images.</li>
+</ul>
+<div class="doc-note">Download only from the official <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases">Pulse releases page</a>. Current macOS builds are <strong>unsigned and not notarized</strong> (the build disables hardened runtime and notarization), so Gatekeeper will warn on first launch. That warning is expected for this build, and the approval steps below are a normal part of installing it, not a sign that anything is damaged.</div>
+<h3>Before you start</h3>
+<ul>
+<li>Check your macOS version under the Apple menu → <strong>About This Mac</strong>. Recent macOS versions show the Gatekeeper approval button inside <strong>System Settings → Privacy &amp; Security</strong>; older versions use the right-click <strong>Open</strong> method below. Both are covered here.</li>
+<li>Make sure the downloads folder will have room: Pulse itself is a few hundred megabytes as an app, and your downloads live wherever you point them.</li>
+<li>Close any running copy of Pulse from a previous install, so replacing the app later is not blocked by a locked bundle.</li>
+</ul>
+<h3>Method 1: install from the DMG (recommended)</h3>
+<ol>
+<li>Download <code>Pulse-&lt;version&gt;-macos-universal.dmg</code> from the releases page.</li>
+<li>Open the downloaded <code>.dmg</code>. A window appears with the <strong>Pulse</strong> app icon and an <strong>Applications</strong> shortcut.</li>
+<li>Drag the Pulse icon onto the <strong>Applications</strong> shortcut. This copies <code>Pulse.app</code> into your Applications folder, which is where macOS expects apps to live and where future updates will replace it cleanly.</li>
+<li>Eject the DMG image (the eject button next to its name in Finder sidebars, or drag it to the Trash). Ejecting is housekeeping, not installation; the copy in Applications is the real install.</li>
+<li>Open <strong>Applications</strong> in Finder (or Launchpad) and double-click <strong>Pulse</strong>. Do not run it directly from the DMG window: apps launched from a mounted image can behave as if they were never installed, and updates become confusing.</li>
+<li>Gatekeeper will most likely refuse the first launch. Continue with the approval methods below; this is expected for an unsigned build.</li>
+</ol>
+<h3>Method 2: install from the ZIP archive</h3>
+<ol>
+<li>Download <code>Pulse-&lt;version&gt;-macos-universal.zip</code> and let Archive Utility unzip it (double-clicking usually works).</li>
+<li>Drag the extracted <code>Pulse.app</code> into your <strong>Applications</strong> folder.</li>
+<li>Delete the ZIP afterwards if you like; the app bundle is self-contained.</li>
+<li>Launch Pulse from Applications and approve it with one of the methods below. Downloaded apps carry the same quarantine flag from the browser whether they arrived as DMG or ZIP, so the Gatekeeper steps are identical.</li>
+</ol>
+<h3>Approving the app: three cases</h3>
+<p><strong>Case A, modern macOS (System Settings era).</strong> Try to open Pulse once; macOS records the block and shows a message that Apple could not verify it is free of malware, or that it comes from an unidentified developer. Do not delete the app; it is not damaged. Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to the <strong>Security</strong> section, and under the message saying Pulse was blocked from opening, click <strong>Open Anyway</strong>. Authenticate with your password or Touch ID. On some versions you must click <strong>Open Anyway</strong> twice: once to reveal the option, once to confirm. Open Pulse again from Applications and it will launch normally from then on.</p>
+<p><strong>Case B, older macOS without the Open Anyway button.</strong> In <strong>Applications</strong>, right-click (or Control-click) <strong>Pulse</strong> and choose <strong>Open</strong>. Confirm <strong>Open</strong> in the dialog that appears. This one-time gesture tells Gatekeeper you consciously trust this copy, and later launches are uneventful.</p>
+<p><strong>Case C, Terminal (for comfortable command-line users).</strong> Remove the quarantine extended attribute from the installed app, then open it normally:</p>
+<pre dir="ltr"><code>xattr -dr com.apple.quarantine /Applications/Pulse.app
+open /Applications/Pulse.app</code></pre>
+<p>You can inspect the flag first with <code>xattr -l /Applications/Pulse.app</code> and confirm <code>com.apple.quarantine</code> is gone afterwards. Use this only on a copy you downloaded yourself from the official releases page: the command deliberately bypasses a macOS safety check.</p>
+<h3>If macOS says the app is "damaged"</h3>
+<ul>
+<li><strong>Re-download first.</strong> An interrupted DMG or ZIP download is the most common cause of a genuinely damaged file. Compare the file size against the release page before assuming the app is at fault.</li>
+<li><strong>Confirm location.</strong> "Damaged" dialogs often appear when you try to run the app straight from the DMG or Downloads folder. Install into Applications with the steps above, then remove quarantine if needed.</li>
+<li><strong>Do not chase notarization fixes.</strong> Because the build is intentionally unsigned, no setting inside Pulse can make Gatekeeper skip its check. The approval methods above are the supported path.</li>
+</ul>
+<h3>First-run setup on macOS</h3>
+<ol>
+<li>Launch Pulse and choose your <strong>download folder</strong>. macOS may ask permission the first time Pulse writes to Downloads, Documents, Desktop or a removable volume. Grant access for the folders you actually use under <strong>System Settings → Privacy &amp; Security → Files and Folders</strong>; enable Full Disk Access only if a specific workflow demands it.</li>
+<li>Allow <strong>notifications</strong> if macOS asks and you want completion alerts (see the <a href="#settings">Settings</a> section for the Pulse-side toggle as well).</li>
+<li>Pick language and appearance. Pulse ships in English, Persian (RTL), Japanese and Russian, with light and dark themes, and all of it can change later without touching your queue.</li>
+<li>Run one small direct download as a smoke test. Confirm the finished file appears in the folder you chose before queueing anything large.</li>
+<li>Optionally install the browser extension for download takeover and stream capture; installation there is identical to other platforms (see the <a href="#extension">Browser extension</a> section).</li>
+</ol>
+<h3>Launch at login on macOS</h3>
+<p>Pulse's own <strong>Launch Pulse when the system starts</strong> setting registers login items on installed Windows and Linux builds; it does not register itself on macOS. If you want Pulse at login on a Mac, add it manually once: <strong>System Settings → General → Login Items</strong>, press the <strong>+</strong> button, select <strong>Pulse</strong> from Applications, and confirm. Remove it from the same list later if you change your mind. This is a plain macOS Login Item, so any app you add this way behaves the same.</p>
+<h3>Updating Pulse on macOS</h3>
+<ol>
+<li>Quit Pulse completely (menu bar icon or Cmd+Q in the app).</li>
+<li>Download the new DMG or ZIP, open it, and drag the new <strong>Pulse.app</strong> onto <strong>Applications</strong>. When Finder asks, choose <strong>Replace</strong>.</li>
+<li>Eject the DMG and launch Pulse from Applications. Because the fresh copy is a new download, Gatekeeper may ask for approval once more; reuse Case A or B above.</li>
+</ol>
+<p>Your settings, queue history and state do not live inside the app bundle. They are stored in <code>~/Library/Application Support/pulse-download-manager</code> (including <code>pulse-state.json</code>), so replacing the app keeps your setup intact while downloads themselves stay in your chosen download folder.</p>
+<h3>Uninstalling Pulse on macOS</h3>
+<ol>
+<li>Quit Pulse.</li>
+<li>Drag <strong>Pulse.app</strong> from Applications to the Trash and empty the Trash.</li>
+<li>If you added Pulse to Login Items, remove it there: <strong>System Settings → General → Login Items</strong>.</li>
+<li>Optional clean slate: delete <code>~/Library/Application Support/pulse-download-manager</code>. Files you downloaded into your download folders are yours and are not touched by uninstalling the app.</li>
+</ol>
+<div class="doc-note">The one-sentence summary: download the universal DMG, drag Pulse to Applications, launch once, approve the unsigned build in Privacy &amp; Security (or remove quarantine in Terminal), and macOS will treat it like any other app from then on.</div>
+    </section>
+
+    <section class="doc-section reveal" id="downloads"><h2>Direct downloads, queues and schedules</h2>
+<p>Direct downloads use a multi-connection HTTP engine. When a transfer is interrupted, Pulse resumes it with Range requests instead of starting over, and unfinished files keep <code>.pulse-part</code> and <code>.pulse-meta</code> sidecar files next to them until they complete.</p>
+<ul>
+<li><strong>Resume and recovery:</strong> paused or interrupted downloads continue where they stopped. If a link expires, Pulse tries to recover a fresh address before failing the task.</li>
+<li><strong>Batch links:</strong> paste several URLs at once to queue them together.</li>
+<li><strong>Global speed limit:</strong> set it in <strong>Settings → Bandwidth</strong> or from the status bar when you want Pulse to stay quieter on the network.</li>
+</ul>
+<h3>Named queues with time windows</h3>
+<p>Open <strong>Manage queues</strong> in the sidebar to organize work. Each named queue can have:</p>
+<ul>
+<li>a daily time window, including overnight ranges such as 22:00 to 06:00,</li>
+<li>a limit on simultaneous downloads,</li>
+<li>its own place in the list, with a live local clock state, the next transition and a countdown.</li>
+</ul>
+<p>Quick presets cover nightly, work hours and weekend schedules. Choose which queue receives new downloads, and Pulse applies window boundaries at the exact minute, with a one second fallback after sleep or clock changes.</p>
+<h3>Scheduled downloads</h3>
+<p>Pick a future local time in <strong>New download</strong> or in a download's details panel. Pulse keeps the transfer paused until that moment, then releases it automatically. Use <strong>Clear schedule</strong> to cancel the timer.</p>
+<h3>Pause all and bulk actions</h3>
+<p>The <strong>Pause all</strong> button above the download list stops every queued and active download at once; paused downloads can be resumed individually. With <strong>Select</strong> you can tick several downloads and pause, resume, move them to another queue or delete them together.</p>
+<h3>How multi-connection resume actually works</h3>
+<p>For a direct HTTP download, Pulse opens several connections to the same file and asks the server for different byte ranges in parallel. That helps when a single connection is capped by the server or by your route, and it means one slow connection does not hold the whole file hostage. While the transfer runs, partial data is kept in a <code>.pulse-part</code> file and the bookkeeping (which ranges are done, validators, task data) lives in a <code>.pulse-meta</code> sidecar next to it. When every range arrives, Pulse merges the parts into the final file and cleans the sidecars up.</p>
+<p>This design has practical consequences you can rely on. Pausing, restarting Pulse, or losing your network mid-file does not throw away downloaded bytes: the sidecars remember which ranges completed, and the next attempt requests only what is missing. It also means you should not delete <code>.pulse-part</code> or <code>.pulse-meta</code> files by hand while a task is paused; to the app they are the difference between a five-second resume and a full restart.</p>
+<h3>Walkthrough: build an overnight queue</h3>
+<ol>
+<li>Open <strong>Manage queues</strong> and create a queue called <strong>Night</strong>.</li>
+<li>Give it a daily window such as 23:00 to 07:00, and limit simultaneous downloads to 2 so one huge file cannot starve everything else.</li>
+<li>Make <strong>Night</strong> the default queue for new downloads, then add your large files during the day. They sit paused outside the window; the queue view shows the local clock state, the next transition and a live countdown.</li>
+<li>Before bed, check the countdown once. At 23:00 the window opens and downloads start by themselves; at 07:00 the queue pauses again. Boundaries apply at the exact minute, with a one second fallback after sleep or clock changes, so a laptop that wakes at 06:59 will still pick up the schedule correctly.</li>
+</ol>
+<h3>Example: scheduling one urgent file</h3>
+<p>Queues are for streams of work; a single scheduled download is for one deadline. Suppose a 4 GB archive must not touch your connection during a work call ending at 18:30. Add it normally, open its details, and set a future local start time of 18:30. Pulse keeps the transfer held, releases it automatically at 18:30, and you can cancel the timer any time with <strong>Clear schedule</strong> if plans change. The same mechanism works in reverse for a file you want paused right now and finished by morning.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>More connections is not always faster forever.</strong> Each connection is a separate request the server must handle. If a server throttles per IP address, extra connections share the same budget; if it does not, raising the count can help. Try, measure, and keep the setting that actually moved your speed.</li>
+<li><strong>Use the global limit for politeness.</strong> A global limit in Bandwidth settings protects video calls and games on the same connection. Per-download thinking will not beat a global ceiling you forgot you set; if everything is mysteriously slow, check the status bar limit first.</li>
+<li><strong>Scheduled does not mean forgotten.</strong> A held download still occupies its queue slot until its window or its time arrives. If later downloads seem stuck behind it, look at queue limits and windows before blaming the network.</li>
+<li><strong>Batch links work best when they are direct.</strong> Ten file URLs queue instantly. Ten HTML pages queue ten tiny HTML files. Resolve real file addresses first, then paste them in one go.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="video"><h2>Video and audio (yt-dlp)</h2>
+<p>Video and audio downloads run through yt-dlp, which supports YouTube and more than 1000 other sites. Pulse checks yt-dlp for updates automatically, and you can also update it manually in <strong>Settings → Tools</strong>.</p>
+<ol>
+<li>Paste a video or playlist URL and let Pulse analyze it.</li>
+<li>Choose the exact format you want: a video quality, or audio-only mode for an MP3 extract.</li>
+<li>Optional extras such as subtitles and thumbnails are offered during analysis, depending on what the site provides.</li>
+<li>Start the download. Pulse downloads the format you picked and never silently substitutes a lower quality: if the requested format is not available for that video, Pulse tells you instead of guessing.</li>
+</ol>
+<h3>When YouTube asks you to sign in</h3>
+<p>If YouTube shows a bot check instead of the video:</p>
+<ol>
+<li>Update yt-dlp in <strong>Settings → Tools</strong> and keep it newer than the 2025.11 release for JavaScript runtime support.</li>
+<li>Provide authentication: on desktop, choose cookies from a logged-in browser, or load a <code>cookies.txt</code> file exported with an extension such as "Get cookies.txt LOCALLY". On Android, open the Video tab and use <strong>Sign in to YouTube</strong> inside the app, or import a <code>cookies.txt</code> file. Cookies stay on your device and are passed to yt-dlp only for that download.</li>
+<li>Analyze the link again.</li>
+</ol>
+<div class="doc-note">If you send the link from the browser extension, you do not need any of this setup: the extension forwards your browser YouTube and Google cookies with that task automatically. See the <a href="#extension">Browser extension</a> section.</div>
+<h3>How format selection really works</h3>
+<p>Most video sites do not offer one ready-made file per quality. They offer streams: a video-only stream and a separate audio-only stream that the player mixes on the fly. yt-dlp asks the site for its full format list, and Pulse shows you those real formats, typically with resolution, frame rate, codec, container and estimated size. When you pick, say, 1080p, Pulse downloads the matching video stream and the best audio stream, then merges them with ffmpeg into a single file. That merge step is why a healthy video download can briefly show two transfers internally, and why ffmpeg is required for anything except the simplest cases.</p>
+<p>The important promise follows from this design: Pulse downloads the format you selected. It never silently substitutes a lower quality to save time or bandwidth. If the site does not offer the format you asked for with your current client or cookies, Pulse explains the failure instead of guessing, so you can pick another format knowingly instead of discovering a blurry surprise later.</p>
+<h3>Walkthrough: download a tutorial twice, two ways</h3>
+<ol>
+<li>Paste the watch URL and analyze it. Wait for the format list instead of guessing qualities from memory.</li>
+<li>For watching on your laptop, pick the 1080p video-plus-audio format. Confirm the estimated size is sane for your connection and disk.</li>
+<li>For listening on your phone during a commute, add the same link again in audio-only mode. You get an MP3 extract at a fraction of the size, and the original video stays untouched.</li>
+<li>If the video offers subtitles, request them during analysis when you plan to watch with the sound off or in a second language. Thumbnails are handy when the file will live in a media library that does not scrape its own artwork.</li>
+<li>For a playlist, analyze the playlist URL, then choose the range you actually want. Downloading three episodes deliberately beats downloading thirty by habit and cleaning up later.</li>
+</ol>
+<h3>Worked example: a course series</h3>
+<p>Your course has forty lectures. The full playlist at 1080p is maybe 30 GB; the audio track of the same lectures is maybe 2 GB. A practical setup: queue the three lectures you need tonight at full quality, and queue the other thirty-seven as audio-only for listening on the bus. Same source links, two deliberate quality choices, and the queue makes the difference obvious because extensions (<code>.mp4</code> versus <code>.mp3</code>) sit in the file names.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>"Sign in to confirm you are not a bot" almost always means stale tooling or missing cookies.</strong> Update yt-dlp first (Settings → Tools), then provide cookies, then re-analyze. Changing quality settings will not fix a bot check.</li>
+<li><strong>Cookies expire.</strong> A cookies file exported months ago behaves like a password from months ago. If a previously working workflow suddenly fails with bot checks, re-export before you debug anything else.</li>
+<li><strong>Big numbers need disk math.</strong> A 2160p download with separate audio streams can easily exceed the size of the merged file you see quoted, because parts coexist during the merge. Keep free space headroom on the destination drive.</li>
+<li><strong>Audio-only is a feature, not a failure.</strong> For music, lectures and podcasts-in-all-but-name, MP3 extraction saves enormous time and storage. Use it deliberately instead of downloading video you will never watch.</li>
+<li><strong>Keep yt-dlp newer than 2025.11.</strong> Newer yt-dlp releases carry the JavaScript runtime support current sites expect during extraction.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="streams"><h2>HLS and DASH streams</h2>
+<p>Pulse can download HTTP Live Streaming (HLS) and MPEG-DASH video directly from a manifest:</p>
+<ol>
+<li>Open <strong>New download → HLS/DASH</strong> and paste a <code>.m3u8</code> playlist or <code>.mpd</code> manifest.</li>
+<li>Pulse analyzes the available streams with yt-dlp, then downloads the quality you select through yt-dlp and ffmpeg.</li>
+<li>If a site requires it, add a <strong>Referer</strong>, <strong>User-Agent</strong> or <strong>Cookie</strong> for that task.</li>
+</ol>
+<h3>Streams captured from your browser</h3>
+<p>With the browser extension installed, Pulse watches for <code>.m3u8</code> and <code>.mpd</code> requests and lists them in the extension popup. Choose a stream there and send it to Pulse as an HLS/DASH download with one click. Captured streams are stored per tab and cleared when the tab navigates or closes.</p>
+<div class="doc-note">HLS/DASH downloads require yt-dlp and ffmpeg. Pulse can install yt-dlp from <strong>Settings → Tools</strong> and detects ffmpeg from system paths or your user data folder.</div>
+<h3>How HLS and DASH downloads work</h3>
+<p>An HLS playlist (<code>.m3u8</code>) or DASH manifest (<code>.mpd</code>) is a menu, not the video itself. It lists several renditions of the same content at different bitrates, often as separate audio and video tracks, each already chopped into short segments. When you pick a quality, Pulse downloads that rendition's segments, then uses ffmpeg to stitch them, with the matching audio, into one playable file. Choosing a lower rendition therefore produces a smaller, softer file in exactly the same way as picking a lower format in the video section; Pulse does not silently switch renditions mid-download.</p>
+<p>Because the manifest is the source of truth, Pulse is designed for downloadable video-on-demand manifests. A continuously growing live playlist is a moving target: the capture can end at whatever point you stop it, so treat live captures as recordings of elapsed time rather than complete events.</p>
+<h3>Walkthrough: save a stream from a manifest link</h3>
+<ol>
+<li>Open the stream page in your browser and inspect what the player requested, or copy the manifest URL from the site's own share/embed options. The address should end in <code>.m3u8</code> or <code>.mpd</code>, possibly followed by a query string.</li>
+<li>In Pulse, open <strong>New download → HLS/DASH</strong> and paste it.</li>
+<li>Analyze. Pick the rendition whose bitrate matches your connection and screen, not always the maximum.</li>
+<li>If the site protects its streams, fill in the <strong>Referer</strong>, <strong>User-Agent</strong> or <strong>Cookie</strong> fields from the same browser session that played the stream. A 403 on every segment almost always means one of these headers is required.</li>
+<li>Start the download. Segments and progress appear like any other task; the final merged file appears in your download folder when stitching finishes.</li>
+</ol>
+<h3>Walkthrough: capture a stream with the extension</h3>
+<ol>
+<li>Install the browser extension and enable browser integration in Pulse (see the <a href="#extension">Browser extension</a> section).</li>
+<li>Play the stream in the browser tab. Pulse watches for manifest requests and lists them in the extension popup, grouped by tab.</li>
+<li>Click the stream in the popup to send it to Pulse. The HLS/DASH dialog opens with the manifest and the headers it needs already filled in.</li>
+<li>Pick a quality and start. Captured entries are cleared automatically when the tab navigates away or closes, which keeps the popup honest about what is actually playing.</li>
+</ol>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Analysis fails but the stream plays in your browser?</strong> The browser and yt-dlp hold different sessions. Update yt-dlp, make sure ffmpeg is installed, and add the Referer and Cookie the working tab used.</li>
+<li><strong>Highest rendition is not automatically best.</strong> A 4K rendition can be all network and no benefit on a 1080p screen, and it is the first thing to stall on a weak connection. Match the rendition to the device that will play it.</li>
+<li><strong>Headers belong to one task.</strong> Cookies from your browser session expire and differ per site. Paste them per download when a site demands it instead of assuming one global login covers every host.</li>
+<li><strong>Manifest URL versus page URL.</strong> Pasting the watch page into the HLS/DASH tab usually fails analysis. Either use the video section for normal watch pages, or capture the real manifest with the extension.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="torrents"><h2>Torrents and watch rules</h2>
+<p>The built-in BitTorrent client accepts magnet links and <code>.torrent</code> files. On desktop you can pick which files to download before the transfer starts. Tasks show peer and seeder counts, progress and upload ratio, and downloads resume safely after a restart.</p>
+<h3>Watch rules for RSS feeds</h3>
+<p>Torrent RSS feeds and Nyaa searches can be saved as watches:</p>
+<ul>
+<li>Pulse checks the feed on an interval you choose.</li>
+<li>New results raise a notification.</li>
+<li><strong>Auto-download new results</strong> can add matching torrents to the queue automatically. Keep it off when you prefer to review results yourself first.</li>
+</ul>
+<p>Watch rules are created from the Torrent RSS and Nyaa pages. Availability of some feeds can depend on your network or region; see the <a href="#media">Manhwa, Nyaa and podcasts</a> section for details.</p>
+<h3>How BitTorrent differs from a direct download</h3>
+<p>A direct download comes from one server that has the whole file. A torrent comes from a swarm: hundreds of peers each hold pieces of the file, and pieces can arrive in any order from anyone. Your client verifies every piece against hashes embedded in the torrent metadata, assembles the file locally, and usually uploads pieces you already have to other peers while you download. That is why torrent tasks show peer counts, seeder counts and an upload ratio, concepts that do not exist for plain HTTP.</p>
+<p>Practical consequences follow. Speed depends on swarm health: a torrent with many seeders (peers holding the complete file) behaves very differently from one with two seeders and a thousand leechers still hunting for missing pieces. A download can also legitimately start slow and accelerate as rarer pieces circulate. And completion means every piece verified, not merely every byte received once.</p>
+<h3>Walkthrough: add, choose files, and read the stats</h3>
+<ol>
+<li>Add a magnet link or a <code>.torrent</code> file. For a magnet link, Pulse first fetches metadata from the swarm, which can take a few seconds on a healthy torrent and longer on a thin one.</li>
+<li>Before starting, open the file list and untick what you do not want, such as sample files, unrelated extras, or a second language pack you will never open. Skipped files save both bandwidth and disk.</li>
+<li>Start the download. Watch three numbers: download speed, seeders, and peers. Seeders are your early-warning system; if seeders drop to zero before you finish, the remaining pieces may simply not exist in the swarm anymore.</li>
+<li>After completion, Pulse keeps seeding within your settings and shows the upload ratio (uploaded divided by downloaded). Leaving a finished torrent seeding for a while is good swarm citizenship and keeps the file available for everyone else.</li>
+</ol>
+<h3>Worked example: a season pack you only partly want</h3>
+<p>A release pack contains twelve episodes plus subtitles folders and samples. In the file list, select only the three episodes you plan to watch this week and the subtitle files for them. The task then downloads a fraction of the pack's total size, completes against verified pieces, and your disk stays clean. If you later want episode four, the same torrent still knows your pieces, so resuming the full set later does not redo work you already verified for the episodes you took.</p>
+<h3>Watch rules, thoughtfully</h3>
+<p>Watch rules turn feeds into a quiet inbox. A sane starting setup: check the feed on a moderate interval, get notified about new results, and leave <strong>Auto-download new results</strong> off until the feed has proven it only finds things you actually want. Auto-download is powerful because it is indiscriminate: pair it with a tight search (exact show name, acceptable quality keywords) and a queue with a space limit, or wake up to a disk full of near-misses. Notification-only watching costs nothing and trains your trust in the rule before you automate it.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Zero seeders is a diagnosis, not a Pulse bug.</strong> The swarm decides availability. Try the same content from a healthier source instead of restarting the client.</li>
+<li><strong>Metadata delays are normal for magnets.</strong> The first seconds after adding a magnet are spent learning what the torrent contains. A file list that appears a moment later is the system working, not hanging.</li>
+<li><strong>File selection happens before bytes move.</strong> Untick first, download second. Trying to reclaim space after a full pack arrives is always more annoying than choosing well up front.</li>
+<li><strong>Keep ratio in perspective.</strong> Uploading back helps the swarm that just fed you. You control seeding through Pulse settings; the defaults are a reasonable middle ground for most home connections.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="ftp"><h2>FTP and FTPS browser</h2>
+<p>Open <strong>New download → FTP</strong> to use the two-pane file browser for FTP and FTPS transfers:</p>
+<ol>
+<li>Enter the server address and port. Add a username and password if required, enable <strong>Use FTPS (TLS)</strong> for explicit TLS, then select <strong>Connect</strong>. Leaving the username blank gives you anonymous access.</li>
+<li>Browse the local and remote panels independently. Use the path field, <strong>Up one level</strong> and refresh controls to navigate folders. Single-click a file to select it; double-click a folder to open it.</li>
+<li>For a <strong>download</strong>, select a remote file, choose its local destination folder and filename, then start the transfer or save it for later.</li>
+<li>For an <strong>upload</strong>, select a local file and set the destination remote folder. Pulse uploads using the selected local filename.</li>
+</ol>
+<p>Downloads can resume when the server supports it. Credentials are kept in the local task state so Pulse can retry a transfer. Removing an upload task does not delete the original file on your computer.</p>
+<div class="doc-note">FTP links can also be pasted into the <strong>Direct link</strong> tab. Pulse detects <code>ftp://</code> and <code>ftps://</code> URLs and moves them to the FTP tab automatically.</div>
+<h3>How the two-pane browser maps to real transfers</h3>
+<p>The FTP browser is deliberately split in half. The left side is your computer; the right side is the server. Browse either side independently, select a file on one side, and the transfer direction follows from where the file lives: a selected remote file downloads to the local destination you choose, and a selected local file uploads to the remote folder you choose under its local filename. This mental model explains the whole interface, including why there is no separate upload or download mode to switch: selection plus destination is the instruction.</p>
+<p>Plain FTP sends credentials unencrypted. FTPS in Pulse means explicit TLS (the AUTH TLS handshake on the usual FTP control port), which wraps the login and then the data channel in encryption. If your server offers both, prefer FTPS; use plain FTP only for servers you control or truly anonymous public archives.</p>
+<h3>Walkthrough: download with a rename, upload a backup</h3>
+<ol>
+<li>Open <strong>New download → FTP</strong>, enter host and port, add credentials if the server needs them, enable <strong>Use FTPS (TLS)</strong> when the server supports it, and press <strong>Connect</strong>.</li>
+<li>On the remote side, double-click into the folder that holds your file. Single-click selects; the path field and <strong>Up one level</strong> button get you back.</li>
+<li>For a download, choose the local destination folder and the filename you want on disk. Renaming during download is normal here: the local panel is yours, so call the file what your other tools expect.</li>
+<li>For an upload, single-click a local file on the left, navigate the remote panel to the target folder, and start. The server receives it under the local file's name.</li>
+<li>Interrupt a large download once on purpose and resume it, to confirm the server supports resume in your setup before you rely on it for a multi-gigabyte transfer overnight.</li>
+</ol>
+<h3>Worked example: nightly camera backup</h3>
+<p>Your camera dumps photos into a local folder each evening. In the FTP browser, select the new folder's files on the local side and the server's photo archive folder on the remote side, then upload. Because uploads keep local filenames, your archive mirrors the camera layout without a rename step. If a transfer is interrupted, resume continues it where supported instead of restarting the whole evening's backup.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Explicit FTPS usually lives on port 21.</strong> If connecting with TLS enabled fails instantly while plain FTP works, confirm with the server admin that they expect explicit FTPS rather than implicit FTPS on a different port.</li>
+<li><strong>Anonymous means blank username.</strong> Many public archives accept anonymous access with no credentials at all. Inventing a login for them can lock you out faster than asking.</li>
+<li><strong>Deleting an upload task deletes the task, not your file.</strong> Pulse never reaches back and deletes local originals because you removed a row. The same caution applies in reverse: removing a download task does not delete a finished file either.</li>
+<li><strong>Credentials are stored locally for retries.</strong> Pulse keeps them in your local task state so interrupted transfers can resume without retyping. On a shared machine, that convenience is worth knowing about; clear tasks you no longer need.</li>
+<li><strong>Pasting <code>ftp://</code> links works too.</strong> Drop an FTP URL into Direct link and Pulse routes it to the FTP tab with the address already filled in.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="extension"><h2>Browser extension</h2>
+<p>Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It hands downloads to Pulse, adds right-click actions, captures media streams and shows live progress in its popup. First open <strong>Settings → Tools → Browser extension</strong> in Pulse and turn on <strong>Enable browser integration</strong>. Pulse then listens on the local WebSocket bridge at <code>127.0.0.1</code> ports <code>19527</code> to <code>19530</code>.</p>
+<h3>Install on Chrome and Edge</h3>
+<ol>
+<li>Get the extension files: click <strong>Open extension folder</strong> or <strong>Copy path</strong> in Pulse, or download <code>Pulse-Chrome-Extension-*.zip</code> from the <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases">Releases page</a> and extract it.</li>
+<li>Open <code>chrome://extensions</code> in Chrome or <code>edge://extensions</code> in Edge.</li>
+<li>Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder that contains <code>manifest.json</code>.</li>
+<li>Pin the Pulse extension to the toolbar if you want quick access, then open the popup and confirm the status shows <strong>Connected</strong>.</li>
+</ol>
+<p>The extension ID is fixed, so unpacked installs keep the same identity. After an app update, click <strong>Reload</strong> on the extensions page to pick up the new files.</p>
+<h3>Install on Firefox</h3>
+<ol>
+<li>Get the Firefox files: click <strong>Open Firefox folder</strong> or <strong>Copy Firefox path</strong> in Pulse (Pulse prepares a copy with the Firefox manifest applied), or download and extract <code>Pulse-Firefox-Extension-*.zip</code> from the Releases page. Firefox 140 or later is required.</li>
+<li>Open <code>about:debugging#/runtime/this-firefox</code>, choose <strong>This Firefox</strong>, click <strong>Load Temporary Add-on</strong> and select <code>manifest.json</code>.</li>
+<li>Open the Pulse popup and confirm the status shows <strong>Connected</strong>.</li>
+</ol>
+<div class="doc-note">Firefox removes temporary add-ons when the browser restarts; load the add-on again from <code>about:debugging</code> to reconnect. The release ZIP is not signed by Mozilla yet, so it cannot be installed permanently from <code>about:addons</code>.</div>
+<h3>What the extension can do</h3>
+<ul>
+<li><strong>Download takeover:</strong> new browser downloads are cancelled in the browser and queued in Pulse with cookies, referrer and user agent. Takeover ignores completed or stale history entries when the browser restarts.</li>
+<li><strong>Context menus:</strong> send a link, image, video or audio file, the current page, a text selection, or every link on a page.</li>
+<li><strong>Multi-link selection:</strong> highlight links or any text that contains links, right-click, and choose <strong>Send selected links to Pulse</strong>. The selection is collected from the page, so link text works without copying the destination URL.</li>
+<li><strong>Stream capture:</strong> detected <code>.m3u8</code> and <code>.mpd</code> requests are listed in the popup and can be sent to Pulse as HLS/DASH downloads.</li>
+<li><strong>YouTube cookies:</strong> when you send a YouTube link or page, the browser YouTube and Google cookies travel with that task, so videos behind a sign-in check download with your existing browser session and no extra setup.</li>
+<li><strong>Popup:</strong> connection status, current page, an <strong>Add a link</strong> field, captured streams, active downloads and a takeover switch.</li>
+<li><strong>Shortcut:</strong> <kbd>Alt+Shift+P</kbd> sends the current page.</li>
+<li><strong>Domain exclusions:</strong> disable takeover for specific sites in the extension options.</li>
+</ul>
+<div class="doc-note">If Pulse is not running, the browser keeps the download as usual.</div>
+<h3>How the browser bridge works</h3>
+<p>Nothing about the extension talks to the internet unless you ask it to. Pulse runs a small WebSocket bridge bound to <code>127.0.0.1</code> only, trying ports 19527 through 19530 until one is free. The bridge accepts connections from Pulse's own extension origin (pinned by the public key in the Chrome manifest; Firefox gets its per-profile <code>moz-extension://</code> origin), and it checks the local Host header as well. Ordinary web pages cannot use either scheme, so a random site cannot use your browser extension as a back door into your download queue.</p>
+<p>When you send something, only that task carries the context it needs. Browser downloads arrive with their cookies, referrer and user agent attached. For YouTube links, the extension sends structured cookies for youtube.com and google.com instead of a raw header; Pulse stores them with the task, writes a temporary cookie file for yt-dlp during that run, and deletes the file when the run ends. Stream captures are kept per tab and cleared when the tab navigates or closes, which is why a stale stream disappears from the popup instead of haunting it.</p>
+<h3>Walkthrough: prove takeover works, in two minutes</h3>
+<ol>
+<li>Start Pulse and confirm browser integration is enabled in <strong>Settings → Tools → Browser extension</strong>.</li>
+<li>Open the extension popup and check that the status says <strong>Connected</strong>. If it says Offline, work through the troubleshooting list below before testing anything else.</li>
+<li>Start a small download in the browser (a few megabytes is plenty). With takeover on, the browser download should cancel almost immediately and an identical task should appear in Pulse with its cookies and referrer attached.</li>
+<li>Pause that Pulse task, then right-click a link on any page and use the Pulse context menu to send it manually. Both paths should now be proven: automatic for files, manual for everything else.</li>
+<li>Open a page with a video stream playing, open the popup, and confirm the detected <code>.m3u8</code> or <code>.mpd</code> stream is listed. Send it to Pulse and pick a quality when the HLS/DASH dialog opens.</li>
+</ol>
+<h3>Worked example: saving a whole forum thread</h3>
+<p>A thread you follow posts dozens of file links over weeks. Instead of copying each one by hand, highlight the links (or a block of text containing them), right-click, and choose <strong>Send selected links to Pulse</strong>. Pulse collects the targets from the page itself, so visible link text without the underlying URL still resolves correctly. Pair that with a domain exclusion for sites where you never want takeover, and the extension becomes quiet until you explicitly invoke it.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Offline in the popup is a checklist, not a mystery.</strong> Is Pulse running? Is browser integration on in Settings → Tools? Is the extension reloaded after the last app update? Does the port shown in Settings match a free bridge port? Work top-down; nine times out of ten it is step one or two.</li>
+<li><strong>Chrome re-downloading old history after a restart</strong> is the classic stale-history symptom. Reload the extension from <code>chrome://extensions</code>; takeover deliberately ignores completed and stale history entries, and a reload re-syncs that logic.</li>
+<li><strong>Downloads staying in the browser</strong> usually means takeover is off in the popup, the site is in your domain exclusions, or Pulse is not running at all. When Pulse is closed, the browser simply keeps the download, by design.</li>
+<li><strong>Firefox temporary add-ons vanish on restart.</strong> That is Firefox behavior for unsigned add-ons, not a Pulse failure. Reload from <code>about:debugging</code> whenever the popup goes quiet after a browser restart.</li>
+<li><strong>YouTube from the extension needs no cookie setup.</strong> Sending the watch page or using <kbd>Alt+Shift+P</kbd> forwards your logged-in browser cookies for that one task. Reserving manual cookies.txt workflows for links you paste directly into Pulse keeps both paths honest.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="android"><h2>Android app</h2>
+<p>Pulse for Android is a separate native app written in Kotlin (Jetpack Compose interface, OkHttp engine). Electron does not run on Android, so this is a purpose-built mobile app rather than the desktop app in a web view. The APK embeds the yt-dlp, FFmpeg and libtorrent engines for arm64 and x86_64, which is why it is comparatively large (about 160 MB).</p>
+<ul>
+<li><strong>Direct downloads:</strong> multi-connection HTTP(S) downloads with per-segment progress, pause and resume (Range requests), speed display, and merging of parts when a download completes.</li>
+<li><strong>Video and audio:</strong> paste a YouTube or other yt-dlp supported link to fetch its info and download the best video or MP3 audio.</li>
+<li><strong>Torrents:</strong> add magnet links or <code>.torrent</code> files, pick files, and watch progress, peers and seeds with the built-in libtorrent engine.</li>
+<li><strong>FTP and FTPS:</strong> browse a server, download files with resume, and upload files picked from the device. FTP tasks appear in the main download list.</li>
+<li><strong>Manhwa, podcasts and Nyaa:</strong> search Asura Scans chapters into organized folders, stream or download podcast episodes, and add Nyaa results to the torrent client.</li>
+<li><strong>Background work:</strong> a foreground service with a live progress notification keeps downloads going while you use other apps.</li>
+<li><strong>Share to Pulse:</strong> send a link from any app with the Android share sheet and Pulse offers to add it.</li>
+</ul>
+<h3>Where files go</h3>
+<p>Finished files are published to the public <strong>Downloads/Pulse</strong> folder (via MediaStore), or to a folder you pick yourself in <strong>Settings → Save location</strong>. Your choice is remembered across restarts; downloads stage in app-private storage and are moved when they complete. For YouTube sign-in checks, open the Video tab and use <strong>Sign in to YouTube</strong> inside the app, or import a <code>cookies.txt</code> file.</p>
+<h3>Installing and updating</h3>
+<p>Sideload the APK and allow installs from this source the first time: <strong>Settings → Apps → Special app access → Install unknown apps</strong>. Release builds are signed with a stable release key stored in GitHub Secrets, so updates install over previous Pulse versions. Builds before 1.0.64 used per-run debug keys; uninstall the old app once before installing 1.0.64 or newer.</p>
+<h3>Why the Android app is a separate build</h3>
+<p>Desktop Pulse is an Electron app: a Chromium window running a React interface with a Node.js main process doing the heavy lifting. Android cannot run that stack, so the phone app is a native Kotlin program with a Jetpack Compose interface and an OkHttp download engine, plus embedded yt-dlp, FFmpeg and libtorrent binaries for arm64 and x86_64. The consequence you feel is the roughly 160 MB APK size; the consequence you benefit from is that downloads run as a real Android foreground service with a live progress notification instead of hoping a background WebView survives.</p>
+<p>The mental model transfers almost one-to-one. Direct downloads use segmented Range requests with per-segment progress and merge when complete. Video uses the same embedded yt-dlp you would get on desktop. Torrents use libtorrent. FTP tasks join the same main list as everything else. The differences are mostly in security plumbing: finished files are staged in app-private storage, then published to the public <strong>Downloads/Pulse</strong> folder through MediaStore, or to your chosen <strong>Save location</strong> folder.</p>
+<h3>Walkthrough: first downloads on the phone</h3>
+<ol>
+<li>Install the APK (allow installs from this source once, under <strong>Settings → Apps → Special app access → Install unknown apps</strong>), then open Pulse and pick language and theme.</li>
+<li>For a direct file, paste the URL into the downloads library, or send the link to Pulse from any browser via the Android share sheet. Watch segmented progress appear, then check the finished file under <strong>Downloads/Pulse</strong>.</li>
+<li>For a video, open the Video tab, paste the link, and either sign in to YouTube inside the app or import a <code>cookies.txt</code> if the video demands it. Pick best quality or MP3 exactly as on desktop.</li>
+<li>For a torrent, add the magnet link or pick a <code>.torrent</code> file, choose files, and let the foreground service notification carry progress while you use other apps.</li>
+<li>Switch to the system Settings and confirm where Pulse is saving. If you chose a custom folder, verify one finished file actually landed there, because Android scoped storage surprises are easier to catch on file one than on file one hundred.</li>
+</ol>
+<h3>Worked example: commute listening</h3>
+<p>You follow a lecture series on YouTube. On the Video tab, queue the week's lectures as MP3 audio downloads instead of full video. They finish in a fraction of the data, publish to your chosen folder, and are ready before you leave. The same habit on desktop (audio-only mode) is described in the <a href="#video">Video and audio</a> section; the phone simply makes the storage saving matter more.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Updates must install over the old app.</strong> Release builds share a stable signing key from GitHub Secrets, so normal updates work. The one painful exception is builds before 1.0.64, which used per-run debug keys: uninstall the old app once before installing 1.0.64 or newer, and expect to re-add its downloads fresh afterwards.</li>
+<li><strong>If downloads stall when the screen locks,</strong> check whether your device's battery optimization is aggressive with Pulse. Exempting Pulse from battery optimization in Android Settings is the standard fix on heavily skinned devices; the foreground notification is your evidence that the service is alive.</li>
+<li><strong>Share sheet beats copy-paste.</strong> From any browser or app, the Android share target opens Pulse with the link ready. Fewer clipped URLs, fewer truncated links, fewer mistakes.</li>
+<li><strong>Podcast chapters and transcripts appear when the feed provides them.</strong> Feeds without Podcast 2.0 data still play and download normally; missing chapters are a publisher data gap, not an app failure.</li>
+<li><strong>Storage adds up quietly on a phone.</strong> The APK carries three engines. Periodically clear finished downloads you no longer need, especially full-quality video, before the next series arrives.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="multi-network"><h2>Multi-network downloads</h2>
+<p>On machines with more than one active network adapter, Pulse can spread direct HTTP connections across the adapters you choose, using round-robin distribution:</p>
+<ol>
+<li>Open <strong>Settings → General</strong>.</li>
+<li>Turn on <strong>Use multiple network adapters</strong>.</li>
+<li>Select two or more adapters and save.</li>
+</ol>
+<div class="doc-note">The option requires at least two active adapters. It applies to direct HTTP downloads, not to BitTorrent or proxy traffic, and turns off automatically while a proxy is configured. See the <a href="#proxy">Proxy</a> section.</div>
+<h3>How round-robin distribution helps (and when it cannot)</h3>
+<p>Ordinary multi-connection downloading already opens several connections, but they all leave through the same network adapter and the same route. Multi-network mode adds a second dimension: the connections are dealt round-robin across the adapters you selected, for example alternating between Wi-Fi and Ethernet. On a machine with two real uplinks (home broadband plus a phone tether, office LAN plus a second router), total throughput can rise because you are no longer limited to one path. On a machine where both adapters secretly share one uplink, the setting changes little, and Pulse correctly does nothing magical.</p>
+<p>The restriction list is short and worth memorizing, because every item explains a "why is this not applying" moment:</p>
+<ul>
+<li>It applies to <strong>direct HTTP downloads only</strong>. BitTorrent traffic has its own peer logic and is not spread this way.</li>
+<li>It <strong>turns off automatically while a proxy is configured</strong>, because proxied traffic must exit through the proxy, not through a raw adapter of your choosing.</li>
+<li>It needs <strong>at least two active adapters</strong> selected. One adapter, however fast, is just a normal download.</li>
+</ul>
+<h3>Walkthrough: two-uplink setup</h3>
+<ol>
+<li>Connect both networks first and confirm each one can browse the web on its own. Pulse distributes blindly; a captive-portal Wi-Fi that never authenticated will happily absorb its share of connections and stall them.</li>
+<li>Open <strong>Settings → General</strong>, enable <strong>Use multiple network adapters</strong>, and select the two adapters by name.</li>
+<li>Save, then start a large direct download. Watch total speed against your single-adapter baseline from the same source. If the total does not move, the bottleneck is the server or a shared uplink, not the setting.</li>
+<li>Turn the option off again if you later configure a proxy: the automatic override protects you from silently splitting traffic you intended to tunnel.</li>
+</ol>
+<h3>Example: the dorm-room second connection</h3>
+<p>Your dorm Ethernet is fast but capped per machine, while your phone hotspot has a generous allowance. Pulse over both adapters finishes a 10 GB dataset noticeably sooner than either path alone, because the file's connections alternate paths. The same setup on a home machine where Ethernet and Wi-Fi reach the same router gets you redundancy (a dropped Wi-Fi does not kill in-flight work) more than raw speed, which is still a fine reason to enable it.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Authenticate every network first.</strong> Hotel and campus Wi-Fi captive portals are the number one cause of "multi-network is slower" reports.</li>
+<li><strong>Do not expect it to accelerate torrents or proxied downloads.</strong> Those paths are excluded by design; see the <a href="#torrents">Torrents</a> and <a href="#proxy">Proxy</a> sections.</li>
+<li><strong>Adapter names are machine-specific.</strong> A profile exported from one computer keeps setting names that may not match another machine's adapters. Re-select adapters after importing settings on new hardware.</li>
+<li><strong>One adapter down is not a failure.</strong> Connections tied to a vanished adapter fail over through the remaining path on retry and resume logic; watch the task recover instead of canceling it at the first hiccup.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="media"><h2>Manhwa, Nyaa and podcasts</h2>
+<h3>Manhwa</h3>
+<p>Open <strong>Manhwa</strong> in the sidebar to search Asura Scans and explore a series' chapter list. Download one chapter, or select several; page images join the download queue and are organized under <code>Manhwa/&lt;series&gt;/&lt;chapter&gt;/</code>. Source availability can vary by network or region. Only download content you have the right to access.</p>
+<h3>Nyaa RSS</h3>
+<p>Open <strong>Nyaa RSS</strong> in the sidebar to load the live feed from <a href="https://nyaa.si/?page=rss">nyaa.si</a>. Search terms are passed to Nyaa's official RSS query, and each entry shows its category, size, seeders and leechers. Select <strong>Add torrent</strong> to send the entry to the built-in BitTorrent client, or open it on Nyaa for details. Save a search as a watch to get notifications about new results, with optional auto-download (see <a href="#torrents">Torrents and watch rules</a>). Availability may depend on your network or region; a VPN can help when the feed does not load.</p>
+<h3>Podcasts and Podcast 2.0</h3>
+<p>Open <strong>Podcasts</strong> in the sidebar to search shows through Castbox and load their public RSS feed. Each show has a built-in player and a download action: listen directly, or save episodes to <code>Podcasts/&lt;show&gt;/</code> in your download folder. Downloads only use the public RSS enclosure URL; DRM-protected or private feeds are not supported.</p>
+<p>Subscribe to a show with the bell button to get a toast and system notification when new episodes appear. Subscriptions never download automatically; open the show and stream or download the episodes you want.</p>
+<p>When a publisher provides the <a href="https://podcastindex.org/podcast-standards">Podcast 2.0</a> namespace, Pulse reads:</p>
+<ul>
+<li><strong>Episode numbering:</strong> season and episode numbers, plus trailer and bonus badges.</li>
+<li><strong>Chapters:</strong> chapter lists load on demand and can be clicked to jump to that point in the episode.</li>
+<li><strong>Transcripts:</strong> WebVTT, SRT, JSON, HTML and plain text open in the details panel. Click a cue to seek; the active cue is highlighted during playback.</li>
+<li><strong>People and funding:</strong> hosts, guests and other credited people, with support or donation links from the show or the episode.</li>
+<li><strong>Feed identity:</strong> the channel-level podcast GUID, funding, people and podcast metadata stay with the loaded feed.</li>
+</ul>
+<p>Transcript and chapter files are fetched only when you open them, limited in size, and cached for a short time.</p>
+<h3>Manhwa: how chapter downloads are organized</h3>
+<p>When you open a series on the Manhwa page, Pulse treats each chapter as an ordered set of page images. Downloading one chapter queues every page as an ordinary download task internally, then files them under <code>Manhwa/&lt;series&gt;/&lt;chapter&gt;/</code> inside your download folder, named in page order. That folder layout is deliberate: it survives any reader app you later point at it, and partial chapters are obvious at a glance because missing numbers leave gaps. Multi-select is the power feature here: tick ten chapters, queue them all, and let the queue work while you read chapter one from the browser or the app.</p>
+<h3>Nyaa watches: a feed that comes to you</h3>
+<p>The Nyaa page is a live window onto the official RSS feed, not a static list. Searching passes your terms to Nyaa's own RSS query, so results carry the category, leechers and seeders the feed publishes. Sending a result to Pulse is one click (<strong>Add torrent</strong>) because the entry already points at the <code>.torrent</code> URL your built-in client wants.</p>
+<p>Saved watches are where it gets interesting. A watch re-runs its search on your chosen interval, notifies you about new entries, and can auto-download them if you enable that option. The sane adoption ladder is: notifications only for a week (learn what the watch actually catches), then auto-download once the search is tight enough that its false positives are rare. Availability itself is regional: if the feed never loads on your network, that is usually your ISP or region filtering Nyaa, and a VPN is the standard workaround, not a Pulse setting.</p>
+<h3>Podcasts: streaming first, downloading second</h3>
+<p>Podcast support rests on plain RSS: Pulse searches shows through Castbox on desktop, loads the show's public feed, and exposes each episode's enclosure file for streaming in the built-in player or direct download to <code>Podcasts/&lt;show&gt;/</code>. By design it uses only the public enclosure URL, so DRM-locked or login-walled feeds cannot be rescued by the app, and honestly should not be.</p>
+<p>Subscribing with the bell button is a notification-only embrace: Pulse checks the feed, and when a new episode appears you get a toast and a system notification. Nothing downloads until you open the show and choose. That restraint is the feature: subscription libraries grow quietly without eating your disk, and storage decisions stay human.</p>
+<h3>Podcast 2.0 extras, explained</h3>
+<ul>
+<li><strong>Chapters</strong> are timestamped segments the publisher embeds. Pulse loads them on demand; click a chapter to jump the player to that moment, which turns a two-hour interview into a navigable document.</li>
+<li><strong>Transcripts</strong> arrive as WebVTT, SRT, JSON, HTML or plain text. They open in the details panel; clicking a cue seeks the player, and the active cue highlights as playback follows along. Files are fetched only when you open them, size-limited, and briefly cached, so browsing a hundred shows costs a hundred feed fetches, not a hundred transcript downloads.</li>
+<li><strong>People and funding</strong> surface hosts and guests credited by the publisher, plus support or donation links attached to the show or the specific episode. It is the modern podcast value exchange, rendered where you actually listen.</li>
+<li><strong>Numbering and badges</strong> (season, episode, trailer, bonus) come from the publisher namespace and sort your mental model of a back catalog better than raw titles do.</li>
+</ul>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Missing chapters or transcripts usually mean the feed lacks them.</strong> Pulse can only render Podcast 2.0 data the publisher provides. Check another episode or show before suspecting the app.</li>
+<li><strong>Manhwa sources move.</strong> If a series suddenly shows no chapters, the source site may have restructured. Availability varying by network and region is normal for these catalogs.</li>
+<li><strong>Auto-download watches deserve tight searches.</strong> Broad keywords plus auto-download is how a disk fills with near-identical releases. Narrow terms first, automate second.</li>
+<li><strong>Private podcast feeds are out of scope by design.</strong> Public RSS enclosure URLs only. If a feed needs a login token in the URL, consult the publisher's private feed instructions instead of forcing it.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="share"><h2>Pulse Share (local network sharing)</h2>
+<p>Pulse Share sends and receives files between Pulse on desktop and Android over your local network. No internet connection and no account are needed.</p>
+<ul>
+<li>It uses the LocalSend v2 protocol with multicast discovery on port <code>53317</code>, so Pulse devices also appear in LocalSend, and LocalSend devices appear in Pulse.</li>
+<li>Received files always ask for your approval first.</li>
+<li>Approved files land in the <code>PulseShared</code> folder.</li>
+</ul>
+<ol>
+<li>Connect both devices to the same local network and open <strong>Pulse Share</strong>.</li>
+<li>On the sending device, pick the files and choose the receiving device.</li>
+<li>Confirm the transfer on the receiving device.</li>
+</ol>
+<h3>How discovery works, and why LocalSend devices appear</h3>
+<p>Pulse Share speaks the LocalSend v2 protocol. Devices announce themselves with multicast traffic on UDP port 53317, so any Pulse install on your network (desktop or Android) becomes visible within moments, and, because the protocol is genuinely LocalSend, the same phone or laptop also shows up in the official LocalSend app and vice versa. No account, no cloud relay, no pairing codes: the protocol trusts the local network for discovery and adds a human confirmation step for the actual transfer.</p>
+<p>That confirmation step is the security model. Discovery is harmless (a device name on your LAN), but nothing arrives on disk until a person on the receiving device approves the file list. Received files are written under the <code>PulseShared</code> folder inside your download directory on desktop, and through Android's media publishing on the phone. If a transfer you did not initiate ever appears, decline it; you just witnessed why the prompt exists.</p>
+<h3>Walkthrough: send a folder from phone to laptop</h3>
+<ol>
+<li>Put both devices on the same Wi-Fi or LAN. Turn off any VPN that routes LAN traffic, and disable AP/client isolation on guest networks if your router offers the toggle.</li>
+<li>Open Pulse on both. On the phone, open Pulse Share and pick the photos or documents; on desktop, Pulse Share lists your phone by name.</li>
+<li>Send. On the laptop, review the incoming file list in the approval prompt and accept.</li>
+<li>Find the files in <code>PulseShared</code> inside your download folder. Try sending a second, larger batch to confirm sustained throughput is the LAN's, not the internet's: it should happily saturate local Wi-Fi.</li>
+</ol>
+<h3>Example: field-work day</h3>
+<p>You photographed equipment all day on your phone. Back at the desk, you open Pulse Share on the phone, select the day's folder, and send it to your laptop in one burst instead of juggling cloud uploads, cables, or a messenger compressing your images. The approval prompt on the laptop shows filenames before anything is written, so accidental selections are caught before they land.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>"No devices found" is almost always network separation.</strong> Different SSIDs, a guest network with client isolation, a VPN capturing LAN routes, or the devices on different VLANs will all hide peers. Same network, isolation off, VPN temporarily off: in that order.</li>
+<li><strong>Firewalls may ask once.</strong> macOS and Windows can prompt to allow Pulse on local network traffic. Allow it for private networks, or discovery will stay silent forever.</li>
+<li><strong>Approval is per transfer.</strong> Large or repeated sends are normal to approve each time. There is deliberately no silent auto-accept for strangers' devices that wander onto your Wi-Fi.</li>
+<li><strong>Pulse Share is LAN-only by design.</strong> It will not send across the internet. For remote devices, use your normal cloud or messaging channel, then Pulse handles the local last hop.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="github"><h2>GitHub browser</h2>
+<p>Open <strong>GitHub</strong> in the sidebar to search public repositories, download a repository ZIP for the default branch or a tag, and fetch release assets directly into the download queue.</p>
+<div class="doc-note">Add a personal access token in <strong>Settings → Tools → GitHub token</strong> to raise the GitHub API limit from 60 to 5,000 requests per hour. The token stays in your local Pulse state.</div>
+<h3>What the GitHub page is for</h3>
+<p>The GitHub page turns Pulse into a fast front door for open-source downloads. Search public repositories, grab a ZIP of the default branch or a specific tag, or pull release assets straight into the download queue without opening a browser download each time. For developers mirroring release binaries, or anyone who just wants the latest <code>.AppImage</code> of a tool they follow, that removes several tedious clicks per release.</p>
+<h3>Walkthrough: fetch a release asset</h3>
+<ol>
+<li>Open <strong>GitHub</strong> in the sidebar and search the repository by owner and name.</li>
+<li>Open the releases for that repository and find the version you want.</li>
+<li>Choose the asset for your platform by its filename suffix (for example <code>.exe</code> for Windows installers, <code>.AppImage</code> for Linux, <code>.dmg</code> for macOS) and send it to the queue.</li>
+<li>For a source snapshot instead, download the ZIP for the default branch or pick a tag's archive; it lands in your download folder like any other task.</li>
+</ol>
+<h3>Why the token setting matters</h3>
+<p>Unauthenticated GitHub API requests are limited to 60 per hour per IP address. A few evening release downloads can exhaust that on a shared connection, after which searches and asset lists fail with rate-limit errors that look like Pulse bugs. A personal access token raises the limit to 5,000 requests per hour. Create a token with no repository scopes on GitHub's developer settings, paste it into <strong>Settings → Tools → GitHub token</strong>, and search away. The token lives in your local Pulse state file, which is a fine place for a read-only token on your own machine and a reason not to share exported settings blindly (tokens are deliberately excluded from settings exports; see the Backup section).</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Rate-limit errors are not repository errors.</strong> If listings suddenly empty out partway through an evening, your hourly budget is gone. Add the token or wait for the hour to reset.</li>
+<li><strong>Asset names are contracts.</strong> Pulse's own releases follow predictable patterns (<code>Pulse-Setup-*.exe</code>, <code>Pulse-*-macos-universal.dmg</code>, <code>Pulse-*-android.apk</code>). When browsing other projects, match the suffix for your platform instead of grabbing the first file listed.</li>
+<li><strong>Source ZIPs are snapshots, not builds.</strong> A repository ZIP gives you code at a moment, not a ready-to-run installer. Use release assets when you want to run something tonight.</li>
+<li><strong>Private repositories need the token's access to match.</strong> A read-only token scoped narrowly will search public work beautifully and still (correctly) refuse private repositories it cannot see.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="proxy"><h2>Proxy support</h2>
+<p>Pulse can send its network traffic through an HTTP, HTTPS or SOCKS5 proxy. Open <strong>Settings → Proxy</strong>, enter the proxy address and save. Leave the field empty for a direct connection.</p>
+<table class="doc-table">
+<tr><th>Scheme</th><th>Example</th><th>Notes</th></tr>
+<tr><td><code>http://</code></td><td><code>http://127.0.0.1:8080</code></td><td>Used when the address has no scheme</td></tr>
+<tr><td><code>https://</code></td><td><code>https://proxy.example.com:8443</code></td><td>Encrypted connection to the proxy itself</td></tr>
+<tr><td><code>socks5://</code></td><td><code>socks5://127.0.0.1:1080</code></td><td>Resolves host names locally</td></tr>
+<tr><td><code>socks5h://</code></td><td><code>socks5h://127.0.0.1:1080</code></td><td>Resolves host names through the proxy</td></tr>
+</table>
+<p>Authentication is optional and can be embedded in the address:</p>
+<pre dir="ltr"><code>socks5://user:password@127.0.0.1:1080</code></pre>
+<p>Percent-encode special characters in the username or password, for example <code>@</code> becomes <code>%40</code>. <code>socks://</code> is accepted as an alias for <code>socks5://</code>. SOCKS4 is not supported.</p>
+<h3>Where the proxy applies</h3>
+<ul>
+<li>Direct HTTP and HTTPS downloads, including segmented transfers and resume.</li>
+<li>YouTube, HLS/DASH and other yt-dlp downloads, plus the yt-dlp installer.</li>
+<li>GitHub API requests, repository downloads and release assets.</li>
+<li>Podcast RSS feeds, artwork, audio previews, chapters and transcripts.</li>
+<li>Update checks and update downloads.</li>
+</ul>
+<div class="doc-note">BitTorrent traffic, including peer connections and trackers, stays direct. Pulse does not change the system proxy or the Chromium session proxy, and multi-network downloads turn off automatically while a proxy is configured.</div>
+<h3>How Pulse uses a proxy, in plain terms</h3>
+<p>When a proxy is configured, Pulse becomes a polite client of that proxy for almost everything except BitTorrent. Direct downloads (including segmented transfers and resume), yt-dlp traffic for video and HLS, the yt-dlp installer itself, GitHub API calls and asset downloads, podcast feeds, artwork, chapters and transcripts, and update checks all flow through the proxy you set in <strong>Settings → Proxy</strong>. Leave the field empty and connections go direct. That single switch is the whole user interface: one address field, saved, applied everywhere it should be.</p>
+<p>Two naming details trip people up. A bare address like <code>127.0.0.1:8080</code> is treated as HTTP. <code>socks5://</code> resolves hostnames locally on your machine, while <code>socks5h://</code> resolves them through the proxy, which matters when local DNS is blocked or poisoned: if names fail but raw IPs work, try the <code>h</code> variant. <code>socks://</code> is accepted as an alias for <code>socks5://</code>, and SOCKS4 is not supported at all.</p>
+<h3>Walkthrough: set up an authenticated SOCKS5 proxy</h3>
+<ol>
+<li>Open <strong>Settings → Proxy</strong>.</li>
+<li>Enter the address with credentials embedded: <code>socks5://user:password@127.0.0.1:1080</code> using your proxy's host and port.</li>
+<li>Percent-encode special characters first. A password containing <code>@</code> becomes <code>%40</code>, <code>:</code> becomes <code>%3A</code>, and so on, otherwise the parser cannot tell where user info ends and the host begins.</li>
+<li>Save, then make one small direct download and one video analysis. Both should behave exactly as before, now routed. If the direct download works but video analysis hangs, your proxy may be unreachable for yt-dlp's traffic pattern or blocked by a firewall rule; check the proxy service itself first.</li>
+<li>Remove the proxy by clearing the field. Multi-network mode, which auto-disabled while the proxy was set, becomes available again for direct downloads.</li>
+</ol>
+<h3>Example: work network with a required proxy</h3>
+<p>Your office requires an authenticated proxy for outbound traffic. Direct downloads from your desk would stall at the firewall, but with the proxy address in Settings, large files, updates and podcast feeds all flow through the sanctioned gateway, logged and permitted. Torrents still go direct, which on such a network usually means they simply do not connect; that is the network's policy expressing itself, not a Pulse limitation to debug.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Empty means direct, not broken.</strong> If someone cleared the field during troubleshooting, Pulse is doing exactly what it was told. Re-enter the address to restore routing.</li>
+<li><strong>Credentials are stored as plain text</strong> inside your local state file, because the address itself carries them. Treat <code>pulse-state.json</code> backups accordingly on shared machines.</li>
+<li><strong>Proxy overrides multi-network.</strong> With a proxy set, multi-adapter splitting switches off automatically. If multi-network seems to stop working after a proxy experiment, clear or disable the proxy first.</li>
+<li><strong>BitTorrent ignoring the proxy is by design.</strong> Peer and tracker traffic stays direct in Pulse. Remote trackers and peers treat proxying poorly anyway; if your network requires all traffic through a proxy, torrents will not flow, and no setting in Pulse changes that.</li>
+<li><strong>Test with the smallest download you have.</strong> Proxy typos announce themselves within seconds on a small file. Debugging against a 4 GB ISO wastes everyone's evening.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="settings"><h2>Settings, backup and local data</h2>
+<h3>Backup and restore</h3>
+<p><strong>Settings → Tools → Export settings</strong> saves a JSON copy of your preferences, rules, feeds, watches and subscriptions. <strong>Import settings</strong> restores that file on this or another machine. Cookies, passwords and GitHub tokens are intentionally excluded: add them again after importing.</p>
+<h3>Notifications and startup</h3>
+<ul>
+<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> shows a system notification with the task name and, for failures, the error detail. Notifications are best effort and depend on operating system support.</li>
+<li><strong>Start minimized to the tray at login</strong> keeps Pulse out of the way when the system starts it automatically; the tray icon still opens the main window.</li>
+<li><strong>Launch Pulse when the system starts</strong> controls auto-start itself (portable builds never enable it).</li>
+<li>The global speed limit lives in <strong>Settings → Bandwidth</strong> or in the status bar.</li>
+</ul>
+<h3>Where Pulse keeps your data</h3>
+<ul>
+<li>Settings and task state are stored in Electron's <code>userData</code> directory as <code>pulse-state.json</code>. Everything stays on your device; no account is required.</li>
+<li>Unfinished HTTP downloads use <code>.pulse-part</code> and <code>.pulse-meta</code> sidecar files next to the target file.</li>
+<li>Proxy settings live in the same state file. Embedded proxy credentials are saved as plain text, so treat backups of that file accordingly.</li>
+<li>Optional <code>yt-dlp</code> and <code>ffmpeg</code> binaries can be placed in <code>resources/bin/</code> to bundle them with the app. Otherwise Pulse discovers them from system paths or your user data folder, and can install yt-dlp from <strong>Settings → Tools</strong>.</li>
+</ul>
+<h3>What an export actually contains</h3>
+<p><strong>Export settings</strong> writes a single JSON file to a location you choose. It captures preferences (folders, language, theme, limits), queue definitions, RSS feeds, watch rules, subscriptions and similar bookkeeping: everything needed to recreate your working setup on a new machine. It deliberately leaves out secrets: cookies, passwords and GitHub tokens never enter the file, by design, so an exported backup is safe to move around in the ways backups usually move (cloud drives, USB sticks, email to yourself).</p>
+<p>The corollary matters on a fresh install: after importing, re-add the GitHub token and re-provide any cookies your workflows depend on. Import itself is a merge-minded restore of the exported state, not an installer; your downloaded files are untouched either way, because files live in your download folders, not inside the settings file.</p>
+<h3>Walkthrough: move to a new machine without losing your setup</h3>
+<ol>
+<li>On the old machine, open <strong>Settings → Tools → Export settings</strong> and save the JSON somewhere portable.</li>
+<li>Install Pulse on the new machine, open the same page, and choose <strong>Import settings</strong> with that file.</li>
+<li>Recheck machine-specific values: download folder path, network adapters for multi-network mode, and any proxy address that was local to the old network.</li>
+<li>Re-add your GitHub token and any browser-cookie workflows. Then queue one small download as a smoke test before migrating anything large.</li>
+</ol>
+<h3>How notifications and startup really behave</h3>
+<p>Completion notifications are best-effort system notifications: success shows the task name, failure shows the name plus the error detail, which is the difference between "something finished" and actionable information. They depend on operating system support and on the notification permission your OS grants, so a silent machine usually means permission or focus-mode settings, not a Pulse bug.</p>
+<p>Launch-at-startup registers an OS login item (Windows Run key or a Linux freedesktop autostart entry) for installed builds, and deliberately does nothing on portable Windows builds, where the temporary executable path would rot. <strong>Start minimized to the tray</strong> simply adds the hidden-start flag to that login item: the app is alive and working, the tray icon is your door back to the window. On macOS there is no in-app auto-start registration; add Pulse manually in <strong>System Settings → General → Login Items</strong> if you want the same effect. Full steps are in the <a href="#install-macos">Installing Pulse on macOS</a> section.</p>
+<h3>Where everything lives on disk</h3>
+<table class="doc-table">
+<tr><th>Thing</th><th>Location</th></tr>
+<tr><td>Settings and task state</td><td><code>pulse-state.json</code> inside Electron's <code>userData</code> folder for the app (on macOS: <code>~/Library/Application Support/pulse-download-manager</code>)</td></tr>
+<tr><td>Unfinished HTTP downloads</td><td><code>.pulse-part</code> and <code>.pulse-meta</code> sidecars next to the target file</td></tr>
+<tr><td>Shared files received</td><td><code>PulseShared</code> folder inside your download folder</td></tr>
+<tr><td>Torrent client state</td><td><code>torrents</code> folder inside the userData folder</td></tr>
+<tr><td>Optional bundled binaries</td><td><code>resources/bin/</code> in the installation (yt-dlp and ffmpeg)</td></tr>
+</table>
+<p>Two habits keep this tidy. First, treat the state file like a database: quit Pulse before copying it by hand. Second, never hand-edit sidecars to "fix" a download; the metadata is the resume map, and a corrupted map costs more than a clean retry.</p>
+<h3>Tips and common mistakes</h3>
+<ul>
+<li><strong>Imported settings keep old machine paths.</strong> Download folder, adapter names and local proxy addresses deserve a fresh look after any import.</li>
+<li><strong>Plain-text proxy credentials in the state file</strong> are the price of URL-embedded auth. Fine on a personal machine; worth knowing before you zip your profile for a friend to "try your settings".</li>
+<li><strong>Portable builds skip auto-start on purpose.</strong> If the login item matters to you, use the installed build instead of fighting the portable one's temporary path.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="troubleshooting"><h2>Troubleshooting</h2>
+<h3>YouTube bot detection</h3>
+<p>If YouTube asks you to confirm that you are not a bot:</p>
+<ol>
+<li>Update <code>yt-dlp</code> in <strong>Settings → Tools</strong>, and keep it newer than the 2025.11 release for JavaScript runtime support.</li>
+<li>Provide authentication: browser cookies from a logged-in browser, or a <code>cookies.txt</code> file exported with an extension such as "Get cookies.txt LOCALLY".</li>
+<li>Re-analyze the link.</li>
+</ol>
+<h3>Common issues</h3>
+<table class="doc-table">
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Browser extension shows Offline</td><td>Start Pulse, enable browser integration, reload the extension, and check the port in <strong>Settings → Tools</strong>.</td></tr>
+<tr><td>Chrome re-downloads old history</td><td>Reload the extension from <code>chrome://extensions</code> or <code>edge://extensions</code>. Takeover ignores completed downloads and stale history entries.</td></tr>
+<tr><td>Downloads stay in the browser</td><td>Turn on takeover in the popup, remove the site from domain exclusions, and make sure Pulse is running.</td></tr>
+<tr><td>HLS/DASH analysis fails</td><td>Update yt-dlp, install ffmpeg, and add the required Referer, User-Agent or Cookie.</td></tr>
+<tr><td>Multi-network is unavailable</td><td>Connect at least two active adapters, or disable the proxy, which takes priority over multi-network transfers.</td></tr>
+<tr><td>AppImage does not start</td><td>Install <code>fuse2</code> (<code>sudo pacman -S fuse2</code> on Arch), or run <code>./Pulse-*.AppImage --appimage-extract-and-run</code>.</td></tr>
+<tr><td>SmartScreen warning on Windows</td><td>Builds are unsigned; choose <strong>More info → Run anyway</strong>.</td></tr>
+<tr><td>Cookie database is locked</td><td>Close the browser before reading cookies, or use an exported <code>cookies.txt</code> file.</td></tr>
+<tr><td>Proxy downloads fail</td><td>Check the address, port and credentials in <strong>Settings → Proxy</strong>. Percent-encode special characters. SOCKS4 is not supported; use SOCKS5 or SOCKS5H.</td></tr>
+<tr><td>Speed is lower than expected</td><td>Raise the connection count or remove the speed limit in <strong>Settings → Bandwidth</strong>.</td></tr>
+</table>
+<h3>First-launch blocks</h3>
+<p>Windows builds are unsigned, so SmartScreen may warn on first run: choose <strong>More info → Run anyway</strong>. macOS builds are unsigned and not notarized, so Gatekeeper may block the first launch:</p>
+<ol>
+<li>Drag Pulse into <strong>Applications</strong> and try to open it once so macOS registers the block.</li>
+<li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll to the Security section, and click <strong>Open Anyway</strong> under the blocked message. Confirm with your password or Touch ID.</li>
+<li>Open Pulse again from Applications; it launches normally from now on.</li>
+</ol>
+<p>On older macOS versions without that button, right-click (or Control-click) Pulse in Applications and choose <strong>Open</strong>. Terminal alternative:</p>
+<pre dir="ltr"><code>xattr -dr com.apple.quarantine /Applications/Pulse.app</code></pre>
+<p>On Linux, make the AppImage executable with <code>chmod +x Pulse-*.AppImage</code>. Debian packages can also be converted with <code>debtap</code> on other distributions.</p>
+<h3>How to read a failure before fixing anything</h3>
+<p>Every failed task row carries a reason, and the reason is almost always the fix wearing a name tag. HTTP 404 means the address no longer resolves to a file at that location. HTTP 403 usually means the server wants specific headers, cookies, or a signed-in session. Timeouts and connection resets point at network path problems: proxy misconfiguration, captive portals, or a server that is simply gone. Bot-check failures from YouTube mean yt-dlp needs updating or authenticated cookies. Read the row, match it to the table below, and only then change a setting. Shotgun changes turn one diagnosable problem into three.</p>
+<h3>Decision guide: the four questions that fix most reports</h3>
+<ol>
+<li><strong>Does a small direct download work right now?</strong> If not, stop debugging the fancy feature and fix the network basics: connectivity, proxy field, global speed limit.</li>
+<li><strong>Did it ever work, and what changed?</strong> Updated yt-dlp, expired cookies, a restarted browser (Firefox temporary add-ons), or a moved download folder explain most "it broke yesterday" reports.</li>
+<li><strong>Is the failure about identity?</strong> Bot checks, 403s, and offline extension popups are authentication or session problems. Cookies, token limits, and bridge connections live here.</li>
+<li><strong>Is a higher-priority feature overriding this one?</strong> A configured proxy disables multi-network. A queue window holds scheduled downloads. A global speed limit caps everything. Check for an override before blaming the feature itself.</li>
+</ol>
+<h3>Worked example: YouTube suddenly shows a bot check</h3>
+<p>It worked last week; today every analysis fails with a bot confirmation. Walk the ladder: open <strong>Settings → Tools</strong> and update yt-dlp (sites change constantly, and Pulse can check automatically but a manual update is instant). Re-analyze. Still blocked? Your exported cookies have likely expired, exactly like a browser session would. Re-export <code>cookies.txt</code> from a logged-in browser, load it, and analyze once more. On Android, the equivalent is the Video tab's <strong>Sign in to YouTube</strong> flow or a fresh cookies import. If the link came from the browser extension, the extension forwards your current browser cookies per task, so a still-blocked result there usually means the browser session itself needs a fresh sign-in.</p>
+<h3>Worked example: the extension says Offline</h3>
+<p>Check in order: Pulse is running; <strong>Enable browser integration</strong> is on under Settings → Tools; the extension was reloaded after the last app update (extensions page → Reload); the status port in Settings is inside the 19527 to 19530 bridge range and free. In Firefox, also remember temporary add-ons are removed on browser restart: reload from <code>about:debugging</code> and the popup should light up again. Only after all four checks should you suspect a firewall or a port conflict, and the Settings page tells you which port Pulse actually bound.</p>
+<h3>Master checklist for slow speeds</h3>
+<ul>
+<li>Remove or raise the global limit in <strong>Settings → Bandwidth</strong> (and glance at the status bar, where the effective limit is visible).</li>
+<li>Raise the connection count for direct downloads; some servers reward more parallel ranges.</li>
+<li>If multi-network should be helping, verify two <em>active</em> adapters are selected and no proxy is configured (proxy wins by design).</li>
+<li>For torrents, judge by seeders, not hope: a healthy swarm is the speed limit.</li>
+<li>Test the same file from the same source at a different hour before concluding your connection changed; congestion is real and shared.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="development"><h2>Development and building from source</h2>
+<h3>Requirements</h3>
+<ul>
+<li>Node.js 20 or newer, with npm.</li>
+<li>Windows or Linux for desktop development.</li>
+<li>Optional: <code>yt-dlp</code> and <code>ffmpeg</code> for video, audio and HLS/DASH downloads. Pulse can install yt-dlp from <strong>Settings → Tools</strong> and detects ffmpeg from system paths or user data.</li>
+<li>For Android builds: JDK 17 and Android SDK 35.</li>
+</ul>
+<h3>Commands</h3>
+<table class="doc-table">
+<tr><th>Command</th><th>Purpose</th></tr>
+<tr><td><code>npm install</code></td><td>Install dependencies</td></tr>
+<tr><td><code>npm run dev</code></td><td>Start the app in development mode</td></tr>
+<tr><td><code>npm run typecheck</code></td><td>Run TypeScript checks</td></tr>
+<tr><td><code>npm run build</code></td><td>Build the production app</td></tr>
+<tr><td><code>npm start</code></td><td>Run the built app</td></tr>
+<tr><td><code>npm run dist:win</code></td><td>Build the Windows NSIS installer and portable build</td></tr>
+<tr><td><code>npm run dist:linux</code></td><td>Build the Linux AppImage and .deb package</td></tr>
+<tr><td><code>npm run dist:mac</code></td><td>Build the macOS universal DMG and ZIP (run on macOS)</td></tr>
+<tr><td><code>./gradlew assembleDebug</code> (in <code>android/</code>)</td><td>Build the Android APK (needs JDK 17 and Android SDK 35)</td></tr>
+</table>
+<p>Build output is written to <code>dist/</code>. For a signed Android release build, place a keystore at <code>android/app/pulse-release.keystore</code>, set <code>ANDROID_KEYSTORE_PASSWORD</code>, <code>ANDROID_KEY_PASSWORD</code> and <code>ANDROID_KEY_ALIAS</code>, then run <code>./gradlew assembleRelease</code>.</p>
+<h3>Project structure</h3>
+<pre dir="ltr"><code>src/
+  main/       Electron main process: HTTP, YouTube, torrent engines, queue, persistence
+  preload/    Secure window.pulse bridge
+  renderer/   React and Tailwind UI
+  shared/     Types and IPC contracts
+extension/    Chrome, Edge and Firefox extension (Manifest V3)
+resources/    App icons and optional bundled binaries
+docs/         Screenshots and documentation assets
+.github/      CI and release workflows</code></pre>
+<h3>Contributing</h3>
+<ul>
+<li>Run <code>npm run typecheck</code> and <code>npm run build</code> before opening a pull request.</li>
+<li>Keep changes focused and describe the behavior you changed.</li>
+<li>When you add or change UI text, update all four locales in <code>src/renderer/src/i18n.ts</code> and <code>src/renderer/src/queueI18n.ts</code>, and the extension locales in <code>extension/_locales/</code>.</li>
+<li>For security-sensitive reports, contact the maintainer privately instead of opening a public issue.</li>
+</ul>
+<h3>How the pieces fit while developing</h3>
+<p>The codebase splits along Electron's own fault lines. The <strong>main process</strong> (<code>src/main</code>) owns everything that touches the operating system: the HTTP engine, yt-dlp integration, the torrent client, queues, scheduling, persistence to <code>pulse-state.json</code>, proxies, and the browser bridge. The <strong>preload</strong> script exposes a narrow, typed <code>window.pulse</code> bridge; the renderer never touches Node directly. The <strong>renderer</strong> (<code>src/renderer</code>) is the React and Tailwind interface you see, and <code>src/shared</code> holds the types and IPC contracts both sides share. The <strong>extension</strong> folder is the Manifest V3 browser extension, and <code>resources</code> carries icons and any optional bundled binaries.</p>
+<p>That split explains most development workflows. A settings change starts as a type in <code>shared</code>, lands in the store defaults, gets a main-process handler, a preload method, and finally a control in the React UI, with localized strings in all four locales. A download-engine change, by contrast, may never touch the renderer at all. Match the layer to the bug before opening files everywhere.</p>
+<h3>Walkthrough: first local run</h3>
+<ol>
+<li>Install Node.js 20 or newer, then run <code>npm install</code> in the repository root.</li>
+<li>Run <code>npm run dev</code> for the development build with live reload. The app window opens against your real userData profile, so development state and daily-driver state are the same state; be careful with experimental settings.</li>
+<li>Run <code>npm run typecheck</code> before and after changes. Most cross-layer mistakes (a renamed IPC channel, a mismatched setting shape) surface here in seconds instead of at runtime.</li>
+<li>Run <code>npm run build</code> for the production bundle, then <code>npm start</code> to execute exactly what would ship.</li>
+<li>For packaging smoke tests, use the platform script: <code>npm run dist:win</code> (NSIS installer plus portable), <code>npm run dist:linux</code> (AppImage and .deb), or <code>npm run dist:mac</code> on a Mac (universal DMG and ZIP). Output lands in <code>dist/</code>.</li>
+</ol>
+<h3>Android build path</h3>
+<p>The Android app lives in <code>android/</code> as a separate Gradle project. Install JDK 17 and Android SDK 35, then run <code>./gradlew assembleDebug</code> inside that folder for a sideloadable debug APK at <code>android/app/build/outputs/apk/debug/</code>. Release builds are produced by CI with a stable signing key from GitHub Secrets; locally, place your keystore at <code>android/app/pulse-release.keystore</code> and set <code>ANDROID_KEYSTORE_PASSWORD</code>, <code>ANDROID_KEY_PASSWORD</code> and <code>ANDROID_KEY_ALIAS</code> before running <code>./gradlew assembleRelease</code>. The release workflow reads the version from the root <code>package.json</code> and passes it through, so version bumps belong in one place.</p>
+<h3>Where state and binaries live in development</h3>
+<p>Settings and task state persist to <code>pulse-state.json</code> in Electron's <code>userData</code> directory, unfinished HTTP downloads use <code>.pulse-part</code> and <code>.pulse-meta</code> sidecars, and proxy credentials rest in that same state file as plain text. Optional <code>yt-dlp</code> and <code>ffmpeg</code> binaries can be dropped into <code>resources/bin/</code> to bundle them with the app; otherwise Pulse discovers them from system paths or user data, and can install yt-dlp from <strong>Settings → Tools</strong>. The global speed limit is available in <strong>Settings → Bandwidth</strong> or from the status bar, which makes it a handy first suspect in "why is dev slow" mysteries.</p>
+<h3>Contributing without breaking the four-language promise</h3>
+<ul>
+<li>Run <code>npm run typecheck</code> and <code>npm run build</code> before opening a pull request; CI will run them again on every platform.</li>
+<li>Keep changes focused, and describe the behavior you changed in the pull request, not just the files.</li>
+<li>Any UI text change must land in all four locales: <code>src/renderer/src/i18n.ts</code>, <code>src/renderer/src/queueI18n.ts</code>, and the extension locales under <code>extension/_locales/</code>. A string added in English only is a bug users in three languages will meet.</li>
+<li>Never silently downgrade media quality or format size to make a test pass; if a requested format is unavailable, surface that honestly, matching the app's behavior in the video section.</li>
+<li>For security-sensitive reports, contact the maintainer privately instead of opening a public issue.</li>
+</ul>
+    </section>
+
+    <section class="doc-section reveal" id="license"><h2>License and credits</h2>
+<p>Pulse is free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). Copyright (C) 2026 TheGreatAzizi. See the <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/blob/main/LICENSE">LICENSE</a> file for the full text; you can redistribute it and modify it under the terms of the GPL-3.0.</p>
+<p>Pulse is built with <a href="https://www.electronjs.org/">Electron</a>, <a href="https://react.dev/">React</a>, <a href="https://www.typescriptlang.org/">TypeScript</a>, <a href="https://vite.dev/">Vite</a>, <a href="https://tailwindcss.com/">Tailwind CSS</a>, <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>, <a href="https://webtorrent.io/">WebTorrent</a> and <a href="https://github.com/websockets/ws">ws</a>. The Android app uses Kotlin, Jetpack Compose, OkHttp and libtorrent.</p>
+<p>Batch download support was inspired by <a href="https://github.com/mamfan">@mamfan</a> and the original <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/pull/8">pull request #8</a>. Thank you for the idea and the groundwork.</p>
+<p>The bundled <a href="https://github.com/rastikerdar/vazirmatn">Vazirmatn</a> Persian font is copyright 2015 The Vazirmatn Project Authors and is licensed under the SIL Open Font License 1.1.</p>
+<h3>What the GPL choice means for you</h3>
+<p>Pulse is free software under the GNU General Public License v3.0 or later. In practical terms: you may use, study, share and modify Pulse, and if you redistribute modified versions you must keep them under the same license with source available. The full legal text lives in the <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/blob/main/LICENSE">LICENSE</a> file in the repository; this page is a summary, not a substitute for it.</p>
+<p>Copyright (C) 2026 TheGreatAzizi covers the Pulse codebase. Third-party components keep their own licenses: Electron, React, TypeScript, Vite and Tailwind CSS (MIT), yt-dlp (Unlicense), WebTorrent (MIT) and ws (MIT) on desktop; Kotlin, Jetpack Compose, OkHttp and libtorrent in the Android app. The bundled Vazirmatn Persian font (copyright 2015 The Vazirmatn Project Authors) is licensed under the SIL Open Font License 1.1, with its license text included in the source tree and in packaged builds.</p>
+<h3>Credits, and how to help</h3>
+<p>Batch download support, one of Pulse's everyday conveniences, was inspired by <a href="https://github.com/mamfan">@mamfan</a> and the original <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/pull/8">pull request #8</a>. Thank you for the idea and the groundwork; the queue you download into today grew from that contribution.</p>
+<p>The most useful help needs no code at all: star the repository, report bugs with the exact error text from the failed task row, and share Pulse with people who still wrestle downloads one browser tab at a time. Financial support is optional and described on the <a href="../#support">support section</a> of the overview page.</p>
+    </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="../assets/icon.png" alt="" width="26" height="26" style="border-radius:7px">
+      <span>© <span data-year></span> Pulse Download Manager · GPL-3.0-or-later</span>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a href="./" aria-current="page">Documentation</a>
+      <span class="lang-switch"><strong>English</strong> ·
+      <a data-lang-link href="../fa/docs/">فارسی</a> ·
+      <a data-lang-link href="../ja/docs/">日本語</a> ·
+      <a data-lang-link href="../ru/docs/">Русский</a></span>
+    </nav>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite">Address copied</div>
+
+<script src="../assets/site.js" defer></script>
+</body>
+</html>
