@@ -168,7 +168,7 @@
     transition:transform .35s ease;
     animation:glowPulse 6.5s ease-in-out infinite;
   }
-  .reveal.in.shot-frame{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  .js .reveal.in.shot-frame{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
   .shot-frame.tilting{transition:transform .12s ease-out}
   @keyframes glowPulse{
     0%,100%{box-shadow:0 42px 110px rgba(0,0,0,.6),0 0 130px rgba(59,130,246,.16),inset 0 1px 0 rgba(255,255,255,.08)}
@@ -336,9 +336,11 @@
   }
   #toast.show{transform:translate(-50%,0);opacity:1}
 
-  .reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s ease}
-  .reveal.in{opacity:1;transform:none}
-  .reveal.in.shot-frame{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  .reveal{transition:opacity .65s ease,transform .65s ease}
+  .js .reveal{opacity:0;transform:translateY(22px)}
+  .js .reveal.in{opacity:1;transform:none}
+  .reveal-failsafe .reveal{opacity:1 !important;transform:none !important}
+  .js .reveal.in.shot-frame{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
 
   @media (max-width:900px){
     .grid{grid-template-columns:repeat(2,1fr)}
@@ -547,10 +549,22 @@
     .brand{font-size:1rem}
   }
 
+  /* Mobile performance: cheaper rendering on small screens */
+  @media (max-width:768px){
+    .blob{filter:blur(48px);animation:none}
+    .blob.b2,.blob.b3{display:none}
+    .blob.b1{opacity:.38}
+    header,.btn-ghost,.badge,.stat,.card,.dl-card,.support-box,.doc-section,.to-top,.lightbox{backdrop-filter:none;-webkit-backdrop-filter:none}
+    header{background:rgba(7,11,22,.9)}
+    .shot-frame{animation:none}
+    .shot-frame::before,.shot-frame::after,.support-box::after{animation:none}
+    h1 .grad,.btn-primary,.sec-head h2::after,.badge,.badge .dot{animation:none}
+  }
+
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .reveal{transition:none;opacity:1;transform:none}
-    .reveal.in.shot-frame{transform:none}
+    .js .reveal{transition:none;opacity:1;transform:none}
+    .js .reveal.in.shot-frame{transform:none}
     .blob.b1,.blob.b2,.blob.b3,.marquee-track,.shot-frame,.btn-primary,h1 .grad,.badge,.badge .dot,
     .shot-frame::before,.shot-frame::after,.support-box::after,.float-shape,.sec-head h2::after{animation:none !important}
     .card:hover,.dl-card:hover,.stat:hover,figure.shot:hover,.wallet:hover,.btn:hover{transform:none}

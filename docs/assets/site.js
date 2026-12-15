@@ -1,4 +1,5 @@
 (function(){
+  window.__pulseReady = true;
   var REPO = "TheGreatAzizi/Pulse-Download-Manager";
   var L = {
     en: { latest: "Latest release", copied: "Address copied", fail: "Copy failed, select the address manually", platforms: "Windows · macOS · Linux · Android · Browser extension", top: "Back to top", lbClose: "Close", lbPrev: "Previous", lbNext: "Next" },
@@ -10,6 +11,8 @@
   var t = L[lang] || L.en;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var finePointer = window.matchMedia("(pointer: fine)").matches;
+  var smallScreen = window.matchMedia("(max-width: 767px)").matches;
+  var lowPower = smallScreen || (navigator.connection && navigator.connection.saveData) || ((navigator.hardwareConcurrency || 8) <= 4);
 
   /* Latest release assets */
   var patterns = {
@@ -20,7 +23,7 @@
     chrome: /Chrome-Extension.*\.zip$/i,
     firefox: /Firefox-Extension.*\.zip$/i
   };
-  fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { "Accept": "application/vnd.github+json" } })
+  if (document.querySelector("[data-asset]")) fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { "Accept": "application/vnd.github+json" } })
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(rel){
       if (!rel) return;
@@ -206,8 +209,8 @@
 
   /* ---------- Extra effects ---------- */
 
-  /* Floating particles with connecting lines */
-  if (!reduced) {
+  /* Floating particles with connecting lines (skipped on small or low-power devices) */
+  if (!reduced && !lowPower) {
     var pc = document.createElement("canvas");
     pc.id = "particles";
     pc.setAttribute("aria-hidden", "true");
@@ -220,7 +223,7 @@
       pc.width = pw * dpr; pc.height = ph * dpr;
       pc.style.width = pw + "px"; pc.style.height = ph + "px";
       pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.min(85, Math.floor(pw / 16));
+      var count = Math.min(60, Math.floor(pw / 22));
       parts = [];
       for (var i = 0; i < count; i++) {
         parts.push({ x: Math.random() * pw, y: Math.random() * ph, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.6 + 0.6 });
@@ -258,7 +261,7 @@
   }
 
   /* Floating shapes with mouse parallax in the hero */
-  if (!reduced) {
+  if (!reduced && !smallScreen) {
     var heroEl = document.querySelector(".hero");
     if (heroEl) {
       var SHAPES = [
@@ -295,8 +298,8 @@
     }
   }
 
-  /* Text scramble decode effect on headings */
-  if (!reduced) {
+  /* Text scramble decode effect on headings (desktop only) */
+  if (!reduced && !smallScreen) {
     var CHARSETS = {
       en: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#@%&",
       fa: "ابپتثجچحخدذرزژسشصضطظعغفقکلمنوهی",
