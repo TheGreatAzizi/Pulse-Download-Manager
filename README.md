@@ -5,6 +5,13 @@
 <h1 align="center">Pulse Download Manager</h1>
 
 <p align="center">
+  <a href="README.md"><strong>English</strong></a> ·
+  <a href="README.fa.md">فارسی</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
   <strong>One desktop app for downloads, streams, torrents and more.</strong><br>
   Fast, local-first and open source. Available for Windows, macOS, Linux and Android.
 </p>
@@ -25,7 +32,7 @@
 <p align="center">
   <a href="#features">Features</a> |
   <a href="#screenshots">Screenshots</a> |
-  <a href="#what-you-can-do">What you can do</a> |
+  <a href="#getting-started">Getting started</a> |
   <a href="#download">Download</a> |
   <a href="#browser-extension">Browser extension</a> |
   <a href="#multi-network-downloads">Multi-network</a> |
