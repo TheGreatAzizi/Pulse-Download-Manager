@@ -496,6 +496,57 @@
     .guides-grid{grid-template-columns:1fr}
   }
 
+  /* Responsive refinements: calculated sizing for small screens */
+  .nav-cta,.brand,.langs{flex-shrink:0}
+  .copy-btn{min-height:44px}
+  .langs a{display:flex;align-items:center;min-height:36px}
+  .lang-switch a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;line-height:1.35}
+  .doc-section p,.doc-section li{overflow-wrap:break-word}
+  .doc-section code{overflow-wrap:anywhere}
+  @media (max-width:1020px){
+    .nav-links{display:none}
+    .langs{margin-inline-start:auto}
+  }
+  @media (max-width:640px){
+    .wrap{padding-inline:18px}
+    .docs-layout{padding:44px 18px 12px}
+    section{padding-top:64px}
+    .hero{padding-top:60px}
+    .hero-cta{flex-direction:column;align-items:center}
+    .hero-cta .btn{width:min(100%,320px);justify-content:center}
+    .btn{min-height:44px}
+    .dl-card .btn{width:100%;justify-content:center;min-height:48px}
+    .stat{padding:20px 14px}
+    .stat b{font-size:1.4rem}
+    .shot-bar em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .wallet code{font-size:.82rem}
+    .docs-search input{font-size:16px}
+    .docs-side a{min-height:44px;display:flex;align-items:center}
+    .doc-section{padding:26px 20px}
+    .doc-table{table-layout:fixed}
+    .doc-table th,.doc-table td{padding:9px 10px;font-size:.88rem;overflow-wrap:anywhere;word-break:break-word}
+    .marquee{margin-top:48px}
+    footer .foot nav{gap:14px}
+    .to-top{bottom:20px;inset-inline-end:20px;width:48px;height:48px}
+    #toast{max-width:calc(100vw - 36px);text-align:center;line-height:1.45}
+    .lb-btn{width:44px;height:44px}
+    .lb-prev{inset-inline-start:10px}
+    .lb-next{inset-inline-end:10px}
+    .lightbox figure{padding:0 12px}
+  }
+  @media (max-width:480px){
+    h1{font-size:2rem}
+    .docs-hero h1{font-size:1.85rem}
+    .hero p.lead{font-size:1rem}
+  }
+  @media (max-width:400px){
+    h1{font-size:1.85rem}
+    .docs-hero h1{font-size:1.7rem}
+    .stat b{font-size:1.25rem}
+    .card,.dl-card,.stat{padding:22px 18px}
+    .brand{font-size:1rem}
+  }
+
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .reveal{transition:none;opacity:1;transform:none}
