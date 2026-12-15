@@ -141,7 +141,11 @@
     });
   }
   if (!reduced) {
-    window.addEventListener("scroll", function(){ requestAnimationFrame(revealCheck); }, { passive: true });
+    var revealTimer = null;
+    window.addEventListener("scroll", function(){
+      if (revealTimer) return;
+      revealTimer = setTimeout(function(){ revealTimer = null; revealCheck(); }, 120);
+    }, { passive: true });
     revealCheck();
   }
 
@@ -423,7 +427,7 @@
 
   /* Gentle scroll parallax on the hero screenshot */
   var heroFrame = document.querySelector(".shot-frame");
-  if (heroFrame && !reduced) {
+  if (heroFrame && !reduced && !smallScreen) {
     window.addEventListener("scroll", function(){
       var y = window.scrollY || 0;
       if (y < 1000) heroFrame.style.translate = "0px " + (y * 0.05).toFixed(1) + "px";
@@ -496,7 +500,9 @@
       spyTicking = false;
     }
     window.addEventListener("scroll", function(){
-      if (!spyTicking) { spyTicking = true; requestAnimationFrame(spyUpdate); }
+      if (spyTicking) return;
+      spyTicking = true;
+      setTimeout(function(){ spyUpdate(); }, 120);
     }, { passive: true });
     spyUpdate();
   }
