@@ -208,6 +208,11 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Batch links:</strong> paste several URLs at once to queue them together.</li>
 <li><strong>Global speed limit:</strong> set it in <strong>Settings → Bandwidth</strong> or from the status bar when you want Pulse to stay quieter on the network.</li>
 </ul>
+<h3>Automatic retry and type folders</h3>
+<ul>
+<li><strong>Automatic retry:</strong> <strong>Settings → General → Retry failed downloads automatically</strong> is on by default. Downloads that fail with a network error are retried up to 5 times with growing waits: 15 seconds, 45 seconds, 2 minutes, 5 minutes and 10 minutes. While a retry is pending, no failure notification appears. Pausing, canceling or removing the task, or quitting Pulse, cancels the pending retry. Expired links and FTP uploads are not retried automatically.</li>
+<li><strong>Type folders:</strong> <strong>Settings → General → Organize completed files</strong> is on by default for new installs and moves finished files into <code>video</code>, <code>audio</code>, <code>image</code>, <code>archive</code>, <code>document</code>, <code>app</code> or <code>other</code> folders inside your download folder (or the post-download folder you chose). A matching organize rule picks its own folder instead. Existing saved settings are left as they are, so you can switch this on or off at any time.</li>
+</ul>
 <h3>Named queues with time windows</h3>
 <p>Open <strong>Manage queues</strong> in the sidebar to organize work. Each named queue can have:</p>
 <ul>
@@ -445,9 +450,10 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Manhwa, podcasts and Nyaa:</strong> search Asura Scans chapters into organized folders, stream or download podcast episodes, and add Nyaa results to the torrent client.</li>
 <li><strong>Background work:</strong> a foreground service with a live progress notification keeps downloads going while you use other apps.</li>
 <li><strong>Share to Pulse:</strong> send a link from any app with the Android share sheet and Pulse offers to add it.</li>
+<li><strong>Automatic folders:</strong> completed files are sorted into video, audio, image, archive, document, app and other folders by default. Turn off <strong>Settings → General → Organize downloads into type folders</strong> if you prefer one flat folder.</li>
 </ul>
 <h3>Where files go</h3>
-<p>Finished files are published to the public <strong>Downloads/Pulse</strong> folder (via MediaStore), or to a folder you pick yourself in <strong>Settings → Save location</strong>. Your choice is remembered across restarts; downloads stage in app-private storage and are moved when they complete. For YouTube sign-in checks, open the Video tab and use <strong>Sign in to YouTube</strong> inside the app, or import a <code>cookies.txt</code> file.</p>
+<p>Finished files are published to the public <strong>Downloads/Pulse</strong> folder (via MediaStore), or to a folder you pick yourself in <strong>Settings → Save location</strong>. Your choice is remembered across restarts; downloads stage in app-private storage and are moved when they complete. For YouTube sign-in checks, open the Video tab and use <strong>Sign in to YouTube</strong> inside the app, or import a <code>cookies.txt</code> file. With <strong>Settings → General → Organize downloads into type folders</strong> on (the default), each completed file goes into a <code>video</code>, <code>audio</code>, <code>image</code>, <code>archive</code>, <code>document</code>, <code>app</code> or <code>other</code> subfolder. The built-in group folders are preserved: <code>Audio</code> and <code>Video</code> already match their type folder, while <code>Podcasts</code>, <code>Torrents</code>, <code>FTP</code> and <code>Shared</code> sit inside the matching type folder.</p>
 <h3>Installing and updating</h3>
 <p>Sideload the APK and allow installs from this source the first time: <strong>Settings → Apps → Special app access → Install unknown apps</strong>. Release builds are signed with a stable release key stored in GitHub Secrets, so updates install over previous Pulse versions. Builds before 1.0.64 used per-run debug keys; uninstall the old app once before installing 1.0.64 or newer.</p>
 <h3>Why the Android app is a separate build</h3>
@@ -653,10 +659,12 @@ open /Applications/Pulse.app</code></pre>
 <p><strong>Settings → Tools → Export settings</strong> saves a JSON copy of your preferences, rules, feeds, watches and subscriptions. <strong>Import settings</strong> restores that file on this or another machine. Cookies, passwords and GitHub tokens are intentionally excluded: add them again after importing.</p>
 <h3>Notifications and startup</h3>
 <ul>
-<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> shows a system notification with the task name and, for failures, the error detail. Notifications are best effort and depend on operating system support.</li>
+<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> shows a system notification with the task name and, for failures, the error detail. Notifications are best effort and depend on operating system support. When <strong>Retry failed downloads automatically</strong> is on, failure notifications are held while a retry is pending.</li>
 <li><strong>Start minimized to the tray at login</strong> keeps Pulse out of the way when the system starts it automatically; the tray icon still opens the main window.</li>
 <li><strong>Launch Pulse when the system starts</strong> controls auto-start itself (portable builds never enable it).</li>
 <li>The global speed limit lives in <strong>Settings → Bandwidth</strong> or in the status bar.</li>
+<li><strong>Settings → General → Retry failed downloads automatically</strong> retries network failures up to 5 times with growing waits; see the <a href="#downloads">Downloads</a> section for details.</li>
+<li><strong>Settings → General → Organize completed files</strong> sorts finished files into video, audio, image, archive, document, app and other folders, on by default for new installs.</li>
 </ul>
 <h3>Where Pulse keeps your data</h3>
 <ul>

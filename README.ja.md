@@ -98,6 +98,7 @@ Pulse は無料のオープンソースソフトウェアで、開発はメン�
 | Pulse Share | デスクトップと Android の Pulse 間で、ローカルネットワーク経由でファイルを送受信できます。インターネットもアカウントも不要です。LocalSend v2 プロトコル（ポート 53317 でのマルチキャスト検出）を使用するため、Pulse のデバイスは LocalSend にも表示され、その逆も同様です。受信したファイルは、最初に承認を求められてから PulseShared フォルダーに保存されます |
 | ネットワーク | HTTP、HTTPS、SOCKS5、SOCKS5H プロキシ対応（認証はオプション） |
 | 自動化 | ダウンロードごとのスケジュール、Torrent RSS と Nyaa のウォッチルール（自動ダウンロードはオプション）、設定のエクスポートとインポート |
+| 自動再試行とフォルダー整理 | ネットワークエラーで失敗したダウンロードを待ち時間を延ばしながら最大 5 回再試行します。完了したファイルを video、audio、image、archive、document、app、other フォルダーに整理します |
 | デスクトップ体験 | 4 言語、ペルシア語 RTL、Vazirmatn、ライトテーマとダークテーマ、通知、トレイ、最小化起動、すべて一時停止、一括操作、アプリ内アップデート |
 | プライバシー | `127.0.0.1` 上のローカル WebSocket ブリッジ、拡張機能オリジンの固定、アカウント不要 |
 
@@ -321,11 +322,12 @@ Pulse には、`android/` フォルダーに Kotlin で書かれたネイティ�
 - **Manhwa：** Asura Scans を検索し、シリーズを開き、チャプターをページごとに整理されたフォルダーへダウンロードします。
 - **ポッドキャスト：** Apple Podcasts を検索し、エピソードを閲覧し、アプリ内でエピソードをストリーミングするかダウンロードします。
 - **Nyaa RSS：** 公式 Nyaa フィードを閲覧・検索し、結果を内蔵のトレントクライアントに追加するか、マグネットリンクをコピーするか、ページを開きます。
+- **自動フォルダー：** 完了したファイルは既定で video、audio、image、archive、document、app、other の各フォルダーに分類されます。一つのフォルダーにまとめたい場合は **Settings → General → Organize downloads into type folders** をオフにします。
 - **バックグラウンドで実行：** ライブ進行状況通知を備えたフォアグラウンドサービスにより、他のアプリを使用している間もダウンロードが続行されます。
 - **Share to Pulse：** Android の共有シートから任意のアプリのリンクを送信すると、Pulse が追加を提案します。
 - **言語：** 英語、ペルシア語（RTL）、日本語、ロシア語。ライト、ダーク、システムのテーマに対応。
 
-完了したファイルは、デバイス上の公開 `Downloads/Pulse` フォルダー（MediaStore 経由）に保存されるか、**Settings → Save location** で自分で選んだフォルダーに保存されます（選択内容は再起動後も記憶されます。ダウンロードはアプリ専用ストレージに一時保存され、完了時にそこへ移動されます）。YouTube のサインイン確認では、Video タブを開いて **Sign in to YouTube** でアプリ内にログインするか、cookies.txt ファイルをインポートします。Cookie はデバイスに保存され、そのダウンロードのために yt-dlp に渡されます。トレントファイルはダウンロード開始前に選択でき、ポッドキャストのエピソードは、フィードが提供している場合にチャプターとトランスクリプトを表示します。APK は yt-dlp、FFmpeg、libtorrent を arm64 と x86_64 向けに埋め込んでいるため、比較的大きくなっています（約 160 MB）。
+完了したファイルは、デバイス上の公開 `Downloads/Pulse` フォルダー（MediaStore 経由）に保存されるか、**Settings → Save location** で自分で選んだフォルダーに保存されます（選択内容は再起動後も記憶されます。ダウンロードはアプリ専用ストレージに一時保存され、完了時にそこへ移動されます）。**Settings → General → Organize downloads into type folders** がオンの場合（既定）、完了したファイルは video、audio、image、archive、document、app、other のサブフォルダーに保存されます。内蔵の Audio と Video フォルダーはすでに種類と一致しているためそのまま使われ、Podcasts、Torrents、FTP、Shared は対応する種類のフォルダー内に入ります。YouTube のサインイン確認では、Video タブを開いて **Sign in to YouTube** でアプリ内にログインするか、cookies.txt ファイルをインポートします。Cookie はデバイスに保存され、そのダウンロードのために yt-dlp に渡されます。トレントファイルはダウンロード開始前に選択でき、ポッドキャストのエピソードは、フィードが提供している場合にチャプターとトランスクリプトを表示します。APK は yt-dlp、FFmpeg、libtorrent を arm64 と x86_64 向けに埋め込んでいるため、比較的大きくなっています（約 160 MB）。
 
 リリース版 APK は GitHub Actions によってビルドされ、GitHub Secrets に保存された安定したリリースキーで署名されるため、更新は以前の Pulse バージョンに上書きインストールできます。Android では初回にこのソースからのインストールを許可するよう求められます（Settings → Apps → Special app access → Install unknown apps）。1.0.64 より前のビルドは実行ごとのデバッグキーで署名されていたため、1.0.64 以降をインストールする前に古いアプリを一度アンインストールしてください。自分でビルドするには、JDK 17 と Android SDK 35 をインストールし、サイドロード可能なデバッグ APK を得るには `./gradlew assembleDebug` を実行します（`android/app/build/outputs/apk/debug/`）。または、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_PASSWORD`、`ANDROID_KEY_ALIAS` 環境変数を設定して `android/app/pulse-release.keystore` に署名用キーストアを配置し、`./gradlew assembleRelease` を実行します。
 
@@ -360,6 +362,13 @@ HLS/DASH のダウンロードには `yt-dlp` と `ffmpeg` が必要です。Pul
 - **ダウンロードキュー：** サイドバーの **Manage queues** を開くと、名前付きキューを追加し、日をまたぐ時間帯を含む毎日の時間枠を設定し、キューごとの同時ダウンロード数を制限し、新しいダウンロードに使用するキューを選択できます。夜間、勤務時間、週末のスケジュールにはクイックプリセットがあり、各キューにはローカル時刻の状態、次回の切り替え、ライブカウントダウンが表示されます。境界は正確な分単位で適用され、スリープや時計の変更後は 1 秒のフォールバックがあります。
 - **スケジュールされたダウンロード：** **New download** またはダウンロードの詳細パネルで将来のローカル時刻を選択します。Pulse はその時刻まで転送を一時停止したままにし、時刻になると自動的に開始します。タイマーをキャンセルするには **Clear schedule** を使用します。
 - **バックアップと復元：** **Settings → Tools → Export settings** は、設定、ルール、フィード、ウォッチ、購読の JSON コピーを保存します。**Import settings** でそのファイルを復元します。Cookie、パスワード、GitHub トークンは意図的に除外されます。
+
+## 自動再試行とフォルダー整理
+
+Pulse は短いネットワーク障害から自動で復帰し、完了したダウンロードを整理された状態に保てます。
+
+- **自動再試行：** **Settings → General → Retry failed downloads automatically** をオンにします（既定でオン）。ネットワークエラーでダウンロードが失敗すると、Pulse は待ち時間を延ばしながら最大 5 回再試行します（15 秒、45 秒、2 分、5 分、10 分）。再試行が待機中のあいだは失敗通知を表示しません。タスクの一時停止、キャンセル、削除、または Pulse の終了で、待機中の再試行は取り消されます。期限切れのリンクと FTP アップロードは再試行されません。
+- **カテゴリフォルダー：** **Settings → General → Organize completed files** をオンにすると（新規インストールでは既定でオン）、完了したファイルがダウンロードフォルダー内の `video`、`audio`、`image`、`archive`、`document`、`app`、`other` フォルダーに移動します。一致する整理ルールがある場合はそのフォルダーが優先され、`other` には一覧にない拡張子が入ります。
 
 ## GitHub 統合
 
@@ -423,7 +432,7 @@ socks5://user:password@127.0.0.1:1080
 
 ## 通知
 
-Pulse は、ダウンロードが完了または失敗したときにシステム通知を表示できます。**Settings → General → Show a notification when a download finishes or fails** をオンにします。失敗したダウンロードにはタスク名とエラーの詳細が含まれます。通知はベストエフォートであり、オペレーティングシステムのサポートに依存します。
+Pulse は、ダウンロードが完了または失敗したときにシステム通知を表示できます。**Settings → General → Show a notification when a download finishes or fails** をオンにします。失敗したダウンロードにはタスク名とエラーの詳細が含まれます。自動再試行がオンで再試行が待機中のあいだは、失敗通知は表示されません。通知はベストエフォートであり、オペレーティングシステムのサポートに依存します。
 
 <a id="development"></a>
 ## 開発

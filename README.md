@@ -96,6 +96,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Pulse Share | Send and receive files between Pulse on desktop and Android over the local network, no internet or account needed. Uses the LocalSend v2 protocol (multicast discovery on port 53317), so Pulse devices also show up in LocalSend and vice versa. Received files ask for approval first and land in a PulseShared folder |
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Automation | Per-download scheduling, Torrent RSS and Nyaa watch rules with optional auto-download, settings export and import |
+| Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
 
@@ -315,11 +316,12 @@ What it does:
 - **Manhwa:** search Asura Scans, open a series, and download chapters page by page into organized folders.
 - **Podcasts:** search Apple Podcasts, browse episodes, stream an episode in the app, or download it.
 - **Nyaa RSS:** browse and search the official Nyaa feed, then add a result to the built-in torrent client, copy its magnet link, or open its page.
+- **Automatic folders:** completed files are sorted into video, audio, image, archive, document, app and other folders by default. Turn off **Settings → General → Organize downloads into type folders** if you prefer one flat folder.
 - **Runs in the background:** a foreground service with a live progress notification keeps downloads going while you use other apps.
 - **Share to Pulse:** send a link from any app with the Android share sheet and Pulse offers to add it.
 - **Languages:** English, Persian (RTL), Japanese and Russian, with light, dark and system themes.
 
-Finished files are published to the public Downloads/Pulse folder on the device (via MediaStore), or to a folder you pick yourself in Settings → Save location (the choice is remembered across restarts; downloads stage in app-private storage and are moved there when they complete). For YouTube sign-in checks, open the Video tab and use **Sign in to YouTube** to log in inside the app, or import a cookies.txt file; the cookies are stored on the device and passed to yt-dlp for that download. Torrent files can be picked before downloading starts, and podcast episodes expose their chapters and transcripts when the feed provides them. The APK is comparatively large (about 160 MB) because it embeds yt-dlp, FFmpeg and libtorrent for arm64 and x86_64.
+Finished files are published to the public Downloads/Pulse folder on the device (via MediaStore), or to a folder you pick yourself in Settings → Save location (the choice is remembered across restarts; downloads stage in app-private storage and are moved there when they complete). With **Settings → General → Organize downloads into type folders** on (the default), completed files go into video, audio, image, archive, document, app or other subfolders; the built-in Audio and Video folders already match their type, while Podcasts, Torrents, FTP and Shared sit inside the matching type folder. For YouTube sign-in checks, open the Video tab and use **Sign in to YouTube** to log in inside the app, or import a cookies.txt file; the cookies are stored on the device and passed to yt-dlp for that download. Torrent files can be picked before downloading starts, and podcast episodes expose their chapters and transcripts when the feed provides them. The APK is comparatively large (about 160 MB) because it embeds yt-dlp, FFmpeg and libtorrent for arm64 and x86_64.
 
 The release APK is built by GitHub Actions and signed with a stable release key stored in GitHub Secrets, so updates install over previous Pulse versions. Android still asks you to allow installs from this source the first time (Settings → Apps → Special app access → Install unknown apps). Builds before 1.0.64 were signed with per-run debug keys, so uninstall the old app once before installing 1.0.64 or newer. To build it yourself, install JDK 17 and Android SDK 35, then run `./gradlew assembleDebug` for a sideloadable debug APK (`android/app/build/outputs/apk/debug/`), or place a signing keystore at `android/app/pulse-release.keystore` with the `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS` environment variables set and run `./gradlew assembleRelease`.
 
@@ -352,6 +354,13 @@ HLS/DASH downloads require `yt-dlp` and `ffmpeg`. Pulse can install yt-dlp from 
 - **Download queues:** open **Manage queues** in the sidebar to add named queues, set daily time windows with overnight support, limit each queue's simultaneous downloads, and choose the queue used for new downloads. Quick presets cover nightly, work hours and weekend schedules, while each queue shows its local clock state, next transition and a live countdown. Boundaries are applied at the exact minute, with a one second fallback after sleep or clock changes.
 - **Scheduled downloads:** pick a future local time in **New download** or in a download's details panel. Pulse keeps the transfer paused until that moment, then releases it automatically. Use **Clear schedule** to cancel the timer.
 - **Backup and restore:** **Settings → Tools → Export settings** saves a JSON copy of preferences, rules, feeds, watches and subscriptions. **Import settings** restores that file. Cookies, passwords and GitHub tokens are intentionally excluded.
+
+## Automatic retry and folder organization
+
+Pulse can recover from short network outages without your attention and keep finished downloads tidy.
+
+- **Automatic retry:** turn on **Settings → General → Retry failed downloads automatically** (on by default). When a download fails because of a network error, Pulse retries it up to 5 times with growing waits: 15 seconds, 45 seconds, 2 minutes, 5 minutes and 10 minutes. The failure notification is held while a retry is pending. Pausing, canceling or removing the task, or quitting Pulse, cancels the pending retry. Expired links and FTP uploads are not retried.
+- **Category folders:** turn on **Settings → General → Organize completed files** (on by default for new installs) to move finished files into `video`, `audio`, `image`, `archive`, `document`, `app` or `other` folders inside your download folder. A matching organize rule uses its own folder first, and `other` catches extensions outside the lists.
 
 ## GitHub integration
 
@@ -414,7 +423,7 @@ BitTorrent traffic, including peer connections and trackers, stays direct. Pulse
 
 ## Notifications
 
-Pulse can show a system notification when a download completes or fails. Turn on **Settings → General → Show a notification when a download finishes or fails**. Failed downloads include the task name and the error detail. Notifications are best effort and depend on support in the operating system.
+Pulse can show a system notification when a download completes or fails. Turn on **Settings → General → Show a notification when a download finishes or fails**. Failed downloads include the task name and the error detail. When **Retry failed downloads automatically** is on, the failure notification is held while a retry is pending. Notifications are best effort and depend on support in the operating system.
 
 ## Development
 

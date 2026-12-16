@@ -270,6 +270,11 @@
 <li><strong>一괄リンク:</strong> 複数の URL を一度に貼ってまとめてキューに入れられます。</li>
 <li><strong>全体速度制限:</strong> <strong>Settings → Bandwidth</strong> またはステータスバーで設定し、ネットワークへの負荷を抑えられます。</li>
 </ul>
+<h3>自動再試行と種類別フォルダー</h3>
+<ul>
+<li><strong>自動再試行：</strong> <strong>Settings → General → Retry failed downloads automatically</strong> は既定でオンです。ネットワークエラーで失敗したダウンロードは、待ち時間を延ばしながら最大 5 回再試行されます（15 秒、45 秒、2 分、5 分、10 分）。再試行が待機中のあいだは失敗通知を表示しません。タスクの一時停止、キャンセル、削除、または Pulse の終了で、待機中の再試行は取り消されます。期限切れのリンクと FTP アップロードは自動再試行されません。</li>
+<li><strong>種類別フォルダー：</strong> <strong>Settings → General → Organize completed files</strong> は新規インストールで既定でオンになり、完了したファイルをダウンロードフォルダー（または選んだダウンロード後のフォルダー）内の <code>video</code>、<code>audio</code>、<code>image</code>、<code>archive</code>、<code>document</code>、<code>app</code>、<code>other</code> フォルダーへ移動します。一致する整理ルールがある場合は、そのルールのフォルダーが優先されます。保存済みの設定はそのまま維持されるため、いつでもオンまたはオフにできます。</li>
+</ul>
 <h3>時間帯付きの名前付きキュー</h3>
 <p>サイドバーの <strong>Manage queues</strong> を開いて作業を整理します。各名前付きキューには次を設定できます:</p>
 <ul>
@@ -652,9 +657,10 @@
 <li><strong>Manhwa、ポッドキャスト、Nyaa:</strong> Asura Scans のチャプターを整理されたフォルダーに検索・ダウンロードし、ポッドキャストエピソードをストリーミングまたはダウンロードし、Nyaa の結果をトレントクライアントに追加します。</li>
 <li><strong>バックグラウンド実行:</strong> ライブ進捗通知付きフォアグラウンドサービスが、他のアプリ使用中もダウンロードを継続します。</li>
 <li><strong>Pulse へ共有:</strong> Android の共有シートから任意のアプリでリンクを送ると、Pulse が追加を提案します。</li>
+<li><strong>自動フォルダー：</strong> 完了したファイルは既定で video、audio、image、archive、document、app、other の各フォルダーに分類されます。一つのフォルダーにまとめたい場合は <strong>Settings → General → Organize downloads into type folders</strong> をオフにします。</li>
 </ul>
 <h3>ファイルの保存先</h3>
-<p>完了ファイルはデバイスの公開フォルダー <strong>Downloads/Pulse</strong> (MediaStore 経由) に公開されるか、<strong>Settings → Save location</strong> で自分で選んだフォルダーに保存されます。選択は再起動後も覚えられます。ダウンロードはまずアプリ専用ストレージにステージされ、完了時に移動されます。YouTube サインイン確認には、Video タブを開いてアプリ内で <strong>Sign in to YouTube</strong> を使うか、<code>cookies.txt</code> ファイルをインポートします。</p>
+<p>完了ファイルはデバイスの公開フォルダー <strong>Downloads/Pulse</strong> (MediaStore 経由) に公開されるか、<strong>Settings → Save location</strong> で自分で選んだフォルダーに保存されます。選択は再起動後も覚えられます。ダウンロードはまずアプリ専用ストレージにステージされ、完了時に移動されます。YouTube サインイン確認には、Video タブを開いてアプリ内で <strong>Sign in to YouTube</strong> を使うか、<code>cookies.txt</code> ファイルをインポートします。 <strong>Settings → General → Organize downloads into type folders</strong> がオンの場合（既定）、完了したファイルは <code>video</code>、<code>audio</code>、<code>image</code>、<code>archive</code>、<code>document</code>、<code>app</code>、<code>other</code> のいずれかのサブフォルダーに保存されます。内蔵のグループフォルダーは保持され、<code>Audio</code> と <code>Video</code> は種類別フォルダーとすでに一致しているためそのまま使われ、<code>Podcasts</code>、<code>Torrents</code>、<code>FTP</code>、<code>Shared</code> は対応する種類のフォルダー内に配置されます。</p>
 <h3>インストールと更新</h3>
 <p>APK をサイドロードし、初回はこのソースからのインストールを許可します: <strong>Settings → Apps → Special app access → Install unknown apps</strong>。リリースビルドは GitHub Secrets に保存された安定したリリースキーで署名されているため、更新は以前の Pulse バージョンの上にインストールされます。1.0.64 より前のビルドは実行毎のデバッグキーで署名されていたため、1.0.64 以降を入れる前に一度古いアプリをアンインストールしてください。</p><h3>仕組み</h3>
 <p>Pulse for Android は、デスクトップ版を小さくしたものではありません。Electron は Android で動作しないため、Kotlin で Jetpack Compose の画面と OkHttp の通信エンジンを使って作られた、専用のネイティブアプリです。APK には yt-dlp、FFmpeg、libtorrent のエンジンが arm64 と x86_64 向けに埋め込まれています。そのため、約 160 MB と比較的大きくなりますが、動画、ストリーム、トレントの処理を端末上で完結させるための構成です。ダウンロード中はフォアグラウンドサービスとライブ進行状況通知が働き、他のアプリを使っている間も転送が続きます。</p>
@@ -1015,10 +1021,12 @@ https://proxy.example.com:8443</code></pre>
 <p><strong>Settings → Tools → Export settings</strong> は、設定、ルール、フィード、ウォッチ、購読の JSON コピーを保存します。<strong>Import settings</strong> でそのファイルをこのマシンや別のマシンに復元できます。Cookie、パスワード、GitHub トークンは意図的に除外されます。インポート後に再追加してください。</p>
 <h3>通知と起動</h3>
 <ul>
-<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> をオンにすると、ダウンロード完了/失敗時にシステム通知が表示されます。失敗時はタスク名とエラー詳細が含まれます。通知はベストエフォートで、OS のサポートに依存します。</li>
+<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> をオンにすると、ダウンロード完了/失敗時にシステム通知が表示されます。失敗時はタスク名とエラー詳細が含まれます。通知はベストエフォートで、OS のサポートに依存します。 再試行が待機中のあいだは、失敗通知は表示されません。</li>
 <li><strong>Start minimized to the tray at login</strong> を有効にすると、システムが自動起動する際に Pulse が邪魔になりません。トレイアイコンでメインウィンドウを開けます。</li>
 <li><strong>Launch Pulse when the system starts</strong> は自動起動そのものを制御します（ポータブルビルドでは有効になりません）。</li>
 <li>全体速度制限は <strong>Settings → Bandwidth</strong> またはステータスバーから設定できます。</li>
+<li><strong>Settings → General → Retry failed downloads automatically</strong> はネットワークエラーを待ち時間を延ばしながら最大 5 回再試行します。詳細は <a href="#downloads">直接ダウンロード</a> のセクションを参照してください。</li>
+<li><strong>Settings → General → Organize completed files</strong> は完了したファイルを video、audio、image、archive、document、app、other フォルダーに整理します（新規インストールでは既定でオン）。</li>
 </ul>
 <h3>Pulse のデータ保存場所</h3>
 <ul>

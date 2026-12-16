@@ -208,6 +208,11 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>لینک‌های دسته‌ای:</strong> چند آدرس اینترنتی را هم‌زمان بچسبانید تا با هم در صف قرار گیرند.</li>
 <li><strong>محدودیت سرعت کلی:</strong> آن را در <strong>Settings → Bandwidth</strong> یا از نوار وضعیت تنظیم کنید تا Pulse روی شبکه کم‌صداتر باشد.</li>
 </ul>
+<h3>تلاش دوباره خودکار و پوشه‌های نوع فایل</h3>
+<ul>
+<li><strong>تلاش دوباره خودکار:</strong> <strong>Settings → General → Retry failed downloads automatically</strong> به‌طور پیش‌فرض روشن است. دانلودهایی که با خطای شبکه شکست می‌خورند تا 5 بار با فاصله‌های رو به افزایش دوباره تلاش می‌شوند: 15 ثانیه، 45 ثانیه، 2 دقیقه، 5 دقیقه و 10 دقیقه. تا وقتی تلاش دوباره در انتظار است، اعلان شکست نمایش داده نمی‌شود. توقف، لغو یا حذف وظیفه یا بستن Pulse، تلاش دوباره در انتظار را لغو می‌کند. لینک‌های منقضی‌شده و آپلودهای FTP به‌طور خودکار دوباره تلاش نمی‌شوند.</li>
+<li><strong>پوشه‌های نوع فایل:</strong> <strong>Settings → General → Organize completed files</strong> در نصب‌های جدید به‌طور پیش‌فرض روشن است و فایل‌های تمام‌شده را در پوشه‌های <code>video</code>، <code>audio</code>، <code>image</code>، <code>archive</code>، <code>document</code>، <code>app</code> یا <code>other</code> داخل پوشه دانلود شما (یا پوشه پس از دانلود انتخابی) قرار می‌دهد. اگر قانون سازمان‌دهی منطبقی وجود داشته باشد، پوشه خود آن قانون انتخاب می‌شود. تنظیمات ذخیره‌شده قبلی دست‌نخورده می‌مانند، پس هر زمان می‌توانید این را روشن یا خاموش کنید.</li>
+</ul>
 <h3>صف‌های نام‌دار با پنجره زمانی</h3>
 <p><strong>Manage queues</strong> را در نوار کناری باز کنید تا کارها را سازمان دهید. هر صف نام‌دار می‌تواند داشته باشد:</p>
 <ul>
@@ -445,9 +450,10 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>مانهوا، پادکست‌ها و Nyaa:</strong> فصل‌های Asura Scans را در پوشه‌های منظم جستجو و دانلود کنید، قسمت‌های پادکست را پخش یا دانلود کنید و نتایج Nyaa را به مشتری تورنت اضافه کنید.</li>
 <li><strong>اجرا در پس‌زمینه:</strong> یک سرویس پیش‌زمینه با اعلان پیشرفت زنده، دانلودها را هنگام کار با اپ‌های دیگر ادامه می‌دهد.</li>
 <li><strong>اشتراک‌گذاری به Pulse:</strong> با برگه اشتراک‌گذاری Android از هر اپی یک لینک بفرستید و Pulse پیشنهاد افزودن آن را می‌دهد.</li>
+<li><strong>پوشه‌های خودکار:</strong> فایل‌های تمام‌شده به‌طور پیش‌فرض در پوشه‌های video، audio، image، archive، document، app و other مرتب می‌شوند. اگر یک پوشه یکدست می‌خواهید، <strong>Settings → General → Organize downloads into type folders</strong> را خاموش کنید.</li>
 </ul>
 <h3>فایل‌ها کجا می‌روند</h3>
-<p>فایل‌های تمام‌شده در پوشه عمومی <strong>Downloads/Pulse</strong> روی دستگاه (از طریق MediaStore) یا در پوشه‌ای که خودتان در <strong>Settings → Save location</strong> انتخاب می‌کنید قرار می‌گیرند. انتخاب شما در راه‌اندازی‌های مجدد به یاد می‌ماند؛ دانلودها ابتدا در حافظه خصوصی اپ نگه داشته می‌شوند و پس از تکمیل به آنجا منتقل می‌شوند. برای بررسی‌های ورود YouTube، زبانه Video را باز کنید و با <strong>Sign in to YouTube</strong> درون اپ وارد شوید، یا یک فایل <code>cookies.txt</code> وارد کنید.</p>
+<p>فایل‌های تمام‌شده در پوشه عمومی <strong>Downloads/Pulse</strong> روی دستگاه (از طریق MediaStore) یا در پوشه‌ای که خودتان در <strong>Settings → Save location</strong> انتخاب می‌کنید قرار می‌گیرند. انتخاب شما در راه‌اندازی‌های مجدد به یاد می‌ماند؛ دانلودها ابتدا در حافظه خصوصی اپ نگه داشته می‌شوند و پس از تکمیل به آنجا منتقل می‌شوند. برای بررسی‌های ورود YouTube، زبانه Video را باز کنید و با <strong>Sign in to YouTube</strong> درون اپ وارد شوید، یا یک فایل <code>cookies.txt</code> وارد کنید. با روشن بودن <strong>Settings → General → Organize downloads into type folders</strong> (پیش‌فرض)، هر فایل تمام‌شده در زیرپوشه‌ای از <code>video</code>، <code>audio</code>، <code>image</code>، <code>archive</code>، <code>document</code>، <code>app</code> یا <code>other</code> قرار می‌گیرد. پوشه‌های گروهی داخلی حفظ می‌شوند: <code>Audio</code> و <code>Video</code> از قبل با پوشه نوع خود هم‌خوان‌اند و <code>Podcasts</code>، <code>Torrents</code>، <code>FTP</code> و <code>Shared</code> داخل پوشه نوع متناظر قرار می‌گیرند.</p>
 <h3>نصب و به‌روزرسانی</h3>
 <p>APK را به‌صورت sideload نصب کنید و بار اول نصب از این منبع را مجاز کنید (<strong>Settings → Apps → Special app access → Install unknown apps</strong>). ساخت‌های انتشار با یک کلید انتشار پایدار ذخیره‌شده در GitHub Secrets امضا می‌شوند، بنابراین به‌روزرسانی‌ها روی نسخه‌های قبلی Pulse نصب می‌شوند. ساخت‌های پیش از 1.0.64 با کلیدهای دیباگ هر اجرا امضا شده‌اند؛ پیش از نصب 1.0.64 یا جدیدتر، یک بار اپ قدیمی را حذف کنید.</p>
 <h3>چرا اپ Android یک ساخت جدا است</h3>
@@ -653,10 +659,12 @@ open /Applications/Pulse.app</code></pre>
 <p><strong>Settings → Tools → Export settings</strong> یک نسخه JSON از ترجیحات، قواعد، فیدها، دیده‌بانی‌ها و اشتراک‌ها ذخیره می‌کند. <strong>Import settings</strong> همان فایل را در این یا دستگاه دیگری بازیابی می‌کند. کوکی‌ها، رمزهای عبور و توکن‌های GitHub عمداً مستثنا شده‌اند: پس از وارد کردن، آن‌ها را دوباره اضافه کنید.</p>
 <h3>اعلان‌ها و شروع</h3>
 <ul>
-<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> هنگام پایان یا شکست دانلود اعلان سیستمی نشان می‌دهد؛ برای شکست‌ها نام وظیفه و جزئیات خطا درج می‌شود. اعلان‌ها best-effort هستند و به پشتیبانی سیستم‌عامل بستگی دارند.</li>
+<li><strong>Settings → General → Show a notification when a download finishes or fails</strong> هنگام پایان یا شکست دانلود اعلان سیستمی نشان می‌دهد؛ برای شکست‌ها نام وظیفه و جزئیات خطا درج می‌شود. اعلان‌ها best-effort هستند و به پشتیبانی سیستم‌عامل بستگی دارند. وقتی <strong>Retry failed downloads automatically</strong> روشن است، اعلان‌های شکست تا زمانی که تلاش دوباره در انتظار است نمایش داده نمی‌شوند.</li>
 <li><strong>Start minimized to the tray at login</strong> وقتی سیستم Pulse را خودکار اجرا می‌کند آن را از سر راه کنار می‌گذارد؛ آیکون سینی همچنان پنجره اصلی را باز می‌کند.</li>
 <li><strong>Launch Pulse when the system starts</strong> خود شروع خودکار را کنترل می‌کند (ساخت‌های پرتابل آن را هرگز فعال نمی‌کنند).</li>
 <li>محدودیت سرعت کلی در <strong>Settings → Bandwidth</strong> یا از نوار وضعیت در دسترس است.</li>
+<li><strong>Settings → General → Retry failed downloads automatically</strong> خطاهای شبکه را تا 5 بار با فاصله‌های رو به افزایش دوباره تلاش می‌کند؛ برای جزئیات بخش <a href="#downloads">دانلود مستقیم</a> را ببینید.</li>
+<li><strong>Settings → General → Organize completed files</strong> فایل‌های تمام‌شده را در پوشه‌های video، audio، image، archive، document، app و other مرتب می‌کند و در نصب‌های جدید به‌طور پیش‌فرض روشن است.</li>
 </ul>
 <h3>Pulse داده‌های شما را کجا نگه می‌دارد</h3>
 <ul>
