@@ -97,6 +97,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Network | HTTP, HTTPS, SOCKS5 and SOCKS5H proxy support with optional authentication |
 | Automation | Per-download scheduling, Torrent RSS and Nyaa watch rules with optional auto-download, settings export and import |
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
+| Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
 
@@ -362,6 +363,16 @@ Pulse can recover from short network outages without your attention and keep fin
 - **Automatic retry:** turn on **Settings → General → Retry failed downloads automatically** (on by default). When a download fails because of a network error, Pulse retries it up to 5 times with growing waits: 15 seconds, 45 seconds, 2 minutes, 5 minutes and 10 minutes. The failure notification is held while a retry is pending. Pausing, canceling or removing the task, or quitting Pulse, cancels the pending retry. Expired links and FTP uploads are not retried.
 - **Category folders:** turn on **Settings → General → Organize completed files** (on by default for new installs) to move finished files into `video`, `audio`, `image`, `archive`, `document`, `app` or `other` folders inside your download folder. A matching organize rule uses its own folder first, and `other` catches extensions outside the lists.
 
+## Usage tracking
+
+Open **Usage** in the sidebar to see what your internet data was actually spent on, and at what hours.
+
+- **Ranges:** switch between **Today**, **7 days**, **30 days** and **12 months**. The summary shows downloaded, uploaded and total data plus your busiest hour.
+- **Timeline:** the bar chart groups usage by hour for today, by day for the 7 and 30 day ranges, and by month for 12 months. Click any bar to inspect that period: the downloads that moved the most data and the categories it was spent on.
+- **Breakdowns:** **By category**, **By source** and **By host** show where the data went. Torrent traffic counts under BitTorrent, YouTube downloads under YouTube, and direct or podcast downloads under the server hostname.
+- **Top downloads:** rank the largest transfers in the selected range with download and upload totals.
+- **Local history:** hourly totals and per-download usage are saved in `pulse-usage.json` inside Electron's `userData` folder, kept for 12 months and never uploaded anywhere. **Clear history** removes all recorded usage; active downloads keep counting from zero.
+
 ## GitHub integration
 
 Open **GitHub** in the sidebar to search public repositories, download a repository ZIP for the default branch or a tag, and fetch release assets directly into the download queue. Add a personal access token in **Settings → Tools → GitHub token** to raise the GitHub API limit from 60 to 5,000 requests per hour.
@@ -467,6 +478,7 @@ docs/         Screenshots and documentation assets
 ### Local data
 
 - Settings and task state are stored in Electron's `userData` directory as `pulse-state.json`.
+- Hourly usage history is stored in the same folder as `pulse-usage.json` and kept for 12 months. Clear it from **Usage → Clear history**.
 - Unfinished HTTP downloads use `.pulse-part` and `.pulse-meta` sidecars.
 - Proxy settings are stored in the same file. Embedded proxy credentials are saved as plain text.
 - The global speed limit is available in **Settings → Bandwidth** or from the status bar.

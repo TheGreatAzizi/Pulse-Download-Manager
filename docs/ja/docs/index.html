@@ -84,6 +84,7 @@
         <a href="#share">Pulse Share (ローカルネットワーク共有)</a>
         <a href="#github">GitHub ブラウザ</a>
         <a href="#proxy">プロキシ対応</a>
+        <a href="#usage">使用量の記録</a>
         <a href="#settings">設定、バックアップ、ローカルデータ</a>
         <a href="#troubleshooting">トラブルシューティング</a>
         <a href="#development">開発とソースからのビルド</a>
@@ -127,6 +128,7 @@
 <tr><td>保存場所が合っているか</td><td>完了タスクでフォルダーを開く、<strong>Settings → General</strong></td><td>今後のタスクも同じ基本フォルダーに保存されます</td></tr>
 <tr><td>タスクが見当たらない</td><td>サイドバーの絞り込みを全体表示に戻す</td><td>絞り込みで隠れているだけで、削除されたとは限りません</td></tr>
 <tr><td>再起動後に続きから始めたい</td><td>タスクの状態と詳細パネル</td><td>状態は <code>pulse-state.json</code> に保存されます</td></tr>
+<tr><td>使用量の履歴</td><td>Electron の <code>userData</code> フォルダー内の <code>pulse-usage.json</code>（12 か月保存）</td></tr>
 <tr><td>起動時の挙動を変えたい</td><td><strong>Settings → General → Launch Pulse when the system starts</strong></td><td>ポータブルビルドでは自動起動は有効になりません</td></tr>
 </table>
 <h3>コツとよくある間違い</h3>
@@ -689,6 +691,7 @@
 <li><strong>進行状況通知を消し急がない:</strong> フォアグラウンドサービスは、通知で転送中であることを示します。アプリを終了したように見えても、通知から状態を確認できます。</li>
 <li><strong>保存先の選択を先に確認する:</strong> <strong>Settings → Save location</strong> の選択は記憶されます。完了後に見つからない場合は、公開フォルダーではなく選択した保存先を見ます。</li>
 <li><strong>デスクトップ設定を持ち込めると考えない:</strong> Android 版は別アプリであり、デスクトップの <code>pulse-state.json</code> をそのまま共有するものではありません。必要な保存先や Cookie は端末側で用意します。</li>
+<li>時間別の使用量履歴は同じフォルダーの <code>pulse-usage.json</code> に別途保存され、12 か月間保持されます。<strong>使用量 → 履歴を削除</strong> からいつでも消去できます。</li>
 </ul>
 <h3>種類ごとの導線を使い分ける例</h3>
 <p>Android 版では、直接ダウンロード、動画と音声、トレント、FTP、Manhwa、ポッドキャスト、Nyaa がそれぞれの画面に分かれています。見た目がデスクトップ版に寄せられていても、内部の保存場所と転送の仕組みは端末向けに作られています。直接ダウンロードはマルチ接続 HTTP(S) で、セグメントごとの進捗や速度を確認できます。動画は Video タブで URL を貼り付け、最適な動画または MP3 音声を選ぶ形です。トレントは内蔵 libtorrent で、マグネットリンクや <code>.torrent</code> ファイルを扱えます。</p>
@@ -1014,6 +1017,18 @@ https://proxy.example.com:8443</code></pre>
 <li><strong>マルチネットワークとの競合:</strong> プロキシが設定されている間、マルチネットワークは自動でオフになります。</li>
 </ul>
 <div class="doc-note">プロキシの失敗は、アドレス、ポート、スキーム、認証の四点でほぼ切り分けられます。一つ変えるたびに小さなダウンロードで確認すると、原因の取り違えを防げます。</div>
+    </section>
+
+    <section class="doc-section reveal" id="usage"><h2>使用量の記録</h2>
+<p>サイドバーの<strong>使用量</strong>を開くと、インターネットを何に使ったかを確認できます。Pulse はダウンロードとアップロードのバイト数を毎秒記録し、端末内の時間別バケットに集計するので、一日のどの時間帯に多く使ったか、あのトレントが実際にどれだけのデータを使ったかを推測せずに把握できます。</p>
+<ul>
+<li><strong>期間：</strong><strong>今日</strong>、<strong>7 日間</strong>、<strong>30 日間</strong>、<strong>12 か月</strong>を切り替えられます。各期間でダウンロード合計、アップロード合計、合計データ量、最も多い時間帯を表示します。</li>
+<li><strong>タイムライン：</strong>棒グラフは今日なら時間ごと、7 日間と 30 日間なら日ごと、12 か月なら月ごとに通信量をまとめます。棒をクリックすると、その期間で最もデータを移動したダウンロードと、データの内訳カテゴリを確認できます。</li>
+<li><strong>内訳：</strong><strong>カテゴリ別</strong>（動画、音楽、画像、アーカイブ、ドキュメント、アプリ、その他）、<strong>ソース別</strong>（直接 HTTP、YouTube、ポッドキャスト、BitTorrent、FTP）、<strong>ホスト別</strong>でデータの行き先を表示します。トレントは BitTorrent、動画ダウンロードは YouTube、直接ダウンロードとポッドキャストはサーバーのホスト名に割り当てられます。</li>
+<li><strong>上位のダウンロード：</strong>選択した期間の転送をダウンロード量とアップロード量とともに順位付けします。</li>
+<li><strong>ローカル履歴：</strong>時間別の使用量とダウンロードごとの合計は Electron の <code>userData</code> フォルダー内の <code>pulse-usage.json</code> に保存され、12 か月間保持され、端末の外に出ることはありません。<strong>履歴を削除</strong>するとすべてが完全に消去され、進行中のダウンロードはゼロから再び記録されます。</li>
+</ul>
+<p>記録の対象は Pulse 自身が行う通信です。同じネットワーク上の他のアプリケーションが使ったデータは含まれません。使用量ページはデスクトップアプリで利用できます。</p>
     </section>
 
     <section class="doc-section reveal" id="settings"><h2>設定、バックアップ、ローカルデータ</h2>

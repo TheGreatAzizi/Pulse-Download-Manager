@@ -84,6 +84,7 @@
         <a href="#share">Pulse Share (local network sharing)</a>
         <a href="#github">GitHub browser</a>
         <a href="#proxy">Proxy support</a>
+        <a href="#usage">Usage tracking</a>
         <a href="#settings">Settings, backup and local data</a>
         <a href="#troubleshooting">Troubleshooting</a>
         <a href="#development">Development and building from source</a>
@@ -648,10 +649,23 @@ open /Applications/Pulse.app</code></pre>
 <ul>
 <li><strong>Empty means direct, not broken.</strong> If someone cleared the field during troubleshooting, Pulse is doing exactly what it was told. Re-enter the address to restore routing.</li>
 <li><strong>Credentials are stored as plain text</strong> inside your local state file, because the address itself carries them. Treat <code>pulse-state.json</code> backups accordingly on shared machines.</li>
+<li>Hourly usage history is stored separately in <code>pulse-usage.json</code> in the same folder and kept for 12 months. Clear it any time from <strong>Usage → Clear history</strong>.</li>
 <li><strong>Proxy overrides multi-network.</strong> With a proxy set, multi-adapter splitting switches off automatically. If multi-network seems to stop working after a proxy experiment, clear or disable the proxy first.</li>
 <li><strong>BitTorrent ignoring the proxy is by design.</strong> Peer and tracker traffic stays direct in Pulse. Remote trackers and peers treat proxying poorly anyway; if your network requires all traffic through a proxy, torrents will not flow, and no setting in Pulse changes that.</li>
 <li><strong>Test with the smallest download you have.</strong> Proxy typos announce themselves within seconds on a small file. Debugging against a 4 GB ISO wastes everyone's evening.</li>
 </ul>
+    </section>
+
+    <section class="doc-section reveal" id="usage"><h2>Usage tracking</h2>
+<p>Open <strong>Usage</strong> in the sidebar to see what your internet data was actually spent on. Pulse records download and upload bytes once per second and aggregates them into local hourly buckets, so you can answer questions like "which hours of the day are expensive?" or "how much did that torrent really cost?" without guessing or installing a separate meter.</p>
+<ul>
+<li><strong>Ranges:</strong> switch between <strong>Today</strong>, <strong>7 days</strong>, <strong>30 days</strong> and <strong>12 months</strong>. Each range shows total downloaded, uploaded and combined bytes plus the busiest hour.</li>
+<li><strong>Timeline:</strong> the bar chart groups traffic by hour for today, by day for the 7 and 30 day ranges, and by month for 12 months. Click a bar to inspect that period: the downloads that moved the most data and the categories the data was spent on.</li>
+<li><strong>Breakdowns:</strong> <strong>By category</strong> (video, audio, image, archive, document, app, other), <strong>By source</strong> (direct HTTP, YouTube, podcasts, BitTorrent, FTP) and <strong>By host</strong> show where the data went. Torrent traffic is attributed to BitTorrent, video downloads to YouTube, and direct or podcast downloads to their server hostname.</li>
+<li><strong>Top downloads:</strong> ranks transfers in the selected range with their download and upload bytes.</li>
+<li><strong>Local history:</strong> hourly usage and per-download totals are saved in <code>pulse-usage.json</code> inside Electron's <code>userData</code> folder, kept for 12 months, and never leave your device. <strong>Clear history</strong> permanently erases everything; active downloads keep counting from zero.</li>
+</ul>
+<p>Tracking covers the transfers Pulse itself performs. Bytes used by other applications on the same network are not counted, and the Usage page is available in the desktop app.</p>
     </section>
 
     <section class="doc-section reveal" id="settings"><h2>Settings, backup and local data</h2>
@@ -690,6 +704,7 @@ open /Applications/Pulse.app</code></pre>
 <table class="doc-table">
 <tr><th>Thing</th><th>Location</th></tr>
 <tr><td>Settings and task state</td><td><code>pulse-state.json</code> inside Electron's <code>userData</code> folder for the app (on macOS: <code>~/Library/Application Support/pulse-download-manager</code>)</td></tr>
+<tr><td>Usage history</td><td><code>pulse-usage.json</code> inside Electron's <code>userData</code> folder, kept for 12 months</td></tr>
 <tr><td>Unfinished HTTP downloads</td><td><code>.pulse-part</code> and <code>.pulse-meta</code> sidecars next to the target file</td></tr>
 <tr><td>Shared files received</td><td><code>PulseShared</code> folder inside your download folder</td></tr>
 <tr><td>Torrent client state</td><td><code>torrents</code> folder inside the userData folder</td></tr>
