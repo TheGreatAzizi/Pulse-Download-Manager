@@ -65,6 +65,12 @@ object Prefs {
         prefs(context).edit().putBoolean("autoResume", value).apply()
     }
 
+    fun autoOrganize(context: Context): Boolean = prefs(context).getBoolean("autoOrganize", true)
+
+    fun setAutoOrganize(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("autoOrganize", value).apply()
+    }
+
     fun clipboardWatch(context: Context): Boolean = prefs(context).getBoolean("clipboardWatch", true)
 
     fun setClipboardWatch(context: Context, value: Boolean) {

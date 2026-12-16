@@ -119,6 +119,8 @@
     <string name="notify_complete">ダウンロード完了時に通知</string>
     <string name="focus_mode">フォーカスモード（完了通知なし）</string>
     <string name="auto_resume">起動時に未完了を再開</string>
+    <string name="auto_organize">種類別フォルダーに整理</string>
+    <string name="auto_organize_hint">video、audio、image、archive、document、app、other のフォルダーを作成します。</string>
     <string name="clipboard_watch">クリップボードのリンクを監視</string>
     <string name="auto_check_updates">GitHub の更新を自動確認</string>
     <string name="check_updates">更新を確認</string>

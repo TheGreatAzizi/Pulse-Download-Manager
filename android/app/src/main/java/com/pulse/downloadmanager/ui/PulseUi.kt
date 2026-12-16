@@ -1054,6 +1054,7 @@ private fun SettingsScreen(
     var notifyComplete by remember { mutableStateOf(Prefs.notifyOnComplete(context)) }
     var focus by remember { mutableStateOf(Prefs.focusMode(context)) }
     var autoResume by remember { mutableStateOf(Prefs.autoResume(context)) }
+    var autoOrganize by remember { mutableStateOf(Prefs.autoOrganize(context)) }
     var clipboardWatch by remember { mutableStateOf(Prefs.clipboardWatch(context)) }
     var autoUpdate by remember { mutableStateOf(Prefs.autoCheckUpdates(context)) }
     var proxy by remember { mutableStateOf(Prefs.proxy(context)) }
@@ -1131,6 +1132,15 @@ private fun SettingsScreen(
                 autoResume = value
                 Prefs.setAutoResume(context, value)
             }
+            SettingsSwitch(stringResource(R.string.auto_organize), autoOrganize) { value ->
+                autoOrganize = value
+                Prefs.setAutoOrganize(context, value)
+            }
+            Text(
+                stringResource(R.string.auto_organize_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             SettingsSwitch(stringResource(R.string.notify_complete), notifyComplete) { value ->
                 notifyComplete = value
                 Prefs.setNotifyOnComplete(context, value)

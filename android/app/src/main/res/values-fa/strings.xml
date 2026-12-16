@@ -119,6 +119,8 @@
     <string name="notify_complete">اطلاع‌رسانی پایان دانلود</string>
     <string name="focus_mode">حالت تمرکز (بدون اعلان پایان)</string>
     <string name="auto_resume">ادامه خودکار دانلودهای نیمه‌کاره هنگام اجرا</string>
+    <string name="auto_organize">مرتب‌سازی دانلودها در پوشه‌های نوع فایل</string>
+    <string name="auto_organize_hint">پوشه‌های video، audio، image، archive، document، app و other ساخته می‌شوند.</string>
     <string name="clipboard_watch">تماشای کلیپ‌بورد برای لینک دانلود</string>
     <string name="auto_check_updates">بررسی خودکار آپدیت از گیت‌هاب</string>
     <string name="check_updates">بررسی آپدیت</string>

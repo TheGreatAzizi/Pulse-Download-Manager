@@ -119,6 +119,8 @@
     <string name="notify_complete">Уведомлять о завершении загрузки</string>
     <string name="focus_mode">Режим фокуса (без уведомлений о завершении)</string>
     <string name="auto_resume">Возобновлять незавершённые загрузки при запуске</string>
+    <string name="auto_organize">Сортировать загрузки по папкам типов</string>
+    <string name="auto_organize_hint">Создавать папки video, audio, image, archive, document, app и other.</string>
     <string name="clipboard_watch">Следить за ссылками в буфере обмена</string>
     <string name="auto_check_updates">Автоматически проверять обновления на GitHub</string>
     <string name="check_updates">Проверить обновления</string>

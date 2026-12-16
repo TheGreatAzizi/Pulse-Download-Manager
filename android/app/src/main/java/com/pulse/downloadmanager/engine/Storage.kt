@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
+import com.pulse.downloadmanager.ui.Prefs
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -79,15 +80,54 @@ object Storage {
         subFolder: String,
         mime: String
     ): String {
+        val targetSubFolder = effectiveSubFolder(context, displayName, subFolder)
         val tree = customTree(context)
         if (tree != null) {
-            return publishToTree(context, tree, input, displayName, subFolder, mime)
+            return publishToTree(context, tree, input, displayName, targetSubFolder, mime)
         }
         return if (Build.VERSION.SDK_INT >= 29) {
-            publishToMediaStore(context, input, displayName, subFolder, mime)
+            publishToMediaStore(context, input, displayName, targetSubFolder, mime)
         } else {
-            publishLegacy(context, input, displayName, subFolder)
+            publishLegacy(context, input, displayName, targetSubFolder)
         }
+    }
+
+    private val VIDEO_EXT = setOf(
+        "mp4", "mkv", "webm", "avi", "mov", "flv", "m4v", "ts", "wmv", "mpg", "mpeg"
+    )
+    private val AUDIO_EXT = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma")
+    private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif")
+    private val ARCHIVE_EXT = setOf("zip", "rar", "7z", "tar", "gz", "xz", "bz2", "iso")
+    private val DOC_EXT = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "epub")
+    private val APP_EXT = setOf("exe", "msi", "apk", "dmg", "deb", "rpm", "appimage")
+
+    /** Mirrors the desktop categoryFor mapping so folder names match across platforms. */
+    fun categoryFor(fileName: String): String {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            in VIDEO_EXT -> "video"
+            in AUDIO_EXT -> "audio"
+            in IMAGE_EXT -> "image"
+            in ARCHIVE_EXT -> "archive"
+            in DOC_EXT -> "document"
+            in APP_EXT -> "app"
+            else -> "other"
+        }
+    }
+
+    /**
+     * Adds the type folder (`video/`, `audio/`, ...) in front of the requested
+     * sub-folder when auto-organize is on. Existing group folders such as
+     * "Audio" or "Video" that already match the category are left alone.
+     */
+    fun effectiveSubFolder(context: Context, displayName: String, subFolder: String): String {
+        if (!Prefs.autoOrganize(context)) return subFolder
+        val clean = subFolder.trim('/')
+        val category = categoryFor(displayName)
+        if (clean.isBlank()) return category
+        val first = clean.substringBefore('/')
+        if (first.equals(category, ignoreCase = true)) return clean
+        return "$category/$clean"
     }
 
     private fun publishToTree(
@@ -212,10 +252,11 @@ object Storage {
 
     /** True when a file with this name already exists in the published folder. */
     fun existsPublished(context: Context, subFolder: String, displayName: String): Boolean {
+        val targetSubFolder = effectiveSubFolder(context, displayName, subFolder)
         val tree = customTree(context)
         if (tree != null) {
             var dir: DocumentFile = tree
-            for (segment in subFolder.split('/').filter { it.isNotBlank() }) {
+            for (segment in targetSubFolder.split('/').filter { it.isNotBlank() }) {
                 val next = dir.findFile(segment) ?: return false
                 dir = next
             }
@@ -225,7 +266,7 @@ object Storage {
             val relativePath = buildString {
                 append(Environment.DIRECTORY_DOWNLOADS)
                 append("/Pulse")
-                val cleanSub = subFolder.trim('/')
+                val cleanSub = targetSubFolder.trim('/')
                 if (cleanSub.isNotBlank()) {
                     append('/')
                     append(cleanSub)
@@ -237,7 +278,10 @@ object Storage {
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                 "Pulse"
             )
-            File(if (subFolder.isBlank()) base else File(base, subFolder.trim('/')), displayName).exists()
+            File(
+                if (targetSubFolder.isBlank()) base else File(base, targetSubFolder.trim('/')),
+                displayName
+            ).exists()
         }
     }
 

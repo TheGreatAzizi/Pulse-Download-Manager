@@ -119,6 +119,8 @@
     <string name="notify_complete">Notify when a download finishes</string>
     <string name="focus_mode">Focus mode (no finish notifications)</string>
     <string name="auto_resume">Resume unfinished downloads on launch</string>
+    <string name="auto_organize">Organize downloads into type folders</string>
+    <string name="auto_organize_hint">Create video, audio, image, archive, document, app and other folders.</string>
     <string name="clipboard_watch">Watch clipboard for links</string>
     <string name="auto_check_updates">Check for updates from GitHub automatically</string>
     <string name="check_updates">Check for updates</string>
