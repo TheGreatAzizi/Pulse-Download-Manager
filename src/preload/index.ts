@@ -32,6 +32,7 @@ import type {
   ShareState,
   UpdateDownloadResult,
   UpdateInfo,
+  UsageSnapshot,
   TorrentRssFeed,
   NyaaWatch,
   YtdlpUpdateInfo,
@@ -155,6 +156,8 @@ const api: PulseAPI = {
   shareOpen: (path: string) => ipcRenderer.invoke(IP.shareOpen, path) as Promise<void>,
   shareOpenFolder: () => ipcRenderer.invoke(IP.shareOpenFolder) as Promise<void>,
   networkAdapters: () => ipcRenderer.invoke(IP.networkAdapters) as Promise<NetworkAdapter[]>,
+  usage: () => ipcRenderer.invoke(IP.usage) as Promise<UsageSnapshot>,
+  clearUsage: () => ipcRenderer.invoke(IP.clearUsage) as Promise<UsageSnapshot>,
   openExtensionFolder: () => ipcRenderer.invoke(IP.openExtensionFolder) as Promise<void>,
   openFirefoxExtensionFolder: () =>
     ipcRenderer.invoke(IP.openFirefoxExtensionFolder) as Promise<void>,

@@ -24,7 +24,8 @@ const en = {
     archive: 'Archives',
     document: 'Documents',
     app: 'Applications',
-    other: 'Other'
+    other: 'Other',
+    usage: 'Usage'
   },
   toolbar: {
     search: 'Search downloads…',
@@ -565,6 +566,79 @@ const en = {
     missing: 'missing',
     torrent: 'BitTorrent'
   },
+  usage: {
+    subtitle: 'See what used your internet, hour by hour.',
+    rangeLabel: 'Time range',
+    range: {
+      today: 'Today',
+      week: '7 days',
+      month: '30 days',
+      year: '12 months'
+    },
+    clear: 'Clear history',
+    clearTitle: 'Clear usage history?',
+    clearBody: 'This permanently deletes all recorded traffic by hour and by download. Active downloads keep counting from zero.',
+    clearConfirm: 'Clear history',
+    cleared: 'Usage history cleared',
+    clearFailed: 'Could not clear usage history',
+    loading: 'Loading usage history…',
+    loadFailed: 'Could not load usage history.',
+    retry: 'Try again',
+    emptyTitle: 'No usage recorded yet',
+    emptyDesc: 'Start a download and Pulse records how many bytes move and at what hour. Everything stays on this device.',
+    emptyRangeTitle: 'No usage in this period',
+    emptyRangeDesc: 'Choose a wider range to see earlier traffic.',
+    showWider: 'Show 12 months',
+    retention: 'Hourly usage history is stored only on this device for 12 months.',
+    summary: {
+      download: 'Downloaded',
+      upload: 'Uploaded',
+      total: 'Total data',
+      totalHint: 'Download and upload combined',
+      peakHour: 'Busiest hour',
+      peakHint: '{size} in this range',
+      share: '{percent}% of total',
+      noActivity: 'No activity'
+    },
+    chart: {
+      title: 'Usage timeline',
+      subtitle: 'Click a bar to inspect what moved data in that period.',
+      download: 'Download',
+      upload: 'Upload',
+      empty: 'No traffic in this range.'
+    },
+    selected: {
+      title: 'Selected period',
+      items: 'Downloads in this period',
+      categories: 'Spent on',
+      none: 'No traffic in this period.'
+    },
+    unknownDownload: 'Deleted download',
+    unknownHost: 'Unknown host',
+    timeOfDay: {
+      title: 'Usage by hour of day',
+      subtitle: 'Local time across the selected range.',
+      peak: 'Peak at {hour}'
+    },
+    byCategory: {
+      title: 'By category',
+      subtitle: 'What the data was spent on.'
+    },
+    bySource: {
+      title: 'By source',
+      subtitle: 'Which engine moved the data.'
+    },
+    byHost: {
+      title: 'By host',
+      subtitle: 'Servers that used the most data.',
+      more: '+{count} more hosts'
+    },
+    top: {
+      title: 'Top downloads',
+      subtitle: 'Largest transfers in this range.',
+      empty: 'No downloads in this range.'
+    }
+  },
   toast: {
     added: 'Added to the queue',
     complete: 'Download complete',
@@ -659,7 +733,8 @@ const fa: typeof en = {
     archive: 'فایل فشرده',
     document: 'اسناد',
     app: 'برنامه‌ها',
-    other: 'سایر'
+    other: 'سایر',
+    usage: 'میزان مصرف'
   },
   toolbar: {
     search: 'جست‌وجوی دانلودها…',
@@ -1199,6 +1274,79 @@ const fa: typeof en = {
     missing: 'ناموجود',
     torrent: 'بیت‌تورنت'
   },
+  usage: {
+    subtitle: 'ببین اینترنتت دقیقاً کجا و در چه ساعت‌هایی خرج شده است.',
+    rangeLabel: 'بازه زمانی',
+    range: {
+      today: 'امروز',
+      week: '۷ روز',
+      month: '۳۰ روز',
+      year: '۱۲ ماه'
+    },
+    clear: 'پاک کردن تاریخچه',
+    clearTitle: 'تاریخچه مصرف پاک شود؟',
+    clearBody: 'همه ترافیک ثبت‌شده به تفکیک ساعت و دانلود برای همیشه حذف می‌شود. دانلودهای فعال از صفر دوباره شمرده می‌شوند.',
+    clearConfirm: 'پاک کردن تاریخچه',
+    cleared: 'تاریخچه مصرف پاک شد',
+    clearFailed: 'پاک کردن تاریخچه مصرف ممکن نشد',
+    loading: 'در حال خواندن تاریخچه مصرف…',
+    loadFailed: 'خواندن تاریخچه مصرف ممکن نشد.',
+    retry: 'تلاش دوباره',
+    emptyTitle: 'هنوز مصرفی ثبت نشده',
+    emptyDesc: 'یک دانلود شروع کن تا پالس ثبت کند چه مقدار داده و در چه ساعتی جابه‌جا شده. همه اطلاعات روی همین دستگاه می‌ماند.',
+    emptyRangeTitle: 'در این بازه مصرفی ثبت نشده',
+    emptyRangeDesc: 'بازه بزرگ‌تری را انتخاب کن تا ترافیک قبلی را ببینی.',
+    showWider: 'نمایش ۱۲ ماه',
+    retention: 'تاریخچه ساعتی مصرف فقط روی همین دستگاه و برای ۱۲ ماه نگه داشته می‌شود.',
+    summary: {
+      download: 'دانلودشده',
+      upload: 'آپلودشده',
+      total: 'کل داده',
+      totalHint: 'مجموع دانلود و آپلود',
+      peakHour: 'شلوغ‌ترین ساعت',
+      peakHint: '{size} در این بازه',
+      share: '{percent}٪ از کل',
+      noActivity: 'بدون فعالیت'
+    },
+    chart: {
+      title: 'نمودار زمانی مصرف',
+      subtitle: 'روی هر ستون بزن تا ببینی در آن بازه چه چیزی داده جابه‌جا کرده است.',
+      download: 'دانلود',
+      upload: 'آپلود',
+      empty: 'در این بازه ترافیکی نبوده.'
+    },
+    selected: {
+      title: 'بازه انتخاب‌شده',
+      items: 'دانلودهای این بازه',
+      categories: 'خرج‌شده روی',
+      none: 'در این بازه ترافیکی نبوده.'
+    },
+    unknownDownload: 'دانلود حذف‌شده',
+    unknownHost: 'میزبان ناشناس',
+    timeOfDay: {
+      title: 'مصرف به تفکیک ساعت روز',
+      subtitle: 'زمان محلی در کل بازه انتخاب‌شده.',
+      peak: 'اوج در {hour}'
+    },
+    byCategory: {
+      title: 'بر اساس دسته‌بندی',
+      subtitle: 'داده روی چه نوع فایلی خرج شده.'
+    },
+    bySource: {
+      title: 'بر اساس منبع',
+      subtitle: 'کدام موتور داده را جابه‌جا کرده.'
+    },
+    byHost: {
+      title: 'بر اساس میزبان',
+      subtitle: 'سرورهایی که بیشترین داده را مصرف کرده‌اند.',
+      more: '+{count} میزبان دیگر'
+    },
+    top: {
+      title: 'بیشترین دانلودها',
+      subtitle: 'بزرگ‌ترین انتقال‌ها در این بازه.',
+      empty: 'در این بازه دانلودی نبوده.'
+    }
+  },
   toast: {
     added: 'به صف اضافه شد',
     complete: 'دانلود تکمیل شد',
@@ -1293,7 +1441,8 @@ const ja: typeof en = {
     archive: 'アーカイブ',
     document: 'ドキュメント',
     app: 'アプリケーション',
-    other: 'その他'
+    other: 'その他',
+    usage: '使用量'
   },
   toolbar: {
     search: 'ダウンロードを検索…',
@@ -1830,6 +1979,79 @@ const ja: typeof en = {
     missing: '未検出',
     torrent: 'BitTorrent'
   },
+  usage: {
+    subtitle: 'インターネットを何に、いつ使ったかを時間ごとに確認できます。',
+    rangeLabel: '期間',
+    range: {
+      today: '今日',
+      week: '7日間',
+      month: '30日間',
+      year: '12か月'
+    },
+    clear: '履歴を削除',
+    clearTitle: '使用量の履歴を削除しますか？',
+    clearBody: '時間別・ダウンロード別に記録された通信量がすべて完全に削除されます。進行中のダウンロードはゼロから再び記録されます。',
+    clearConfirm: '履歴を削除',
+    cleared: '使用量の履歴を削除しました',
+    clearFailed: '使用量の履歴を削除できませんでした',
+    loading: '使用量の履歴を読み込み中…',
+    loadFailed: '使用量の履歴を読み込めませんでした。',
+    retry: '再試行',
+    emptyTitle: 'まだ使用量の記録はありません',
+    emptyDesc: 'ダウンロードを開始すると、Pulse が移動したデータ量と時刻を記録します。データはこの端末内にのみ保存されます。',
+    emptyRangeTitle: 'この期間の使用量はありません',
+    emptyRangeDesc: 'より広い期間を選ぶと過去の通信量を確認できます。',
+    showWider: '12か月を表示',
+    retention: '時間別の使用量履歴はこの端末内にのみ 12 か月間保存されます。',
+    summary: {
+      download: 'ダウンロード',
+      upload: 'アップロード',
+      total: '合計データ',
+      totalHint: 'ダウンロードとアップロードの合計',
+      peakHour: '最も多い時間帯',
+      peakHint: 'この期間で {size}',
+      share: '全体の {percent}%',
+      noActivity: 'アクティビティなし'
+    },
+    chart: {
+      title: '使用量の推移',
+      subtitle: '棒をクリックすると、その期間に何がデータを使用したか確認できます。',
+      download: 'ダウンロード',
+      upload: 'アップロード',
+      empty: 'この期間の通信はありません。'
+    },
+    selected: {
+      title: '選択中の期間',
+      items: 'この期間のダウンロード',
+      categories: 'データの内訳',
+      none: 'この期間の通信はありません。'
+    },
+    unknownDownload: '削除されたダウンロード',
+    unknownHost: '不明なホスト',
+    timeOfDay: {
+      title: '時間帯別の使用量',
+      subtitle: '選択した期間の現地時刻での集計です。',
+      peak: 'ピーク {hour}'
+    },
+    byCategory: {
+      title: 'カテゴリ別',
+      subtitle: 'データを何に使ったか。'
+    },
+    bySource: {
+      title: 'ソース別',
+      subtitle: 'データを移動したエンジン。'
+    },
+    byHost: {
+      title: 'ホスト別',
+      subtitle: '最もデータを使用したサーバー。',
+      more: '他 {count} 件のホスト'
+    },
+    top: {
+      title: '上位のダウンロード',
+      subtitle: 'この期間で最も大きい通信。',
+      empty: 'この期間のダウンロードはありません。'
+    }
+  },
   toast: {
     added: 'キューに追加されました',
     complete: 'ダウンロード完了',
@@ -1924,7 +2146,8 @@ const ru: typeof en = {
     archive: 'Архивы',
     document: 'Документы',
     app: 'Приложения',
-    other: 'Другое'
+    other: 'Другое',
+    usage: 'Трафик'
   },
   toolbar: {
     search: 'Поиск загрузок…',
@@ -2461,6 +2684,79 @@ const ru: typeof en = {
     ready: 'Готово',
     missing: 'Отсутствует',
     torrent: 'BitTorrent'
+  },
+  usage: {
+    subtitle: 'Узнайте, на что и в какие часы расходовался интернет.',
+    rangeLabel: 'Период',
+    range: {
+      today: 'Сегодня',
+      week: '7 дней',
+      month: '30 дней',
+      year: '12 месяцев'
+    },
+    clear: 'Очистить историю',
+    clearTitle: 'Очистить историю трафика?',
+    clearBody: 'Вся записанная статистика по часам и загрузкам будет удалена навсегда. Активные загрузки начнут учитываться заново с нуля.',
+    clearConfirm: 'Очистить историю',
+    cleared: 'История трафика очищена',
+    clearFailed: 'Не удалось очистить историю трафика',
+    loading: 'Загрузка истории трафика…',
+    loadFailed: 'Не удалось загрузить историю трафика.',
+    retry: 'Повторить',
+    emptyTitle: 'Трафик ещё не записан',
+    emptyDesc: 'Начните загрузку, и Pulse запишет, сколько байт и в какой час было передано. Данные хранятся только на этом устройстве.',
+    emptyRangeTitle: 'За этот период трафика нет',
+    emptyRangeDesc: 'Выберите период пошире, чтобы увидеть более ранний трафик.',
+    showWider: 'Показать 12 месяцев',
+    retention: 'Почасовая история трафика хранится только на этом устройстве 12 месяцев.',
+    summary: {
+      download: 'Загружено',
+      upload: 'Отправлено',
+      total: 'Всего данных',
+      totalHint: 'Загрузка и отправка вместе',
+      peakHour: 'Самый активный час',
+      peakHint: '{size} за этот период',
+      share: '{percent}% от всего',
+      noActivity: 'Нет активности'
+    },
+    chart: {
+      title: 'График трафика',
+      subtitle: 'Нажмите на столбец, чтобы увидеть, что расходовало данные в этот период.',
+      download: 'Загрузка',
+      upload: 'Отправка',
+      empty: 'За этот период трафика нет.'
+    },
+    selected: {
+      title: 'Выбранный период',
+      items: 'Загрузки за этот период',
+      categories: 'На что потрачено',
+      none: 'За этот период трафика нет.'
+    },
+    unknownDownload: 'Удалённая загрузка',
+    unknownHost: 'Неизвестный хост',
+    timeOfDay: {
+      title: 'Трафик по часам суток',
+      subtitle: 'Местное время за выбранный период.',
+      peak: 'Пик в {hour}'
+    },
+    byCategory: {
+      title: 'По категориям',
+      subtitle: 'На что расходовались данные.'
+    },
+    bySource: {
+      title: 'По источникам',
+      subtitle: 'Какой движок передавал данные.'
+    },
+    byHost: {
+      title: 'По хостам',
+      subtitle: 'Серверы, потратившие больше всего данных.',
+      more: 'Ещё хостов: {count}'
+    },
+    top: {
+      title: 'Крупнейшие загрузки',
+      subtitle: 'Самые большие передачи за этот период.',
+      empty: 'За этот период загрузок нет.'
+    }
   },
   toast: {
     added: 'Добавлено в очередь',

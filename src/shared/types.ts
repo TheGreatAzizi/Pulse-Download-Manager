@@ -535,6 +535,47 @@ export interface GlobalStats {
   ffmpeg: { available: boolean; path?: string }
 }
 
+/** Downloaded and uploaded bytes for one grouping key. */
+export interface UsageAmount {
+  down: number
+  up: number
+}
+
+/** Aggregated traffic for one local wall-clock hour. */
+export interface UsageHour {
+  /** Unix ms at the start of the local hour. */
+  t: number
+  down: number
+  up: number
+  /** Bytes by task kind (http, youtube, podcast, torrent, ftp). */
+  kinds: Record<string, UsageAmount>
+  /** Bytes by completed file category. */
+  categories: Record<string, UsageAmount>
+  /** Bytes by remote host or service. */
+  hosts: Record<string, UsageAmount>
+  /** Bytes by download id, used to rank downloads within any period. */
+  tasks: Record<string, UsageAmount>
+}
+
+/** Descriptive metadata for a download that appears in the usage log. */
+export interface UsageTaskRecord {
+  id: string
+  name: string
+  kind: TaskKind
+  host: string
+  category: string
+  down: number
+  up: number
+  firstAt: number
+  lastAt: number
+}
+
+export interface UsageSnapshot {
+  hours: UsageHour[]
+  tasks: UsageTaskRecord[]
+  generatedAt: number
+}
+
 export interface YtdlpUpdateInfo {
   current?: string
   latest?: string
@@ -950,6 +991,10 @@ export interface PulseAPI {
   shareOpen(path: string): Promise<void>
   shareOpenFolder(): Promise<void>
   networkAdapters(): Promise<NetworkAdapter[]>
+  /** Persistent hourly network usage history (last 12 months). */
+  usage(): Promise<UsageSnapshot>
+  /** Permanently erase the recorded usage history. */
+  clearUsage(): Promise<UsageSnapshot>
   openExtensionFolder(): Promise<void>
   openFirefoxExtensionFolder(): Promise<void>
   subscribe(cb: (event: MainEvent) => void): () => void

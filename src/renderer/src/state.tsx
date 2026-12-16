@@ -46,6 +46,7 @@ export type ViewId =
   | 'document'
   | 'app'
   | 'other'
+  | 'usage'
 
 export type SortId = 'newest' | 'oldest' | 'size' | 'name' | 'progress' | 'priority'
 
@@ -303,7 +304,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
           openAdd({ url: event.url })
           break
         case 'navigate': {
-          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'share', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other']
+          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'share', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other', 'usage']
           if (views.includes(event.view as ViewId)) setView(event.view as ViewId)
           break
         }

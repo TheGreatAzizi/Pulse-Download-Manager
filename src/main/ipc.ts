@@ -179,6 +179,10 @@ export function registerIpc(
 
   handle(IP.clearCompleted, () => manager.clearCompleted())
 
+  handle(IP.usage, () => manager.usageSnapshot())
+
+  handle(IP.clearUsage, () => manager.clearUsage())
+
   handle(IP.updateSettings, (patch: Partial<Settings>) => {
     const settings = manager.updateSettings(patch)
     browser.onSettings(settings)

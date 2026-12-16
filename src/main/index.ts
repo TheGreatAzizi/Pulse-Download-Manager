@@ -3,6 +3,7 @@ import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { app as electronApp } from 'electron'
 import { Store } from './store'
+import { UsageStore } from './usage'
 import { DownloadManager } from './manager'
 import { BrowserBridge } from './browserBridge'
 import { BrowserPromptWindow } from './browserPrompt'
@@ -246,12 +247,14 @@ async function bootstrap(): Promise<void> {
 
   store = new Store()
   await store.load()
+  const usage = new UsageStore()
+  await usage.load()
   configureProxy(store.settings.proxy)
   nativeTheme.themeSource = store.settings.theme
   launchHidden = store.settings.startMinimized && process.argv.includes('--hidden')
   void applyLaunchAtStartup(store.settings.launchAtStartup, store.settings.startMinimized)
 
-  manager = new DownloadManager({ store, emit: send })
+  manager = new DownloadManager({ store, usage, emit: send })
   await manager.init()
 
   shareService = new PulseShare({

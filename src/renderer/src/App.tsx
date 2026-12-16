@@ -18,6 +18,7 @@ import { MangaBrowser } from './components/MangaBrowser'
 import { NyaaBrowser } from './components/NyaaBrowser'
 import { PodcastBrowser } from './components/PodcastBrowser'
 import { ShareBrowser, ShareIncomingModal } from './components/ShareBrowser'
+import { UsagePage } from './components/UsagePage'
 import { SupportPrompt } from './components/SupportPrompt'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
@@ -146,6 +147,8 @@ export function App(): React.JSX.Element {
             <PodcastBrowser />
           ) : view === 'share' ? (
             <ShareBrowser />
+          ) : view === 'usage' ? (
+            <UsagePage />
           ) : (
             <>
               {!settings.focusMode ? <StatsStrip /> : null}

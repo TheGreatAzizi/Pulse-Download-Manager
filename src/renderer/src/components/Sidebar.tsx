@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   AppWindow,
+  ChartColumn,
   CircleCheck,
   FileArchive,
   FileText,
@@ -105,6 +106,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<CircleCheck size={16} />} label={t.nav.completed} count={counts.completed} active={view === 'completed'} onClick={() => selectView('completed')} />
           <Item icon={<PauseCircle size={16} />} label={t.nav.paused} count={counts.paused} active={view === 'paused'} onClick={() => selectView('paused')} />
           <Item icon={<AlertTriangle size={16} />} label={t.nav.error} count={counts.error} active={view === 'error'} onClick={() => selectView('error')} danger={counts.error > 0} />
+          <Item icon={<ChartColumn size={16} />} label={t.nav.usage} count={0} active={view === 'usage'} onClick={() => selectView('usage')} />
         </Section>
 
         <Section title={copy.section}>

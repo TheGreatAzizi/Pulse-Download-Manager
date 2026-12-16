@@ -67,6 +67,8 @@ export const IP = {
   browserPromptAction: 'pulse:browser-prompt-action',
   browserPromptResize: 'pulse:browser-prompt-resize',
   networkAdapters: 'pulse:network-adapters',
+  usage: 'pulse:usage',
+  clearUsage: 'pulse:clear-usage',
   shareState: 'pulse:share-state',
   shareDiscover: 'pulse:share-discover',
   shareProbe: 'pulse:share-probe',

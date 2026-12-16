@@ -23,11 +23,13 @@ import type {
   SpeedSample,
   TaskKind,
   TaskStatus,
+  UsageSnapshot,
   YtdlpUpdateInfo,
   NyaaWatch,
   PodcastSubscription
 } from '@shared/types'
 import { Store } from './store'
+import { UsageStore } from './usage'
 import {
   GlobalThrottle,
   categoryFor,
@@ -60,6 +62,7 @@ const RUNTIME_COPY = {
 
 interface ManagerDeps {
   store: Store
+  usage: UsageStore
   emit: (event: MainEvent) => void
 }
 
@@ -157,6 +160,18 @@ function manifestTitle(url: string): string {
   }
 }
 
+/** A readable, stable host label for the usage log. */
+function usageHostOf(task: DownloadTask): string {
+  if (task.kind === 'torrent') return 'BitTorrent'
+  if (task.kind === 'youtube') return 'YouTube'
+  if (task.kind === 'ftp') return (task.ftp?.host || 'FTP').toLowerCase()
+  try {
+    return new URL(task.url).hostname.replace(/^www\./i, '').toLowerCase() || 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
 function decodeUrlPart(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -172,6 +187,7 @@ function remoteFileName(value: string): string {
 
 export class DownloadManager implements EngineHost {
   readonly store: Store
+  readonly usage: UsageStore
   readonly http: HttpEngine
   readonly youtube: YoutubeEngine
   readonly torrent: TorrentEngine
@@ -184,6 +200,7 @@ export class DownloadManager implements EngineHost {
   private resumeFlags = new Set<string>()
   private retryTimers = new Map<string, NodeJS.Timeout>()
   private lastDownloaded = new Map<string, number>()
+  private lastUploaded = new Map<string, number>()
   private history: SpeedSample[] = []
   private ticker: NodeJS.Timeout | null = null
   private toolStatus = {
@@ -227,6 +244,7 @@ export class DownloadManager implements EngineHost {
 
   constructor(deps: ManagerDeps) {
     this.store = deps.store
+    this.usage = deps.usage
     this.emit = deps.emit
     this.http = new HttpEngine(this)
     this.youtube = new YoutubeEngine(this)
@@ -240,6 +258,14 @@ export class DownloadManager implements EngineHost {
 
   diagnostics(): { tasks: DownloadTask[]; stats: GlobalStats; settings: Settings } {
     return { tasks: this.list(), stats: this.stats(), settings: this.store.settings }
+  }
+
+  usageSnapshot(): UsageSnapshot {
+    return this.usage.snapshot()
+  }
+
+  async clearUsage(): Promise<UsageSnapshot> {
+    return this.usage.clear()
   }
 
   queues(): DownloadQueue[] {
@@ -273,6 +299,7 @@ export class DownloadManager implements EngineHost {
       }
       this.tasks.set(task.id, task)
       this.lastDownloaded.set(task.id, task.downloaded)
+      this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
       if (task.heldByQueue) this.queueHold.add(task.id)
     }
     this.throttle.setLimit(this.store.settings.globalSpeedLimit)
@@ -593,6 +620,7 @@ export class DownloadManager implements EngineHost {
     }
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
+    this.lastUploaded.set(task.id, 0)
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -675,6 +703,7 @@ export class DownloadManager implements EngineHost {
     if (task.status === 'scheduled') task.scheduledAt = input.scheduledAt
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
+    this.lastUploaded.set(task.id, 0)
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -749,6 +778,7 @@ export class DownloadManager implements EngineHost {
     })
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
+    this.lastUploaded.set(task.id, 0)
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -1212,6 +1242,7 @@ export class DownloadManager implements EngineHost {
     if (task.kind === 'youtube') this.youtube.stop(id)
     this.tasks.delete(id)
     this.lastDownloaded.delete(id)
+    this.lastUploaded.delete(id)
     this.autoNames.delete(id)
     this.resumeFlags.delete(id)
     this.queueHold.delete(id)
@@ -1361,6 +1392,7 @@ export class DownloadManager implements EngineHost {
       if (task.status === 'completed') {
         this.tasks.delete(task.id)
         this.lastDownloaded.delete(task.id)
+        this.lastUploaded.delete(task.id)
         this.emit({ type: 'task:remove', id: task.id })
       }
     }
@@ -1729,9 +1761,10 @@ export class DownloadManager implements EngineHost {
     for (const task of this.tasks.values()) {
       const last = this.lastDownloaded.get(task.id) ?? task.downloaded
       const isActive = task.status === 'downloading'
+      const delta = Math.max(0, task.downloaded - last)
+      const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
       if (isActive) {
-        const delta = Math.max(0, task.downloaded - last)
-        if (delta > 0 && !(task.kind === 'ftp' && task.ftp?.direction === 'upload')) {
+        if (delta > 0 && !isFtpUpload) {
           const settings = this.store.settings
           this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
         }
@@ -1747,7 +1780,31 @@ export class DownloadManager implements EngineHost {
         task.speed = 0
         task.eta = 0
       }
+      const lastUp = this.lastUploaded.get(task.id) ?? task.torrent?.uploaded ?? 0
+      const upDelta =
+        task.kind === 'torrent' ? Math.max(0, (task.torrent?.uploaded || 0) - lastUp) : 0
+      // Count every byte that moves, including the final progress jump that
+      // arrives with a completion patch and torrent uploads while seeding.
+      const usageDown = isFtpUpload ? 0 : delta
+      const usageUp = isFtpUpload ? delta : upDelta
+      if (usageDown > 0 || usageUp > 0) {
+        const category =
+          task.category && task.category !== 'other'
+            ? task.category
+            : categoryFor(task.fileName || task.name || '')
+        this.usage.record({
+          id: task.id,
+          name: task.name || task.fileName || 'download',
+          kind: task.kind,
+          host: usageHostOf(task),
+          category: category || 'other',
+          down: usageDown,
+          up: usageUp,
+          at: now
+        })
+      }
       this.lastDownloaded.set(task.id, task.downloaded)
+      if (task.kind === 'torrent') this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
     }
     this.emitStats(false, now)
     if (this.quotaReached()) {
@@ -1842,6 +1899,7 @@ export class DownloadManager implements EngineHost {
     await this.torrent.destroy()
     await disposeProxy()
     await this.store.flush()
+    await this.usage.dispose()
   }
 
   async readClipboardUrl(): Promise<string> {
