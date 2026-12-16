@@ -23,6 +23,7 @@ import { DEFAULT_QUEUE_ID, makeDefaultQueue } from '@shared/queues'
 import type { Lang } from './i18n'
 import { dictionaries, type Dict } from './i18n'
 import { cleanIpcError } from './lib/format'
+import { applyTheme } from './theme'
 
 export type ViewId =
   | 'all'
@@ -436,9 +437,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     setQueueFilter(null)
   }, [queueFilter, settings.queues])
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme
-  }, [settings.theme])
+  useEffect(() => applyTheme(settings.theme), [settings.theme])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

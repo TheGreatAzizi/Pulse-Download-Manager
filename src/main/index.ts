@@ -101,7 +101,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     frame: false,
-    backgroundColor: store.settings.theme === 'dark' ? '#0a0c12' : '#f4f6fb',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0c12' : '#f4f6fb',
     title: 'Pulse',
     icon: appIconPath(),
     autoHideMenuBar: true,
@@ -277,7 +277,7 @@ async function bootstrap(): Promise<void> {
 
   browserPrompt = new BrowserPromptWindow({
     manager,
-    getTheme: () => store.settings.theme,
+    getTheme: () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light'),
     iconPath: appIconPath
   })
 
@@ -306,6 +306,9 @@ async function bootstrap(): Promise<void> {
   void browserBridge.start()
   removeStaleElectronShortcut()
   createWindow()
+  nativeTheme.on('updated', () => {
+    mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0a0c12' : '#f4f6fb')
+  })
   createTray()
   startClipboardWatcher()
 

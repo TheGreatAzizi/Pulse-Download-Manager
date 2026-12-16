@@ -17,7 +17,7 @@ export type TaskStatus =
   | 'canceled'
 
 export type Language = 'fa' | 'en' | 'ja' | 'ru'
-export type Theme = 'dark' | 'light'
+export type Theme = 'dark' | 'light' | 'system'
 export type QueueScheduleMode = 'always' | 'window'
 
 export interface DownloadQueue {

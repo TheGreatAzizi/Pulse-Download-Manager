@@ -16,7 +16,8 @@
 
   /* Latest release assets */
   var patterns = {
-    setup: /Setup.*\.exe$/i,
+    setup: /Setup.*-x64\.exe$/i,
+    "setup-arm64": /Setup.*-arm64\.exe$/i,
     macos: /macos.*\.dmg$/i,
     linux: /\.AppImage$/i,
     android: /android\.apk$/i,

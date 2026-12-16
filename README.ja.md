@@ -100,7 +100,7 @@ Pulse は無料のオープンソースソフトウェアで、開発はメン�
 | 自動化 | ダウンロードごとのスケジュール、Torrent RSS と Nyaa のウォッチルール（自動ダウンロードはオプション）、設定のエクスポートとインポート |
 | 自動再試行とフォルダー整理 | ネットワークエラーで失敗したダウンロードを待ち時間を延ばしながら最大 5 回再試行します。完了したファイルを video、audio、image、archive、document、app、other フォルダーに整理します |
 | 使用量の記録 | インターネットを何に使ったかを時間、日、カテゴリ、ソース、ホスト別に表示。履歴は端末内に 12 か月保存 |
-| デスクトップ体験 | 4 言語、ペルシア語 RTL、Vazirmatn、ライトテーマとダークテーマ、通知、トレイ、最小化起動、すべて一時停止、一括操作、アプリ内アップデート |
+| デスクトップ体験 | 4 言語、ペルシア語 RTL、Vazirmatn、ライト・ダーク・システムテーマ、通知、トレイ、最小化起動、すべて一時停止、一括操作、アプリ内アップデート |
 | プライバシー | `127.0.0.1` 上のローカル WebSocket ブリッジ、拡張機能オリジンの固定、アカウント不要 |
 
 ### Nyaa を閲覧してトレントをキューに送る
@@ -196,8 +196,10 @@ Asura Scans を検索し、タイトルを開いてチャプターを閲覧し�
 
 | プラットフォーム | ファイル | 備考 |
 | --- | --- | --- |
-| Windows | `Pulse-Setup-*.exe` | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
-| Windows | `Pulse-Portable-*.exe` | インストール不要のポータブルビルド |
+| Windows (x64) | `Pulse-Setup-*-x64.exe` | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
+| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | Windows on Arm 向けインストーラー（x64 と同じ機能） |
+| Windows (x64) | `Pulse-Portable-*-x64.exe` | インストール不要のポータブルビルド |
+| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | Windows on Arm 向けのインストール不要のポータブルビルド |
 | Linux | `Pulse-*.AppImage` | Arch を含むほとんどのディストリビューションで動作 |
 | Linux | `Pulse-*.deb` | Debian と Ubuntu 用パッケージ |
 | macOS | `Pulse-*-macos-universal.dmg` | Apple Silicon と Intel 向けのユニバーサルビルド。Pulse を Applications にドラッグ |

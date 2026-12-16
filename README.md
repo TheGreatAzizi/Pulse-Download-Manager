@@ -98,7 +98,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Automation | Per-download scheduling, Torrent RSS and Nyaa watch rules with optional auto-download, settings export and import |
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
-| Desktop experience | Four languages, Persian RTL, Vazirmatn, light and dark themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
+| Desktop experience | Four languages, Persian RTL, Vazirmatn, light, dark and system themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
 
 ### Browse Nyaa and send torrents to your queue
@@ -192,8 +192,10 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Windows | `Pulse-Setup-*.exe` | Installer with Start Menu and desktop shortcuts, optional auto-start |
-| Windows | `Pulse-Portable-*.exe` | Portable build, no installation required |
+| Windows (x64) | `Pulse-Setup-*-x64.exe` | Installer with Start Menu and desktop shortcuts, optional auto-start |
+| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | Installer for Windows on Arm with the same features |
+| Windows (x64) | `Pulse-Portable-*-x64.exe` | Portable build, no installation required |
+| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | Portable build for Windows on Arm, no installation required |
 | Linux | `Pulse-*.AppImage` | Runs on most distributions, including Arch |
 | Linux | `Pulse-*.deb` | Debian and Ubuntu package |
 | macOS | `Pulse-*-macos-universal.dmg` | Universal build for Apple Silicon and Intel, drag Pulse to Applications |

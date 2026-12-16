@@ -15,6 +15,7 @@ import { DEFAULT_QUEUE_ID } from '@shared/queues'
 import { dictionaries, type Dict, type Lang } from '../i18n'
 import { queueCopy } from '../queueI18n'
 import { cleanIpcError, cn, hostOf } from '../lib/format'
+import { applyTheme } from '../theme'
 import { Logo } from './primitives'
 
 /**
@@ -65,7 +66,7 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = dir
-    document.documentElement.dataset.theme = settings?.theme ?? 'light'
+    return applyTheme(settings?.theme ?? 'light')
   }, [lang, dir, settings?.theme])
 
   useEffect(() => {

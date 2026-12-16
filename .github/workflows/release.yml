@@ -37,6 +37,13 @@ jobs:
         run: |
           $setup = Get-ChildItem dist -Filter 'Pulse-Setup-*.exe' -ErrorAction SilentlyContinue
           if (-not $setup) { throw 'NSIS installer was not generated' }
+          $x64 = Get-ChildItem dist -Filter 'Pulse-Setup-*-x64.exe' -ErrorAction SilentlyContinue
+          $arm64 = Get-ChildItem dist -Filter 'Pulse-Setup-*-arm64.exe' -ErrorAction SilentlyContinue
+          if (-not $x64) { throw 'Windows x64 installer was not generated' }
+          if (-not $arm64) { throw 'Windows Arm64 installer was not generated' }
+          $portable = Get-ChildItem dist -Filter 'Pulse-Portable-*.exe' -ErrorAction SilentlyContinue
+          $portableArm64 = $portable | Where-Object { $_.Name -match '-arm64\.exe$' }
+          if (-not $portableArm64) { throw 'Windows Arm64 portable build was not generated' }
           $setup | Select-Object Name, Length | Format-Table
 
       - name: Package browser extensions

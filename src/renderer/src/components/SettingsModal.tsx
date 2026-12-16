@@ -666,7 +666,7 @@ export function SettingsModal(): React.JSX.Element {
           {tab === 'appearance' ? (
             <div className="space-y-5">
               <Group title={t.settings.appearance.theme}>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <ThemeCard
                     active={merged.theme === 'dark'}
                     label={t.settings.appearance.dark}
@@ -681,7 +681,25 @@ export function SettingsModal(): React.JSX.Element {
                     preview={{ bg: '#ffffff', bar: 'rgba(15,23,42,0.14)', accent: '#2f5fd0' }}
                     onClick={() => set('theme', 'light')}
                   />
+                  <ThemeCard
+                    active={merged.theme === 'system'}
+                    label={t.settings.appearance.system}
+                    icon={<Monitor size={16} />}
+                    preview={{
+                      bg: '#0d1017',
+                      bar: 'rgba(255,255,255,0.16)',
+                      accent: '#4a7df0',
+                      altBg: '#ffffff',
+                      altBar: 'rgba(15,23,42,0.14)'
+                    }}
+                    onClick={() => set('theme', 'system')}
+                  />
                 </div>
+                {merged.theme === 'system' ? (
+                  <p className="mt-2 text-[11px] leading-relaxed text-faint">
+                    {t.settings.appearance.systemHint}
+                  </p>
+                ) : null}
               </Group>
 
               <Group title={t.settings.appearance.language} hint={t.settings.appearance.direction}>
@@ -1316,7 +1334,7 @@ function ThemeCard({
   active: boolean
   label: string
   icon: React.ReactNode
-  preview: { bg: string; bar: string; accent: string }
+  preview: { bg: string; bar: string; accent: string; altBg?: string; altBar?: string }
   onClick: () => void
 }): React.JSX.Element {
   return (
@@ -1329,24 +1347,17 @@ function ThemeCard({
         active ? 'border-brand/50 bg-brand/8' : 'border-line bg-elev/25 hover:border-line2'
       )}
     >
-      <div
-        className="relative h-11 w-16 overflow-hidden rounded-lg border border-line2"
-        style={{ background: preview.bg }}
-      >
-        <div
-          className="absolute inset-x-1.5 top-1.5 h-1 rounded-full"
-          style={{ background: preview.bar }}
-        />
-        <div
-          className="absolute inset-x-1.5 top-3.5 h-1 rounded-full"
-          style={{ background: preview.bar }}
-        />
-        <div
-          className="absolute inset-x-1.5 top-5.5 h-1 rounded-full"
-          style={{ background: preview.accent }}
-        />
+      <div className="flex h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-line2">
+        <ThemePreviewPane bg={preview.bg} bar={preview.bar} accent={preview.accent} />
+        {preview.altBg ? (
+          <ThemePreviewPane
+            bg={preview.altBg}
+            bar={preview.altBar ?? preview.bar}
+            accent={preview.accent}
+          />
+        ) : null}
       </div>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <div className={cn('flex items-center gap-1.5 text-[13px] font-semibold', active && 'text-brand')}>
           {icon}
           {label}
@@ -1354,6 +1365,24 @@ function ThemeCard({
         {active ? <div className="mt-0.5 text-[11px] text-brand/80">active</div> : null}
       </div>
     </button>
+  )
+}
+
+function ThemePreviewPane({
+  bg,
+  bar,
+  accent
+}: {
+  bg: string
+  bar: string
+  accent: string
+}): React.JSX.Element {
+  return (
+    <div className="relative h-full min-w-0 flex-1" style={{ background: bg }}>
+      <div className="absolute inset-x-1 top-1.5 h-1 rounded-full" style={{ background: bar }} />
+      <div className="absolute inset-x-1 top-3.5 h-1 rounded-full" style={{ background: bar }} />
+      <div className="absolute inset-x-1 top-5.5 h-1 rounded-full" style={{ background: accent }} />
+    </div>
   )
 }
 
