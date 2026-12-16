@@ -663,9 +663,10 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Timeline:</strong> the bar chart groups traffic by hour for today, by day for the 7 and 30 day ranges, and by month for 12 months. Click a bar to inspect that period: the downloads that moved the most data and the categories the data was spent on.</li>
 <li><strong>Breakdowns:</strong> <strong>By category</strong> (video, audio, image, archive, document, app, other), <strong>By source</strong> (direct HTTP, YouTube, podcasts, BitTorrent, FTP) and <strong>By host</strong> show where the data went. Torrent traffic is attributed to BitTorrent, video downloads to YouTube, and direct or podcast downloads to their server hostname.</li>
 <li><strong>Top downloads:</strong> ranks transfers in the selected range with their download and upload bytes.</li>
+<li><strong>In-app media:</strong> podcast playback and manhwa reader pages are counted as they stream, so listening or reading inside Pulse appears in the same totals.</li>
 <li><strong>Local history:</strong> hourly usage and per-download totals are saved in <code>pulse-usage.json</code> inside Electron's <code>userData</code> folder, kept for 12 months, and never leave your device. <strong>Clear history</strong> permanently erases everything; active downloads keep counting from zero.</li>
 </ul>
-<p>Tracking covers the transfers Pulse itself performs. Bytes used by other applications on the same network are not counted, and the Usage page is available in the desktop app.</p>
+<p>Tracking covers the transfers Pulse itself performs, including in-app podcast playback and manhwa reader pages. Bytes used by other applications on the same network are not counted, and the Usage page is available in the desktop app.</p>
     </section>
 
     <section class="doc-section reveal" id="settings"><h2>Settings, backup and local data</h2>

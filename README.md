@@ -371,6 +371,7 @@ Open **Usage** in the sidebar to see what your internet data was actually spent 
 - **Timeline:** the bar chart groups usage by hour for today, by day for the 7 and 30 day ranges, and by month for 12 months. Click any bar to inspect that period: the downloads that moved the most data and the categories it was spent on.
 - **Breakdowns:** **By category**, **By source** and **By host** show where the data went. Torrent traffic counts under BitTorrent, YouTube downloads under YouTube, and direct or podcast downloads under the server hostname.
 - **Top downloads:** rank the largest transfers in the selected range with download and upload totals.
+- **In-app media:** podcast playback and manhwa reader pages are counted as they stream, so listening or reading inside Pulse appears in the same totals.
 - **Local history:** hourly totals and per-download usage are saved in `pulse-usage.json` inside Electron's `userData` folder, kept for 12 months and never uploaded anywhere. **Clear history** removes all recorded usage; active downloads keep counting from zero.
 
 ## GitHub integration
