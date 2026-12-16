@@ -958,7 +958,7 @@ export interface PulseAPI {
   podcastSuggestions(): Promise<PodcastSearchResult>
   podcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastFeed>
   podcastArtwork(url: string): Promise<string | undefined>
-  podcastAudioPreview(url: string): Promise<{ data: string; type: string }>
+  podcastAudioPreview(url: string, meta?: { id?: string; title?: string }): Promise<{ data: string; type: string; bytes: number }>
   podcastTranscript(url: string, type?: string): Promise<PodcastTranscriptResult>
   podcastChapters(url: string, type?: string): Promise<PodcastChapter[]>
   nyaaFeed(query?: string): Promise<NyaaResult>

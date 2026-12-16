@@ -116,7 +116,8 @@ const api: PulseAPI = {
   podcastEpisodes: (feedUrl: string, showId: string, imageUrl: string) =>
     ipcRenderer.invoke(IP.podcastEpisodes, feedUrl, showId, imageUrl) as Promise<PodcastFeed>,
   podcastArtwork: (url: string) => ipcRenderer.invoke(IP.podcastArtwork, url) as Promise<string | undefined>,
-  podcastAudioPreview: (url: string) => ipcRenderer.invoke(IP.podcastAudioPreview, url) as Promise<{ data: string; type: string }>,
+  podcastAudioPreview: (url: string, meta?: { id?: string; title?: string }) =>
+    ipcRenderer.invoke(IP.podcastAudioPreview, url, meta) as Promise<{ data: string; type: string; bytes: number }>,
   podcastTranscript: (url: string, type?: string) =>
     ipcRenderer.invoke(IP.podcastTranscript, url, type) as Promise<PodcastTranscriptResult>,
   podcastChapters: (url: string, type?: string) =>

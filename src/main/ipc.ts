@@ -71,6 +71,14 @@ export function registerIpc(
     ipcMain.handle(channel, async (_event, ...args) => fn(...args))
   }
 
+  const inlineHost = (raw: string): string => {
+    try {
+      return new URL(raw).hostname.replace(/^www\./i, '').toLowerCase() || 'unknown'
+    } catch {
+      return 'unknown'
+    }
+  }
+
   const send = (event: MainEvent): void => {
     getWindow()?.webContents.send(IP.event, event)
   }
@@ -216,7 +224,20 @@ export function registerIpc(
   handleQuiet(IP.podcastSuggestions, () => getPodcastSuggestions())
   handleQuiet(IP.podcastEpisodes, (feedUrl: string, showId: string, imageUrl: string) => getPodcastEpisodes(feedUrl, showId, imageUrl))
   handleQuiet(IP.podcastArtwork, (url: string) => podcastArtwork(url))
-  handleQuiet(IP.podcastAudioPreview, (url: string) => podcastAudioResponse(url))
+  handleQuiet(IP.podcastAudioPreview, async (url: string, meta?: { id?: string; title?: string }) => {
+    const result = await podcastAudioResponse(url)
+    const host = inlineHost(url)
+    const id = typeof meta?.id === 'string' && meta.id ? meta.id : host
+    manager.recordInlineUsage({
+      id: `inline:podcast:${id}`.slice(0, 200),
+      name: (typeof meta?.title === 'string' && meta.title ? meta.title : 'Podcast audio').slice(0, 200),
+      kind: 'podcast',
+      host,
+      category: 'audio',
+      down: result.bytes
+    })
+    return result
+  })
 
   handleQuiet(IP.podcastTranscript, (url: string, type?: unknown) =>
     getPodcastTranscript(url, typeof type === 'string' ? type : '')

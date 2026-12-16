@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, Loader2, Maximize2, Minimize2, RefreshCw, Search, X } from 'lucide-react'
 import type { MangaChapter, MangaDetails, MangaSearchItem, MangaSearchResult } from '@shared/types'
 import { useApp } from '../state'
 import { cleanIpcError, cn } from '../lib/format'
+import { mediaUrl } from '../media'
 
 export function MangaBrowser(): React.JSX.Element {
   const { t, settings, pushToast } = useApp()
@@ -140,6 +141,21 @@ function Reader({ title, chapter, pages, page, setPage, direction, setDirection,
   const pageElements = useRef<(HTMLImageElement | null)[]>([])
   const mainRef = useRef<HTMLElement | null>(null)
 
+  // Reader pages are fetched through the counted media scheme, one record per chapter.
+  const pageSources = useMemo(
+    () =>
+      pages.map((url) =>
+        mediaUrl({
+          url,
+          id: `inline:manga:${chapter.id}`,
+          name: `${title} - ${chapter.name}`,
+          kind: 'http',
+          category: 'image'
+        })
+      ),
+    [pages, chapter.id, chapter.name, title]
+  )
+
   const jumpToPage = (target: number): void => {
     const normalized = Math.max(0, Math.min(pages.length - 1, target))
     setPage(normalized)
@@ -193,7 +209,7 @@ function Reader({ title, chapter, pages, page, setPage, direction, setDirection,
 
   return <div className={`fixed inset-0 z-50 flex flex-col bg-[#08090d] text-white ${fullscreen ? '' : 'p-3 sm:p-6'}`} role="dialog" aria-modal="true" aria-label={t.reader} onMouseMove={() => setShowControls(true)}>
     <header className={`z-10 flex min-h-14 items-center gap-2 border-b border-white/10 bg-[#101116]/95 px-3 transition-opacity sm:gap-3 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={onClose} className="icon-btn h-9 w-9 text-white/80" aria-label={t.close}><X size={18} /></button><div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{title}</div><div className="truncate text-[11px] text-white/55">{chapter.name}</div></div><select aria-label={t.chapters} value={chapter.id} onChange={(event) => { const selectedChapter = chapters.find((entry) => entry.id === event.target.value); if (selectedChapter) onChapter(selectedChapter) }} className="field h-8 max-w-36 bg-[#101116] px-2 text-[10px] text-white sm:max-w-56 sm:text-[11px]">{chapters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><button type="button" onClick={() => setDirection(direction === 'ltr' ? 'rtl' : 'ltr')} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{direction === 'ltr' ? t.leftToRight : t.rightToLeft}</button><button type="button" onClick={() => setFitWidth(!fitWidth)} className="btn btn-ghost h-8 px-2 text-[10px] text-white/80 sm:px-2.5 sm:text-[11px]">{fitWidth ? t.fitWidth : t.originalSize}</button><button type="button" onClick={() => setZoom((current) => Math.max(0.5, current - 0.1))} className="btn btn-ghost h-8 px-2 text-[11px] text-white/80">−</button><button type="button" onClick={() => setZoom((current) => Math.min(2.5, current + 0.1))} className="btn btn-ghost h-8 px-2 text-[11px] text-white/80">{Math.round(zoom * 100)}%</button><button type="button" onClick={() => setZoom(1)} className="btn btn-ghost hidden h-8 px-2 text-[10px] text-white/80 sm:inline-flex">{t.resetZoom}</button><button type="button" onClick={() => setContinuous(!continuous)} className="btn btn-ghost hidden h-8 px-2.5 text-[11px] text-white/80 sm:inline-flex">{continuous ? t.singlePage : t.continuous}</button><button type="button" onClick={() => setFullscreen(!fullscreen)} className="icon-btn h-8 w-8 text-white/80" aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button><span className="min-w-12 text-center text-[10px] text-white/65 sm:min-w-16 sm:text-[11px]">{page + 1} / {pages.length}</span></header>
-    <main ref={mainRef} className="scroll-y min-h-0 flex-1 text-center" onClick={() => setShowControls(!showControls)} onWheel={onWheel}>{continuous ? pages.map((url, index) => <img ref={(element) => { pageElements.current[index] = element }} data-page-index={index} key={url} src={url} loading={index < page + 3 ? 'eager' : 'lazy'} alt={`${chapter.name} — ${index + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', marginBottom: zoom > 1 ? `${(zoom - 1) * 100}%` : undefined }} />) : <img ref={(element) => { pageElements.current[page] = element }} data-page-index={page} key={pages[page]} src={pages[page]} alt={`${chapter.name} — ${page + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }} />}</main>
+    <main ref={mainRef} className="scroll-y min-h-0 flex-1 text-center" onClick={() => setShowControls(!showControls)} onWheel={onWheel}>{continuous ? pages.map((url, index) => <img ref={(element) => { pageElements.current[index] = element }} data-page-index={index} key={url} src={pageSources[index]} loading={index < page + 3 ? 'eager' : 'lazy'} alt={`${chapter.name} — ${index + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', marginBottom: zoom > 1 ? `${(zoom - 1) * 100}%` : undefined }} />) : <img ref={(element) => { pageElements.current[page] = element }} data-page-index={page} key={pages[page]} src={pageSources[page]} alt={`${chapter.name} — ${page + 1}`} className={`mx-auto block h-auto ${fitWidth ? 'w-auto max-w-full' : 'max-w-none'}`} style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }} />}</main>
     <footer className={`z-10 flex min-h-14 items-center justify-center gap-2 border-t border-white/10 bg-[#101116]/95 px-2 transition-opacity sm:gap-4 sm:px-4 ${showControls ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><button type="button" onClick={() => adjacentChapter(-1) && onChapter(adjacentChapter(-1)!)} disabled={!adjacentChapter(-1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousChapter}</button><button type="button" onClick={previous} disabled={direction === 'rtl' ? page === pages.length - 1 : page === 0} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.previousPage}</button><input aria-label={t.pageNumber} type="range" min="0" max={Math.max(0, pages.length - 1)} value={page} onChange={(event) => jumpToPage(Number(event.target.value))} className="w-20 accent-brand sm:w-64" /><button type="button" onClick={next} disabled={direction === 'rtl' ? page === 0 : page === pages.length - 1} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextPage}<ChevronRight size={16} /></button><button type="button" onClick={() => adjacentChapter(1) && onChapter(adjacentChapter(1)!)} disabled={!adjacentChapter(1)} className="btn btn-ghost h-9 px-2 text-[10px] text-white/80 disabled:opacity-40 sm:px-3 sm:text-[11px]">{t.nextChapter}</button></footer>
   </div>
 }

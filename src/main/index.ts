@@ -11,6 +11,7 @@ import { registerIpc } from './ipc'
 import { PulseShare } from './share'
 import { applyLaunchAtStartup } from './autostart'
 import { configureProxy } from './proxy'
+import { registerMediaProtocol, registerMediaScheme } from './media'
 import { IP } from '@shared/ipc'
 import type { MainEvent } from '@shared/types'
 import { isLocalUrl, scanClipboardUrls } from '@shared/urls'
@@ -36,6 +37,7 @@ electronApp.setPath(
   'userData',
   join(electronApp.getPath('appData'), 'pulse-download-manager')
 )
+registerMediaScheme()
 
 const gotLock = electronApp.requestSingleInstanceLock()
 if (!gotLock) {
@@ -256,6 +258,7 @@ async function bootstrap(): Promise<void> {
 
   manager = new DownloadManager({ store, usage, emit: send })
   await manager.init()
+  registerMediaProtocol(manager)
 
   shareService = new PulseShare({
     dir: join(electronApp.getPath('userData')),

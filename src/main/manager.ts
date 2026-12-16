@@ -268,6 +268,28 @@ export class DownloadManager implements EngineHost {
     return this.usage.clear()
   }
 
+  /** Counts traffic that never becomes a task, such as in-app playback or reading. */
+  recordInlineUsage(input: {
+    id: string
+    name: string
+    kind: TaskKind
+    host: string
+    category: string
+    down?: number
+    up?: number
+  }): void {
+    this.usage.record({
+      id: input.id,
+      name: input.name,
+      kind: input.kind,
+      host: input.host,
+      category: input.category,
+      down: input.down ?? 0,
+      up: input.up ?? 0,
+      at: Date.now()
+    })
+  }
+
   queues(): DownloadQueue[] {
     return normalizeQueues(this.store.settings.queues)
   }

@@ -35,7 +35,18 @@ import type {
 } from '@shared/types'
 import { useApp } from '../state'
 import { cleanIpcError } from '../lib/format'
+import { mediaUrl } from '../media'
 import { Modal } from './Modal'
+
+/** Playback goes through the counted media scheme instead of the publisher URL. */
+const episodeSource = (episode: PodcastEpisode): string =>
+  mediaUrl({
+    url: episode.audioUrl,
+    id: `inline:podcast:${episode.id}`,
+    name: episode.title,
+    kind: 'podcast',
+    category: 'audio'
+  })
 
 type PodcastCopy = {
   searchPlaceholder: string
@@ -172,7 +183,7 @@ export function PodcastBrowser(): React.JSX.Element {
     relayTried.current = ''
     playingIdRef.current = episodeId
     setPlayer({ ...initialPlayer, volume: audio.volume, muted: audio.muted, busy: true, duration: playing.episode.duration || 0 })
-    audio.src = playing.episode.audioUrl
+    audio.src = episodeSource(playing.episode)
     audio.load()
     void audio.play().catch((error: unknown) => {
       if (!active) return
@@ -320,7 +331,10 @@ export function PodcastBrowser(): React.JSX.Element {
     relayTried.current = episodeId
     setPlayer((state) => ({ ...state, busy: true, error: '' }))
     try {
-      const { data } = await window.pulse.podcastAudioPreview(playing.episode.audioUrl)
+      const { data } = await window.pulse.podcastAudioPreview(playing.episode.audioUrl, {
+        id: playing.episode.id,
+        title: playing.episode.title
+      })
       // The user may have switched episodes while the relay was downloading.
       if (playingIdRef.current !== episodeId) return
       audio.src = data
@@ -343,7 +357,7 @@ export function PodcastBrowser(): React.JSX.Element {
       // A manual retry starts from the publisher URL again, including its fallback.
       if (player.error && playing) {
         relayTried.current = ''
-        audio.src = playing.episode.audioUrl
+        audio.src = episodeSource(playing.episode)
         audio.load()
       }
       void audio.play().catch(() => {
@@ -604,8 +618,8 @@ export function PodcastBrowser(): React.JSX.Element {
             onError={() => {
               const audio = audioRef.current
               const src = audio?.getAttribute('src') || ''
-              // Only the direct publisher URL can fall back; a failed relay must not loop.
-              if (audio?.error && playing && src === playing.episode.audioUrl) void relayAudio()
+              // The counted media scheme can fall back to the relay; a data URL cannot.
+              if (audio?.error && playing && src.startsWith('pulse-media:')) void relayAudio()
             }}
           />
         </div>

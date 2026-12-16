@@ -413,7 +413,7 @@ export async function podcastArtwork(rawUrl: string): Promise<string | undefined
  * Some podcast hosts reject Chromium's media requests. A small relayed copy of
  * the publisher's public enclosure is used as a fallback for in-app playback.
  */
-export async function podcastAudioResponse(rawUrl: string): Promise<{ data: string; type: string }> {
+export async function podcastAudioResponse(rawUrl: string): Promise<{ data: string; type: string; bytes: number }> {
   let url: URL
   try { url = new URL(rawUrl) } catch { throw new Error('Invalid podcast audio URL.') }
   if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Podcast audio must use HTTP or HTTPS.')
@@ -460,7 +460,7 @@ export async function podcastAudioResponse(rawUrl: string): Promise<{ data: stri
     reader.releaseLock()
   }
   const bytes = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)))
-  return { data: `data:${type};base64,${bytes.toString('base64')}`, type }
+  return { data: `data:${type};base64,${bytes.toString('base64')}`, type, bytes: bytes.length }
 }
 
 export async function getFeedEpisodes(feedUrl: string, showId: string, showImage: string): Promise<PodcastFeed> {
