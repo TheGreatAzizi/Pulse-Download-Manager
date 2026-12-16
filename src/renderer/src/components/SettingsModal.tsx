@@ -442,6 +442,12 @@ export function SettingsModal(): React.JSX.Element {
                   onChange={(v) => set('autoResume', v)}
                 />
                 <ToggleRow
+                  title={t.settings.general.autoRetry}
+                  hint={t.settings.general.autoRetryHint}
+                  checked={merged.autoRetry}
+                  onChange={(v) => set('autoRetry', v)}
+                />
+                <ToggleRow
                   title={t.settings.general.launchAtStartup}
                   hint={
                     system && !system.autoStartSupported

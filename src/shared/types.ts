@@ -73,6 +73,8 @@ export interface Settings {
   proxy: string
   userAgent: string
   autoResume: boolean
+  /** Retry downloads that failed on network errors, with growing delays. */
+  autoRetry: boolean
   /** Register Pulse to start automatically after the user signs in. */
   launchAtStartup: boolean
   /** Keep the window in the tray when the OS starts Pulse at sign-in. */
@@ -473,6 +475,8 @@ export interface DownloadTask {
   linkExpired?: boolean
   /** Set for transfers that were active when the app closed cleanly. */
   resumeOnStart?: boolean
+  /** Automatic network retries used so far for the current failure. */
+  retryCount?: number
   resumable?: boolean
   segments?: SegmentState[]
   maxConnections?: number

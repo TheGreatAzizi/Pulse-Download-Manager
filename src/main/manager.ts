@@ -65,6 +65,7 @@ interface ManagerDeps {
 
 const ACTIVE: TaskStatus[] = ['connecting', 'downloading', 'verifying']
 const RESUMABLE: TaskStatus[] = ['paused', 'error', 'canceled']
+const AUTO_RETRY_DELAYS_MS = [15_000, 45_000, 120_000, 300_000, 600_000]
 
 const NOTIFICATION_COPY: Record<
   Language,
@@ -181,6 +182,7 @@ export class DownloadManager implements EngineHost {
   private controllers = new Map<string, AbortController>()
   private autoNames = new Set<string>()
   private resumeFlags = new Set<string>()
+  private retryTimers = new Map<string, NodeJS.Timeout>()
   private lastDownloaded = new Map<string, number>()
   private history: SpeedSample[] = []
   private ticker: NodeJS.Timeout | null = null
@@ -324,12 +326,40 @@ export class DownloadManager implements EngineHost {
     if (patch.fileName && this.autoNames.has(task.id)) task.name = patch.fileName
     if (patch.fileName) task.category = categoryFor(patch.fileName)
     if (previousStatus !== task.status) {
-      if (task.status === 'completed') this.handleCompleted(task)
-      else if (task.status === 'error') this.notifyResult(task, 'failed')
+      if (task.status === 'completed') {
+        task.retryCount = 0
+        this.handleCompleted(task)
+      } else if (task.status === 'error') {
+        if (!this.scheduleAutoRetry(task)) this.notifyResult(task, 'failed')
+      }
     }
     this.persistSoon()
     this.emit({ type: 'task:update', task })
     if (wasCompleted !== (task.status === 'completed')) this.emitStats(true)
+  }
+
+  private clearAutoRetry(id: string): void {
+    const timer = this.retryTimers.get(id)
+    if (timer) clearTimeout(timer)
+    this.retryTimers.delete(id)
+  }
+
+  private scheduleAutoRetry(task: DownloadTask): boolean {
+    const settings = this.store.settings
+    if (!settings.autoRetry || task.linkExpired) return false
+    if (task.kind === 'ftp' && task.ftp?.direction === 'upload') return false
+    const message = task.error || ''
+    if (!/could not reach|connection \d+ failed|incomplete file|network|timed? ?out|timeout|ECONN|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket|unable to download|connection (?:reset|aborted|refused)|name resolution/i.test(message)) return false
+    const attempt = (task.retryCount || 0) + 1
+    if (attempt > AUTO_RETRY_DELAYS_MS.length) return false
+    task.retryCount = attempt
+    const delay = AUTO_RETRY_DELAYS_MS[attempt - 1]
+    this.retryTimers.set(task.id, setTimeout(() => {
+      this.retryTimers.delete(task.id)
+      const current = this.tasks.get(task.id)
+      if (current && current.status === 'error') void this.resume(task.id)
+    }, delay))
+    return true
   }
 
   private notifyResult(task: DownloadTask, outcome: 'complete' | 'failed'): void {
@@ -947,6 +977,7 @@ export class DownloadManager implements EngineHost {
   pause(id: string): void {
     const task = this.tasks.get(id)
     if (!task) return
+    this.clearAutoRetry(id)
     if (!ACTIVE.includes(task.status) && task.status !== 'queued') return
     this.queueHold.delete(id)
     task.heldByQueue = false
@@ -1153,6 +1184,7 @@ export class DownloadManager implements EngineHost {
   async cancel(id: string): Promise<void> {
     const task = this.tasks.get(id)
     if (!task) return
+    this.clearAutoRetry(id)
     this.controllers.get(id)?.abort()
     if (task.kind === 'torrent') {
       this.torrent.pause(id)
@@ -1170,6 +1202,7 @@ export class DownloadManager implements EngineHost {
   async remove(id: string, deleteFile: boolean): Promise<void> {
     const task = this.tasks.get(id)
     if (!task) return
+    this.clearAutoRetry(id)
     this.controllers.get(id)?.abort()
     this.controllers.delete(id)
     if (task.kind === 'torrent') {
@@ -1788,6 +1821,7 @@ export class DownloadManager implements EngineHost {
     this.nyaaWatchTimers.clear()
     for (const timer of this.podcastTimers.values()) clearInterval(timer)
     this.podcastTimers.clear()
+    for (const id of [...this.retryTimers.keys()]) this.clearAutoRetry(id)
     if (this.ytdlpAutoDelay) clearTimeout(this.ytdlpAutoDelay)
     if (this.ytdlpAutoTimer) clearInterval(this.ytdlpAutoTimer)
     this.ytdlpAutoDelay = null

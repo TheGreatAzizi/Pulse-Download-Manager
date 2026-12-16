@@ -146,6 +146,7 @@ const fallbackSettings: Settings = {
   proxy: '',
   userAgent: '',
   autoResume: true,
+  autoRetry: true,
   launchAtStartup: true,
   startMinimized: true,
   cookiesBrowser: '',
