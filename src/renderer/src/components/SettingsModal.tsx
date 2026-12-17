@@ -1147,81 +1147,88 @@ export function SettingsModal(): React.JSX.Element {
           ) : null}
 
           {tab === 'about' ? (
-            <div className="flex flex-col items-center py-6 text-center">
-              <Logo size={64} glow={false} />
-              <h3 className="mt-4 text-[22px] font-semibold tracking-tight">Pulse Download Manager</h3>
-              <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{t.settings.about.built}</p>
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                <span className="chip"><Activity size={10} /> HTTP ×{merged.connections}</span>
-                <span className="chip"><Globe2 size={10} /> yt-dlp</span>
-                <span className="chip"><Activity size={10} /> BitTorrent</span>
-                <span className="chip"><Moon size={10} /> RTL</span>
-              </div>
-              <p className="mt-3 max-w-md text-[12px] leading-relaxed text-faint">{t.settings.about.features}</p>
-              <button
-                type="button"
-                onClick={() => window.pulse.openExternal('https://daramet.com/AziziWarmCorner')}
-                className="btn btn-soft mt-4 h-10 gap-2 px-5 text-[13px]"
-              >
-                <Heart size={15} className="text-brand" />
-                {t.settings.about.support}
-              </button>
-              <div className="mt-5 w-full max-w-lg">
-                <DonationCard />
-              </div>
-              <div className="mt-5 w-full max-w-sm divide-y divide-line/60 overflow-hidden rounded-xl border border-line text-start">
-                <Row label={t.settings.about.version} value={system?.appVersion ?? '1.0.0'} />
-                <Row label={t.settings.about.platform} value={`${system?.platform} ${system?.version}`} />
-                <Row label={t.settings.about.electron} value={`Electron ${system?.runtime?.electron ?? ''}`} />
-                <LinkRow
-                  label={t.settings.about.repository}
-                  value="TheGreatAzizi/Pulse-Download-Manager"
-                  onClick={() =>
-                    window.pulse.openExternal('https://github.com/TheGreatAzizi/Pulse-Download-Manager')
-                  }
-                />
-                <LinkRow
-                  label={t.settings.about.license}
-                  value="GPL-3.0-or-later"
-                  onClick={() =>
-                    window.pulse.openExternal(
-                      'https://github.com/TheGreatAzizi/Pulse-Download-Manager/blob/main/LICENSE'
-                    )
-                  }
-                />
-                <div className="flex items-center justify-between gap-3 px-3 py-2">
-                  <div className="min-w-0">
-                    <div className="text-[11.5px] text-faint">{t.settings.about.updates}</div>
-                    <div
-                      className={cn(
-                        'mt-0.5 truncate text-[11.5px] font-medium',
-                        updateInfo?.hasUpdate ? 'text-brand' : 'text-muted'
-                      )}
-                    >
-                      {updatePhase === 'checking'
-                        ? t.settings.about.checking
-                        : updateInfo?.hasUpdate
-                          ? t.update.available.replace('{version}', updateInfo.latest)
-                          : updateInfo
-                            ? t.settings.about.upToDate
-                            : system
-                              ? `v${system.appVersion}`
-                              : ''}
+            <div className="space-y-4">
+              <div className="rounded-xl border border-line bg-elev/25 p-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <Logo size={56} glow={false} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[20px] font-semibold leading-tight tracking-tight">Pulse Download Manager</h3>
+                    <p className="mt-1 max-w-md text-[12.5px] leading-relaxed text-muted">{t.settings.about.built}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <span className="chip"><Activity size={10} /> HTTP ×{merged.connections}</span>
+                      <span className="chip"><Globe2 size={10} /> yt-dlp</span>
+                      <span className="chip"><Activity size={10} /> BitTorrent</span>
+                      <span className="chip"><Moon size={10} /> RTL</span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (updateInfo?.hasUpdate) setUpdateOpen(true)
-                      else void checkUpdates()
-                    }}
-                    disabled={updatePhase === 'checking'}
-                    className="btn btn-ghost h-7 shrink-0 px-2.5 text-[11.5px]"
+                    onClick={() => window.pulse.openExternal('https://daramet.com/AziziWarmCorner')}
+                    className="btn btn-soft h-9 shrink-0 gap-2 px-3.5 text-[12.5px]"
                   >
-                    <RefreshCw size={11} className={cn(updatePhase === 'checking' && 'animate-spin')} />
-                    {updateInfo?.hasUpdate ? t.toast.viewUpdate : t.settings.about.checkUpdates}
+                    <Heart size={14} className="text-brand" />
+                    {t.settings.about.support}
                   </button>
                 </div>
+                <p className="mt-3.5 border-t border-line/60 pt-3 text-[11.5px] leading-relaxed text-faint">{t.settings.about.features}</p>
+              </div>
+
+              <div className="grid items-start gap-4 md:grid-cols-2">
+                <div className="w-full divide-y divide-line/60 overflow-hidden rounded-xl border border-line bg-elev/25 text-start">
+                  <Row label={t.settings.about.version} value={system?.appVersion ?? '1.0.0'} />
+                  <Row label={t.settings.about.platform} value={`${system?.platform} ${system?.version}`} />
+                  <Row label={t.settings.about.electron} value={`Electron ${system?.runtime?.electron ?? ''}`} />
+                  <LinkRow
+                    label={t.settings.about.repository}
+                    value="TheGreatAzizi/Pulse-Download-Manager"
+                    onClick={() =>
+                      window.pulse.openExternal('https://github.com/TheGreatAzizi/Pulse-Download-Manager')
+                    }
+                  />
+                  <LinkRow
+                    label={t.settings.about.license}
+                    value="GPL-3.0-or-later"
+                    onClick={() =>
+                      window.pulse.openExternal(
+                        'https://github.com/TheGreatAzizi/Pulse-Download-Manager/blob/main/LICENSE'
+                      )
+                    }
+                  />
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] text-faint">{t.settings.about.updates}</div>
+                      <div
+                        className={cn(
+                          'mt-0.5 text-[11.5px] font-medium',
+                          updateInfo?.hasUpdate ? 'text-brand' : 'text-muted'
+                        )}
+                      >
+                        {updatePhase === 'checking'
+                          ? t.settings.about.checking
+                          : updateInfo?.hasUpdate
+                            ? t.update.available.replace('{version}', updateInfo.latest)
+                            : updateInfo
+                              ? t.settings.about.upToDate
+                              : system
+                                ? `v${system.appVersion}`
+                                : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (updateInfo?.hasUpdate) setUpdateOpen(true)
+                        else void checkUpdates()
+                      }}
+                      disabled={updatePhase === 'checking'}
+                      className="btn btn-ghost h-7 shrink-0 px-2 text-[11px]"
+                    >
+                      <RefreshCw size={11} className={cn(updatePhase === 'checking' && 'animate-spin')} />
+                      {updateInfo?.hasUpdate ? t.toast.viewUpdate : t.settings.about.checkUpdates}
+                    </button>
+                  </div>
+                </div>
+                <DonationCard />
               </div>
             </div>
           ) : null}
@@ -1438,9 +1445,9 @@ function ToolCard({
 
 function Row({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between px-3 py-2">
-      <span className="text-[11.5px] text-faint">{label}</span>
-      <span className="max-w-[60%] truncate text-[11.5px] font-medium text-muted" dir="ltr">
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <span className="shrink-0 text-[11.5px] text-faint">{label}</span>
+      <span className="min-w-0 truncate text-[11.5px] font-medium text-muted tabular" dir="ltr">
         {value}
       </span>
     </div>
@@ -1460,12 +1467,13 @@ function LinkRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-between px-3 py-2 text-start transition hover:bg-elev/50"
+      title={value}
+      className="flex w-full items-start justify-between gap-3 px-4 py-2.5 text-start transition hover:bg-elev/50"
     >
-      <span className="text-[11.5px] text-faint">{label}</span>
-      <span className="flex max-w-[60%] items-center gap-1 text-[11.5px] font-medium text-brand" dir="ltr">
-        <span className="truncate">{value}</span>
-        <ExternalLink size={10} className="shrink-0" />
+      <span className="shrink-0 text-[11.5px] leading-snug text-faint">{label}</span>
+      <span className="flex min-w-0 items-start justify-end gap-1 text-[11.5px] font-medium leading-snug text-brand" dir="ltr">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+        <ExternalLink size={10} className="mt-1 shrink-0" />
       </span>
     </button>
   )

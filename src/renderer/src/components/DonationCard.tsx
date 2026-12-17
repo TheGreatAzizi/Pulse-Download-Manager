@@ -17,22 +17,22 @@ export function DonationCard(): React.JSX.Element {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-line text-start">
-      <div className="flex items-start gap-2.5 border-b border-line/60 px-4 py-3">
+    <div className="w-full overflow-hidden rounded-xl border border-line bg-elev/25 text-start">
+      <div className="flex items-start gap-2.5 border-b border-line/60 px-4 py-2.5">
         <Wallet size={15} className="mt-0.5 shrink-0 text-brand" />
         <div>
           <div className="text-[13px] font-semibold">{t.settings.about.donations}</div>
-          <p className="mt-1 text-[11px] leading-relaxed text-faint">
+          <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
             {t.settings.about.donationsHint}
           </p>
         </div>
       </div>
       <div className="divide-y divide-line/60">
         {DONATION_WALLETS.map((wallet) => (
-          <div key={wallet.label} className="flex items-center gap-2 px-4 py-2.5">
+          <div key={wallet.label} className="flex items-center gap-2 px-4 py-2">
             <div className="min-w-0 flex-1">
               <div className="text-[10.5px] font-semibold text-muted">{wallet.label}</div>
-              <div className="mt-0.5 break-all font-mono text-[11px] text-faint" dir="ltr">
+              <div className="mt-0.5 break-all font-mono text-[10.5px] leading-relaxed text-faint" dir="ltr">
                 {wallet.address}
               </div>
             </div>
@@ -46,7 +46,7 @@ export function DonationCard(): React.JSX.Element {
             </button>
           </div>
         ))}
-        <div className="px-4 py-2.5">
+        <div className="px-4 py-2">
           <button
             type="button"
             onClick={() => window.pulse.openExternal('https://daramet.com/AziziWarmCorner')}
