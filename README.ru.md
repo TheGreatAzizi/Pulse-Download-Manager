@@ -49,7 +49,7 @@ Pulse представляет собой настольный менеджер 
 
 Pulse объединяет повседневные загрузки и специализированные сценарии в одном настольном приложении. Ставьте в очередь прямые ссылки, перехватывайте загрузки из браузера, скачивайте видео или аудио, управляйте торрентами, передавайте файлы по FTP/FTPS, просматривайте Nyaa или Manhwa и слушайте подкасты с главами и расшифровками Podcast 2.0, и всё это в едином интерфейсе.
 
-**Ваши загрузки остаются вашими.** Pulse работает локально в первую очередь: настройки, история задач и файлы остаются на вашем устройстве, аккаунт не требуется. Поддерживаются Windows, macOS, Linux и Android, английский, персидский (RTL), японский и русский языки, а также светлая и тёмная темы.
+**Ваши загрузки остаются вашими.** Pulse работает локально в первую очередь: настройки, история задач и файлы остаются на вашем устройстве, аккаунт не требуется. Поддерживаются Windows, macOS, Linux и Android, английский, персидский (RTL), японский и русский языки, а также светлая, тёмная и системная темы.
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Скачать Pulse →</strong></a> &nbsp; · &nbsp;
@@ -192,21 +192,24 @@ Pulse бесплатен и имеет открытый исходный код,
 <a id="download"></a>
 ## Скачать
 
-Скачайте последние файлы со [страницы релизов](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases). Сборки создаются через GitHub Actions для каждого релиза.
+Прямые ссылки на файлы релиза v1.0.74. Новые релизы и все файлы доступны на [странице релизов](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
-| Платформа | Файл | Примечания |
+| Платформа | Файл | Описание |
 | --- | --- | --- |
-| Windows (x64) | `Pulse-Setup-*-x64.exe` | Установщик с ярлыками в меню «Пуск» и на рабочем столе, необязательный автозапуск |
-| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | Установщик для Windows на Arm с теми же возможностями |
-| Windows (x64) | `Pulse-Portable-*-x64.exe` | Портативная сборка, установка не требуется |
-| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | Портативная сборка для Windows на Arm, установка не требуется |
-| Linux | `Pulse-*.AppImage` | Работает в большинстве дистрибутивов, включая Arch |
-| Linux | `Pulse-*.deb` | Пакет для Debian и Ubuntu |
-| macOS | `Pulse-*-macos-universal.dmg` | Универсальная сборка для Apple Silicon и Intel, перетащите Pulse в Applications |
-| macOS | `Pulse-*-macos-universal.zip` | Универсальный архив приложения без установщика DMG |
-| Android | `Pulse-*-android.apk` | Нативное приложение Android для прямых загрузок, установка через sideload |
-| Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | Интеграция с браузером, загрузите распакованную папку |
-| Firefox | `Pulse-Firefox-Extension-*.zip` | Интеграция с браузером, временная загрузка из `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | Установщик с ярлыками в меню «Пуск» и на рабочем столе, необязательный автозапуск |
+| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Установщик для Windows на Arm с теми же возможностями |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | Универсальный установщик для обеих архитектур |
+| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | Портативная сборка, установка не требуется |
+| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Портативная сборка для Windows на Arm, установка не требуется |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | Универсальная портативная сборка для обеих архитектур |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | AppImage, работает в большинстве дистрибутивов, включая Arch |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | Метаданные обновления для AppImageUpdate и AppManager |
+| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Пакет для Debian и Ubuntu |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Универсальный DMG для Apple Silicon и Intel, перетащите Pulse в Applications |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | Универсальный архив приложения без установщика DMG |
+| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | Нативное приложение Android для прямых загрузок, установка через sideload |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | Интеграция с браузером, загрузите распакованную папку |
+| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | Интеграция с браузером, временная загрузка из `about:debugging` |
 
 **Примечания**
 
@@ -220,6 +223,7 @@ Pulse бесплатен и имеет открытый исходный код,
 - В Linux сделайте AppImage исполняемым с помощью `chmod +x Pulse-*.AppImage`.
 - Arch и похожие дистрибутивы: установите `fuse2` для поддержки AppImage (`sudo pacman -S fuse2`). Если FUSE недоступен, запустите `./Pulse-*.AppImage --appimage-extract-and-run`.
 - Пакеты `.deb` можно преобразовать с помощью `debtap`.
+- Файлы `.blockmap` являются внутренними метаданными обновления и не нужны для установки.
 
 ### Установка и автозапуск
 

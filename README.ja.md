@@ -49,7 +49,7 @@ Pulse は Electron、React、TypeScript で構築されたデスクトップ用�
 
 Pulse は、日常的なダウンロードと専門的なワークフローを一つのデスクトップアプリにまとめます。直接リンクのキューイング、ブラウザからのダウンロードの取り込み、動画や音声の取得、トレントの管理、FTP/FTPS でのファイル転送、Nyaa や Manhwa の閲覧、Podcast 2.0 のチャプターやトランスクリプトに対応したポッドキャストの再生まで、すべて一貫したインターフェースから行えます。
 
-**ダウンロードはあなたのものです。** Pulse はローカルファーストです。設定、タスク履歴、ファイルはデバイス上に保存され、アカウントは不要です。Windows、macOS、Linux、Android に対応し、英語、ペルシア語（RTL）、日本語、ロシア語のほか、ライトテーマとダークテーマを利用できます。
+**ダウンロードはあなたのものです。** Pulse はローカルファーストです。設定、タスク履歴、ファイルはデバイス上に保存され、アカウントは不要です。Windows、macOS、Linux、Android に対応し、英語、ペルシア語（RTL）、日本語、ロシア語のほか、ライト、ダーク、システムの各テーマを利用できます。
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Pulse を入手 →</strong></a> &nbsp; · &nbsp;
@@ -192,21 +192,24 @@ Asura Scans を検索し、タイトルを開いてチャプターを閲覧し�
 <a id="download"></a>
 ## ダウンロード
 
-最新のファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) から入手してください。ビルドはリリースごとに GitHub Actions で生成されます。
+v1.0.74 のファイルを直接ダウンロードできます。新しいリリースとすべてのファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) にあります。
 
-| プラットフォーム | ファイル | 備考 |
+| 対応 OS / プラットフォーム | ファイル | 説明 |
 | --- | --- | --- |
-| Windows (x64) | `Pulse-Setup-*-x64.exe` | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
-| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | Windows on Arm 向けインストーラー（x64 と同じ機能） |
-| Windows (x64) | `Pulse-Portable-*-x64.exe` | インストール不要のポータブルビルド |
-| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | Windows on Arm 向けのインストール不要のポータブルビルド |
-| Linux | `Pulse-*.AppImage` | Arch を含むほとんどのディストリビューションで動作 |
-| Linux | `Pulse-*.deb` | Debian と Ubuntu 用パッケージ |
-| macOS | `Pulse-*-macos-universal.dmg` | Apple Silicon と Intel 向けのユニバーサルビルド。Pulse を Applications にドラッグ |
-| macOS | `Pulse-*-macos-universal.zip` | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
-| Android | `Pulse-*-android.apk` | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
-| Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | ブラウザ統合。展開後に unpacked で読み込む |
-| Firefox | `Pulse-Firefox-Extension-*.zip` | ブラウザ統合。`about:debugging` から一時的に読み込む |
+| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
+| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Windows on Arm 向けインストーラー（x64 と同じ機能） |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | x64 と Arm64 の両方に対応するユニバーサルインストーラー |
+| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | インストール不要のポータブルビルド |
+| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Windows on Arm 向けのインストール不要のポータブルビルド |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | 両アーキテクチャ向けのユニバーサルポータブルビルド |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | Arch を含むほとんどのディストリビューションで動作する AppImage |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | AppImageUpdate と AppManager 用の更新メタデータ |
+| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Debian と Ubuntu 用パッケージ |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Apple Silicon と Intel 向けのユニバーサル DMG。Pulse を Applications にドラッグ |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
+| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | ブラウザ統合。展開後に unpacked で読み込む |
+| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | ブラウザ統合。`about:debugging` から一時的に読み込む |
 
 **注意事項**
 
@@ -220,6 +223,7 @@ Asura Scans を検索し、タイトルを開いてチャプターを閲覧し�
 - Linux では、`chmod +x Pulse-*.AppImage` で AppImage に実行権限を付与してください。
 - Arch などのディストリビューション：AppImage をサポートするために `fuse2` をインストールします（`sudo pacman -S fuse2`）。FUSE が利用できない場合は、`./Pulse-*.AppImage --appimage-extract-and-run` を実行します。
 - `.deb` パッケージは `debtap` で変換できます。
+- `.blockmap` ファイルは更新用の内部メタデータで、インストールには不要です。
 
 ### インストールと自動起動
 

@@ -16,10 +16,17 @@
 
   /* Latest release assets */
   var patterns = {
-    setup: /Setup.*-x64\.exe$/i,
+    setup: /Setup-(?!.*-(?:x64|arm64)\.exe$).*\.exe$/i,
+    "setup-x64": /Setup.*-x64\.exe$/i,
     "setup-arm64": /Setup.*-arm64\.exe$/i,
+    portable: /Portable-(?!.*-(?:x64|arm64)\.exe$).*\.exe$/i,
+    "portable-x64": /Portable.*-x64\.exe$/i,
+    "portable-arm64": /Portable.*-arm64\.exe$/i,
     macos: /macos.*\.dmg$/i,
+    "macos-zip": /macos.*\.zip$/i,
     linux: /\.AppImage$/i,
+    "linux-zsync": /\.AppImage\.zsync$/i,
+    "linux-deb": /\.deb$/i,
     android: /android\.apk$/i,
     chrome: /Chrome-Extension.*\.zip$/i,
     firefox: /Firefox-Extension.*\.zip$/i
@@ -33,6 +40,7 @@
           if (patterns[key].test(asset.name)) {
             document.querySelectorAll('[data-asset="' + key + '"]').forEach(function(el){
               el.href = asset.browser_download_url;
+              if (el.hasAttribute("data-asset-name")) el.textContent = asset.name;
             });
           }
         });

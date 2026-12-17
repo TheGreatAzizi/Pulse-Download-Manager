@@ -49,7 +49,7 @@ Pulse is a desktop download manager built with Electron, React and TypeScript. I
 
 Pulse brings everyday downloads and specialist workflows together in one desktop app. Queue direct links, capture browser downloads, fetch video or audio, manage torrents, move files over FTP/FTPS, browse Nyaa or Manhwa, and listen to podcasts with Podcast 2.0 chapters and transcripts, all from a consistent interface.
 
-**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows, macOS, Linux and Android, English, Persian (RTL), Japanese and Russian, plus light and dark themes.
+**Your downloads stay yours.** Pulse is local-first: settings, task history and files stay on your device, with no account required. It supports Windows, macOS, Linux and Android, English, Persian (RTL), Japanese and Russian, plus light, dark and system themes.
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Get Pulse →</strong></a> &nbsp; · &nbsp;
@@ -188,21 +188,24 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 
 ## Download
 
-Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases). Builds are produced by GitHub Actions for every release.
+Direct downloads for release v1.0.74. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
-| Platform | File | Notes |
+| Platform | File | Description |
 | --- | --- | --- |
-| Windows (x64) | `Pulse-Setup-*-x64.exe` | Installer with Start Menu and desktop shortcuts, optional auto-start |
-| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | Installer for Windows on Arm with the same features |
-| Windows (x64) | `Pulse-Portable-*-x64.exe` | Portable build, no installation required |
-| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | Portable build for Windows on Arm, no installation required |
-| Linux | `Pulse-*.AppImage` | Runs on most distributions, including Arch |
-| Linux | `Pulse-*.deb` | Debian and Ubuntu package |
-| macOS | `Pulse-*-macos-universal.dmg` | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
-| macOS | `Pulse-*-macos-universal.zip` | Universal app archive without the DMG installer |
-| Android | `Pulse-*-android.apk` | Native Android app for direct downloads, sideload to install |
-| Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | Browser integration, load unpacked after extracting |
-| Firefox | `Pulse-Firefox-Extension-*.zip` | Browser integration, load temporarily from `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
+| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Installer for Windows on Arm with the same features |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | Universal installer for both architectures |
+| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | Portable build, no installation required |
+| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Portable build for Windows on Arm, no installation required |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | Universal portable build for both architectures |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | AppImage for most distributions, including Arch |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
+| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Debian and Ubuntu package |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | Universal app archive without the DMG installer |
+| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | Native Android app for direct downloads, sideload to install |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | Browser extension, load unpacked after extracting |
+| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | Browser extension, load temporarily from `about:debugging` |
 
 **Notes**
 
@@ -216,6 +219,7 @@ Get the latest files from the [Releases page](https://github.com/TheGreatAzizi/P
 - On Linux, make the AppImage executable with `chmod +x Pulse-*.AppImage`.
 - Arch and similar distributions: install `fuse2` for AppImage support (`sudo pacman -S fuse2`). If FUSE is unavailable, run `./Pulse-*.AppImage --appimage-extract-and-run`.
 - `.deb` packages can be converted with `debtap`.
+- `.blockmap` files are internal update metadata and are not needed for installation.
 
 ### Installation and auto-start
 

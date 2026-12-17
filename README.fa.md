@@ -49,7 +49,7 @@ Pulse یک مدیر دانلود دسکتاپ است که با Electron، React 
 
 Pulse دانلودهای روزمره و گردش‌کارهای تخصصی را در یک اپ دسکتاپ کنار هم می‌آورد. لینک‌های مستقیم را در صف بگذارید، دانلودهای مرورگر را بگیرید، ویدیو یا صدا دریافت کنید، تورنت‌ها را مدیریت کنید، فایل‌ها را روی FTP/FTPS جابه‌جا کنید، در Nyaa یا Manhwa بگردید و پادکست‌ها را با فصل‌ها و رونوشت‌های Podcast 2.0 گوش دهید، همه از یک رابط یکدست.
 
-**دانلودهای شما متعلق به خودتان می‌مانند.** Pulse محلی‌محور است: تنظیمات، تاریخچه وظایف و فایل‌ها روی دستگاه شما می‌مانند و نیازی به حساب کاربری نیست. از Windows، macOS، Linux و Android، زبان‌های انگلیسی، فارسی (RTL)، ژاپنی و روسی و همچنین تم روشن و تیره پشتیبانی می‌کند.
+**دانلودهای شما متعلق به خودتان می‌مانند.** Pulse محلی‌محور است: تنظیمات، تاریخچه وظایف و فایل‌ها روی دستگاه شما می‌مانند و نیازی به حساب کاربری نیست. از Windows، macOS، Linux و Android، زبان‌های انگلیسی، فارسی (RTL)، ژاپنی و روسی و همچنین از تم روشن، تیره و سیستم پشتیبانی می‌کند.
 
 <p align="center">
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases"><strong>Pulse را دریافت کنید →</strong></a> &nbsp; · &nbsp;
@@ -192,21 +192,24 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 <a id="download"></a>
 ## دانلود
 
-آخرین فایل‌ها را از [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) دریافت کنید. برای هر انتشار، ساخت‌ها توسط GitHub Actions تولید می‌شوند.
+فایل‌های نسخه v1.0.74 برای دانلود مستقیم. نسخه‌های جدیدتر و همه فایل‌ها در [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) هستند.
 
-| پلتفرم | فایل | یادداشت‌ها |
+| پلتفرم | فایل | توضیح |
 | --- | --- | --- |
-| Windows (x64) | `Pulse-Setup-*-x64.exe` | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
-| Windows (Arm64) | `Pulse-Setup-*-arm64.exe` | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
-| Windows (x64) | `Pulse-Portable-*-x64.exe` | ساخت قابل حمل، بدون نیاز به نصب |
-| Windows (Arm64) | `Pulse-Portable-*-arm64.exe` | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
-| Linux | `Pulse-*.AppImage` | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
-| Linux | `Pulse-*.deb` | بسته Debian و Ubuntu |
-| macOS | `Pulse-*-macos-universal.dmg` | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
-| macOS | `Pulse-*-macos-universal.zip` | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
-| Android | `Pulse-*-android.apk` | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
-| Chrome/Edge | `Pulse-Chrome-Extension-*.zip` | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
-| Firefox | `Pulse-Firefox-Extension-*.zip` | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
+| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | نصب‌کننده یونیورسال برای هر دو معماری |
+| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | ساخت قابل حمل، بدون نیاز به نصب |
+| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | ساخت قابل حمل یونیورسال برای هر دو معماری |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
+| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | متادیتای به‌روزرسانی برای AppImageUpdate و AppManager |
+| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | بسته Debian و Ubuntu |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
+| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
+| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
+| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
 
 **یادداشت‌ها**
 
@@ -220,6 +223,7 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 - در Linux، AppImage را با `chmod +x Pulse-*.AppImage` قابل اجرا کنید.
 - Arch و توزیع‌های مشابه: برای پشتیبانی از AppImage، `fuse2` را نصب کنید (`sudo pacman -S fuse2`). اگر FUSE در دسترس نیست، `./Pulse-*.AppImage --appimage-extract-and-run` را اجرا کنید.
 - بسته‌های `.deb` را می‌توان با `debtap` تبدیل کرد.
+- فایل‌های `.blockmap` متادیتای به‌روزرسانی داخلی هستند و برای نصب لازم نیستند.
 
 ### نصب و شروع خودکار
 
