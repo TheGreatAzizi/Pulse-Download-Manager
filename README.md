@@ -34,10 +34,12 @@
   <a href="#screenshots">Screenshots</a> |
   <a href="#getting-started">Getting started</a> |
   <a href="#download">Download</a> |
+  <a href="#operating-systems-and-bootable-usb">OS &amp; USB</a> |
   <a href="#browser-extension">Browser extension</a> |
   <a href="#multi-network-downloads">Multi-network</a> |
   <a href="#hls-and-dash-streams">HLS/DASH</a> |
   <a href="#proxy-support">Proxy</a> |
+  <a href="#shutdown-after-download">Shutdown</a> |
   <a href="#support-the-project">Support</a> |
   <a href="#development">Development</a> |
   <a href="#troubleshooting">Troubleshooting</a>
@@ -99,6 +101,9 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light, dark and system themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
+| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads and a bootable USB writer on Windows (raw DD for Linux images, Windows mode with FAT32 and install.wim splitting) |
+| Shutdown after download | Optional one-shot shutdown after all active downloads finish, with a 60 second cancellable countdown and automatic cancel when a new download is added |
+| Android app | Native Kotlin app for direct downloads, video and audio, torrents, FTP/FTPS, Manhwa, podcasts, Nyaa RSS and Pulse Share; detects and adds multiple links from shared text or the clipboard |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
 
 ### Browse Nyaa and send torrents to your queue
@@ -188,24 +193,24 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 
 ## Download
 
-Direct downloads for release v1.0.74. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
+Direct downloads for release v1.0.75. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
 | Platform | File | Description |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
-| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Installer for Windows on Arm with the same features |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | Universal installer for both architectures |
-| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | Portable build, no installation required |
-| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Portable build for Windows on Arm, no installation required |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | Universal portable build for both architectures |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | AppImage for most distributions, including Arch |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
-| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Debian and Ubuntu package |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | Universal app archive without the DMG installer |
-| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | Native Android app for direct downloads, sideload to install |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | Browser extension, load unpacked after extracting |
-| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | Browser extension, load temporarily from `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
+| Windows (Arm64) | [Pulse-Setup-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-arm64.exe) | Installer for Windows on Arm with the same features |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75.exe) | Universal installer for both architectures |
+| Windows (x64) | [Pulse-Portable-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-x64.exe) | Portable build, no installation required |
+| Windows (Arm64) | [Pulse-Portable-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-arm64.exe) | Portable build for Windows on Arm, no installation required |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75.exe) | Universal portable build for both architectures |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage) | AppImage for most distributions, including Arch |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
+| Linux (x86_64) | [Pulse-1.0.75-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-amd64.deb) | Debian and Ubuntu package |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.zip) | Universal app archive without the DMG installer |
+| Android | [Pulse-1.0.75-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-android.apk) | Native Android app for direct downloads, sideload to install |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Chrome-Extension-1.0.75.zip) | Browser extension, load unpacked after extracting |
+| Firefox | [Pulse-Firefox-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Firefox-Extension-1.0.75.zip) | Browser extension, load temporarily from `about:debugging` |
 
 **Notes**
 
@@ -239,7 +244,39 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Podcasts:** open **Podcasts**, search for a show, expand its episode list and play or download an episode. The details button opens chapters, transcripts, people and support links when the publisher provides them.
    - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
+   - **Operating system:** open **Operating systems**, pick a distribution such as the recommended Parch Linux, download the official ISO, then write it to a USB drive.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
+
+## Operating systems and bootable USB
+
+Open **Operating systems** in the sidebar to download an installation image and turn a removable USB drive into bootable installation media. The page resolves current release links from official sources and lists each distribution with its desktop editions:
+
+- **Parch Linux (recommended):** an Arch-based Linux distribution with ready-to-use official desktop editions: KDE Plasma (recommended), GNOME, XFCE and Hyprland.
+- **Ubuntu:** Ubuntu LTS (recommended) and the latest release, GNOME desktop.
+- **Fedora Workstation:** GNOME workstation image.
+- **Linux Mint:** Cinnamon (recommended), MATE and XFCE editions.
+- **Debian:** GNOME (recommended), KDE Plasma and XFCE live images with the installer included.
+- **Arch Linux:** rolling release with a minimal live environment and installer.
+- **Kali Linux:** installer image.
+- **Windows 11:** manual download. Microsoft publishes the official image on its website, not as a direct link; download it from Microsoft, then write it here in Windows mode.
+
+Use **Download** on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under **Downloaded ISOs** on the same page, and **Choose ISO file** lets you pick an ISO already on disk. Pulse inspects the file and identifies Windows installers and bootable images; UEFI/BIOS detection from the file name is labeled as such.
+
+To create a bootable USB:
+
+1. Choose an ISO under **Step 1 · Choose the image**.
+2. Connect a removable USB drive and refresh the list under **Step 2 · Choose the USB drive**. Only removable USB drives are listed; internal and system disks are never shown. The drive must be large enough for the image.
+3. Type `ERASE` under **Step 3 · Confirm** and choose **Create bootable USB**. Every sector on the selected drive will be erased, so back up anything you need first.
+4. On Windows, approve the administrator permission prompt and keep the drive plugged in until the write finishes. Do not unplug the drive while writing.
+
+Pulse chooses the write mode automatically from the image type:
+
+- **Raw DD mode** for Linux hybrid ISOs writes the image sector by sector, like Rufus in DD mode.
+- **Windows mode** for Windows installers clears the drive, creates an active FAT32 partition for UEFI (up to 32 GB), copies the ISO files and splits `install.wim` with DISM when it is larger than 4 GB. If a Windows image uses an `install.esd` of 4 GB or more, Pulse stops and suggests Microsoft Media Creation Tool or Rufus instead.
+
+**Platform support:** USB writing is currently available on Windows only. On macOS and Linux, the **Operating systems** page still loads the catalog and can download ISO images with Pulse, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.
+
+A write can be canceled, but the drive may be left partially written. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it.
 
 ## FTP and FTPS
 
@@ -326,6 +363,7 @@ What it does:
 - **Automatic folders:** completed files are sorted into video, audio, image, archive, document, app and other folders by default. Turn off **Settings → General → Organize downloads into type folders** if you prefer one flat folder.
 - **Runs in the background:** a foreground service with a live progress notification keeps downloads going while you use other apps.
 - **Share to Pulse:** send a link from any app with the Android share sheet and Pulse offers to add it.
+- **Multi-link detection:** paste or share text containing several HTTP(S) links and Pulse extracts up to 50 unique links, shows how many it found and adds them to the queue together. The clipboard watcher also offers to add newly copied links while the Add download dialog is open.
 - **Languages:** English, Persian (RTL), Japanese and Russian, with light, dark and system themes.
 
 Finished files are published to the public Downloads/Pulse folder on the device (via MediaStore), or to a folder you pick yourself in Settings → Save location (the choice is remembered across restarts; downloads stage in app-private storage and are moved there when they complete). With **Settings → General → Organize downloads into type folders** on (the default), completed files go into video, audio, image, archive, document, app or other subfolders; the built-in Audio and Video folders already match their type, while Podcasts, Torrents, FTP and Shared sit inside the matching type folder. For YouTube sign-in checks, open the Video tab and use **Sign in to YouTube** to log in inside the app, or import a cookies.txt file; the cookies are stored on the device and passed to yt-dlp for that download. Torrent files can be picked before downloading starts, and podcast episodes expose their chapters and transcripts when the feed provides them. The APK is comparatively large (about 160 MB) because it embeds yt-dlp, FFmpeg and libtorrent for arm64 and x86_64.
@@ -442,6 +480,12 @@ BitTorrent traffic, including peer connections and trackers, stays direct. Pulse
 ## Notifications
 
 Pulse can show a system notification when a download completes or fails. Turn on **Settings → General → Show a notification when a download finishes or fails**. Failed downloads include the task name and the error detail. When **Retry failed downloads automatically** is on, the failure notification is held while a retry is pending. Notifications are best effort and depend on support in the operating system.
+
+## Shutdown after download
+
+Pulse can shut down the computer once your downloads have finished. Turn on **Settings → General → Shut down the computer when downloads finish**, or use the power button in the title bar. The toggle is armed one-shot: Pulse shows a toast when it is armed and turns it off as soon as the countdown starts, so a later launch cannot shut down unexpectedly.
+
+When every active download has completed and no queued, scheduled or retrying tasks remain, Pulse shows a 60 second countdown banner with a **Cancel shutdown** button and a system notification. Choose **Cancel shutdown**, turn the setting off or add a new download to stop the countdown. If a completed download fails its checksum check, the countdown is canceled. When the timer ends, Pulse asks the operating system to shut down: `shutdown /s /t 0` on Windows, System Events on macOS, or `systemctl poweroff` with a `shutdown -h now` fallback on Linux.
 
 ## Development
 

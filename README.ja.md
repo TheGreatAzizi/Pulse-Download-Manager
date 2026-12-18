@@ -34,10 +34,12 @@
   <a href="#screenshots">スクリーンショット</a> |
   <a href="#getting-started">はじめに</a> |
   <a href="#download">ダウンロード</a> |
+  <a href="#operating-systems-and-bootable-usb">OS と USB</a> |
   <a href="#browser-extension">ブラウザ拡張機能</a> |
   <a href="#multi-network-downloads">マルチネットワーク</a> |
   <a href="#hls-and-dash-streams">HLS/DASH</a> |
   <a href="#proxy-support">プロキシ</a> |
+  <a href="#shutdown-after-download">シャットダウン</a> |
   <a href="#support-the-project">サポート</a> |
   <a href="#development">開発</a> |
   <a href="#troubleshooting">トラブルシューティング</a>
@@ -101,6 +103,9 @@ Pulse は無料のオープンソースソフトウェアで、開発はメン�
 | 自動再試行とフォルダー整理 | ネットワークエラーで失敗したダウンロードを待ち時間を延ばしながら最大 5 回再試行します。完了したファイルを video、audio、image、archive、document、app、other フォルダーに整理します |
 | 使用量の記録 | インターネットを何に使ったかを時間、日、カテゴリ、ソース、ホスト別に表示。履歴は端末内に 12 か月保存 |
 | デスクトップ体験 | 4 言語、ペルシア語 RTL、Vazirmatn、ライト・ダーク・システムテーマ、通知、トレイ、最小化起動、すべて一時停止、一括操作、アプリ内アップデート |
+| OS と USB | 公式リリースへのライブリンクを備えた OS カタログ、Arch ベースの Parch Linux を推奨、ISO のダウンロード、Windows でのブート可能 USB 作成（Linux イメージ向けの raw DD と、FAT32 および install.wim 分割に対応した Windows モード） |
+| ダウンロード後のシャットダウン | すべてのアクティブなダウンロード完了後に 1 回限りのシャットダウンを任意で実行。60 秒のキャンセル可能なカウントダウン付きで、新しいダウンロードを追加すると自動でキャンセル |
+| Android アプリ | 直接ダウンロード、動画と音声、トレント、FTP/FTPS、Manhwa、ポッドキャスト、Nyaa RSS、Pulse Share を備えた Kotlin 製ネイティブアプリ。共有テキストやクリップボードから複数のリンクを検出して追加 |
 | プライバシー | `127.0.0.1` 上のローカル WebSocket ブリッジ、拡張機能オリジンの固定、アカウント不要 |
 
 ### Nyaa を閲覧してトレントをキューに送る
@@ -192,24 +197,24 @@ Asura Scans を検索し、タイトルを開いてチャプターを閲覧し�
 <a id="download"></a>
 ## ダウンロード
 
-v1.0.74 のファイルを直接ダウンロードできます。新しいリリースとすべてのファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) にあります。
+v1.0.75 のファイルを直接ダウンロードできます。新しいリリースとすべてのファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) にあります。
 
 | 対応 OS / プラットフォーム | ファイル | 説明 |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
-| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Windows on Arm 向けインストーラー（x64 と同じ機能） |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | x64 と Arm64 の両方に対応するユニバーサルインストーラー |
-| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | インストール不要のポータブルビルド |
-| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Windows on Arm 向けのインストール不要のポータブルビルド |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | 両アーキテクチャ向けのユニバーサルポータブルビルド |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | Arch を含むほとんどのディストリビューションで動作する AppImage |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | AppImageUpdate と AppManager 用の更新メタデータ |
-| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Debian と Ubuntu 用パッケージ |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Apple Silicon と Intel 向けのユニバーサル DMG。Pulse を Applications にドラッグ |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
-| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | ブラウザ統合。展開後に unpacked で読み込む |
-| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | ブラウザ統合。`about:debugging` から一時的に読み込む |
+| Windows (x64) | [Pulse-Setup-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-x64.exe) | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
+| Windows (Arm64) | [Pulse-Setup-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-arm64.exe) | Windows on Arm 向けインストーラー（x64 と同じ機能） |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75.exe) | x64 と Arm64 の両方に対応するユニバーサルインストーラー |
+| Windows (x64) | [Pulse-Portable-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-x64.exe) | インストール不要のポータブルビルド |
+| Windows (Arm64) | [Pulse-Portable-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-arm64.exe) | Windows on Arm 向けのインストール不要のポータブルビルド |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75.exe) | 両アーキテクチャ向けのユニバーサルポータブルビルド |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage) | Arch を含むほとんどのディストリビューションで動作する AppImage |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage.zsync) | AppImageUpdate と AppManager 用の更新メタデータ |
+| Linux (x86_64) | [Pulse-1.0.75-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-amd64.deb) | Debian と Ubuntu 用パッケージ |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.dmg) | Apple Silicon と Intel 向けのユニバーサル DMG。Pulse を Applications にドラッグ |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.zip) | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
+| Android | [Pulse-1.0.75-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-android.apk) | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Chrome-Extension-1.0.75.zip) | ブラウザ統合。展開後に unpacked で読み込む |
+| Firefox | [Pulse-Firefox-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Firefox-Extension-1.0.75.zip) | ブラウザ統合。`about:debugging` から一時的に読み込む |
 
 **注意事項**
 
@@ -244,7 +249,40 @@ Windows インストーラーではインストール先ディレクトリを選
    - **Podcasts:** **Podcasts** を開き、番組を検索してエピソード一覧を展開し、エピソードを再生またはダウンロードします。詳細ボタンを押すと、配信者が提供している場合にチャプター、トランスクリプト、出演者、サポートリンクが開きます。
    - **FTP or FTPS:** **FTP** タブを開き、サーバーに接続してフォルダーを閲覧し、ダウンロードまたはアップロードするファイルを選択します。
    - **Browser:** ブラウザ統合を有効にして拡張機能をインストールし、Pulse にダウンロードを引き継がせます。
+   - **OS:** **Operating systems** を開き、おすすめの Parch Linux などのディストリビューションを選び、公式 ISO をダウンロードして USB ドライブに書き込みます。
 4. サイドバーを使って、ステータス、ソース、カテゴリで絞り込みます。タスク行から、一時停止、再開、再試行、フォルダーを開く、リンクをコピー、タスクの削除を行えます。
+
+<a id="operating-systems-and-bootable-usb"></a>
+## オペレーティングシステムとブート可能 USB
+
+サイドバーの **Operating systems** を開くと、インストールイメージをダウンロードし、取り外し可能な USB ドライブをブート可能なインストールメディアにできます。このページは公式ソースから現在のリリースリンクを取得し、各ディストリビューションをデスクトップエディションとともに一覧表示します。
+
+- **Parch Linux（おすすめ）：** すぐに使える公式デスクトップエディションを備えた Arch ベースの Linux ディストリビューション。KDE Plasma（おすすめ）、GNOME、XFCE、Hyprland があります。
+- **Ubuntu：** Ubuntu LTS（おすすめ）と最新リリース。デスクトップは GNOME です。
+- **Fedora Workstation：** GNOME のワークステーションイメージ。
+- **Linux Mint：** Cinnamon（おすすめ）、MATE、XFCE の各エディション。
+- **Debian：** GNOME（おすすめ）、KDE Plasma、XFCE のライブイメージ。インストーラーも含まれます。
+- **Arch Linux：** 最小限のライブ環境とインストーラーを備えたローリングリリース。
+- **Kali Linux：** インストーラーイメージ。
+- **Windows 11：** 手動ダウンロード。Microsoft は公式イメージを直接リンクではなくウェブサイトで公開しているため、Microsoft からダウンロードし、ここで Windows モードで書き込みます。
+
+エディションの **Download** を押すと、ISO が通常の Pulse のダウンロードキューに追加されます。ダウンロード済みのイメージは同じページの **Downloaded ISOs** に表示され、**Choose ISO file** でディスク上にある ISO を選べます。Pulse はファイルを検査して Windows インストーラーとブート可能イメージを判定し、ファイル名だけから判定した UEFI/BIOS 情報にはその旨が表示されます。
+
+ブート可能 USB を作成するには：
+
+1. **Step 1 · Choose the image** で ISO を選択します。
+2. 取り外し可能な USB ドライブを接続し、**Step 2 · Choose the USB drive** で一覧を更新します。表示されるのは取り外し可能な USB ドライブだけで、内蔵ディスクやシステムディスクは決して表示されません。ドライブにはイメージ以上の容量が必要です。
+3. **Step 3 · Confirm** で `ERASE` と入力し、**Create bootable USB** を選択します。選択したドライブの全セクターが消去されるため、必要なデータは先にバックアップしてください。
+4. Windows では管理者権限の確認を承認し、書き込みが終わるまでドライブを抜かないでください。書き込み中はドライブを外さないでください。
+
+Pulse はイメージの種類に応じて書き込みモードを自動で選びます。
+
+- **raw DD モード：** Linux のハイブリッド ISO を Rufus の DD モードのようにセクター単位で書き込みます。
+- **Windows モード：** Windows インストーラーの場合、ドライブを消去し、UEFI 用のアクティブな FAT32 パーティションを作成し（最大 32 GB）、ISO のファイルをコピーします。`install.wim` が 4 GB を超える場合は DISM で分割します。Windows イメージが 4 GB 以上の `install.esd` を使用している場合、Pulse は停止し、代わりに Microsoft Media Creation Tool または Rufus を案内します。
+
+**プラットフォーム対応：** USB 書き込みは現在 Windows でのみ利用できます。macOS と Linux でも **Operating systems** ページはカタログを読み込み、Pulse で ISO イメージをダウンロードできますが、ブート可能 USB のセクションには USB 書き込みを利用できない旨が表示されます。今のところ USB の作成には Windows PC を使用してください。
+
+書き込みはキャンセルできますが、ドライブが不完全な状態で残る場合があります。完了後は、ファームウェアのブートメニューが表示されるまでドライブを抜かずに待ち、そこから起動してください。
 
 ## FTP と FTPS
 
@@ -332,6 +370,7 @@ Pulse には、`android/` フォルダーに Kotlin で書かれたネイティ�
 - **自動フォルダー：** 完了したファイルは既定で video、audio、image、archive、document、app、other の各フォルダーに分類されます。一つのフォルダーにまとめたい場合は **Settings → General → Organize downloads into type folders** をオフにします。
 - **バックグラウンドで実行：** ライブ進行状況通知を備えたフォアグラウンドサービスにより、他のアプリを使用している間もダウンロードが続行されます。
 - **Share to Pulse：** Android の共有シートから任意のアプリのリンクを送信すると、Pulse が追加を提案します。
+- **複数リンクの検出：** 複数の HTTP(S) リンクを含むテキストを貼り付けるか共有すると、Pulse が最大 50 個の一意なリンクを抽出し、検出数を表示してまとめてキューに追加します。クリップボードの監視により、ダウンロード追加ダイアログを開いている間も、新しくコピーされたリンクを追加するよう提案します。
 - **言語：** 英語、ペルシア語（RTL）、日本語、ロシア語。ライト、ダーク、システムのテーマに対応。
 
 完了したファイルは、デバイス上の公開 `Downloads/Pulse` フォルダー（MediaStore 経由）に保存されるか、**Settings → Save location** で自分で選んだフォルダーに保存されます（選択内容は再起動後も記憶されます。ダウンロードはアプリ専用ストレージに一時保存され、完了時にそこへ移動されます）。**Settings → General → Organize downloads into type folders** がオンの場合（既定）、完了したファイルは video、audio、image、archive、document、app、other のサブフォルダーに保存されます。内蔵の Audio と Video フォルダーはすでに種類と一致しているためそのまま使われ、Podcasts、Torrents、FTP、Shared は対応する種類のフォルダー内に入ります。YouTube のサインイン確認では、Video タブを開いて **Sign in to YouTube** でアプリ内にログインするか、cookies.txt ファイルをインポートします。Cookie はデバイスに保存され、そのダウンロードのために yt-dlp に渡されます。トレントファイルはダウンロード開始前に選択でき、ポッドキャストのエピソードは、フィードが提供している場合にチャプターとトランスクリプトを表示します。APK は yt-dlp、FFmpeg、libtorrent を arm64 と x86_64 向けに埋め込んでいるため、比較的大きくなっています（約 160 MB）。
@@ -451,6 +490,13 @@ socks5://user:password@127.0.0.1:1080
 ## 通知
 
 Pulse は、ダウンロードが完了または失敗したときにシステム通知を表示できます。**Settings → General → Show a notification when a download finishes or fails** をオンにします。失敗したダウンロードにはタスク名とエラーの詳細が含まれます。自動再試行がオンで再試行が待機中のあいだは、失敗通知は表示されません。通知はベストエフォートであり、オペレーティングシステムのサポートに依存します。
+
+<a id="shutdown-after-download"></a>
+## ダウンロード完了後のシャットダウン
+
+Pulse はダウンロードが終わったらコンピューターをシャットダウンできます。**Settings → General → Shut down the computer when downloads finish** をオンにするか、タイトルバーの電源ボタンを使用します。この切り替えは 1 回限りで、オンにするとトーストで通知され、カウントダウンが始まるとすぐにオフになります。そのため、次回の起動で予期せずシャットダウンされることはありません。
+
+すべてのアクティブなダウンロードが完了し、待機中、スケジュール済み、再試行待ちのタスクが残っていない場合、Pulse は **Cancel shutdown** ボタン付きの 60 秒カウントダウンバナーとシステム通知を表示します。カウントダウンを止めるには **Cancel shutdown** を押すか、設定をオフにするか、新しいダウンロードを追加します。完了したダウンロードのチェックサム検証が失敗した場合も、カウントダウンはキャンセルされます。タイマーが終了すると、Pulse は OS にシャットダウンを要求します。Windows では `shutdown /s /t 0`、macOS では System Events、Linux では `systemctl poweroff`（失敗時は `shutdown -h now`）を使用します。
 
 <a id="development"></a>
 ## 開発

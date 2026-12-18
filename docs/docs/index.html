@@ -72,6 +72,7 @@
       <nav>
         <a href="#getting-started">Getting started</a>
         <a href="#install-macos">Installing Pulse on macOS</a>
+        <a href="#os-usb">Operating systems and bootable USB</a>
         <a href="#downloads">Direct downloads, queues and schedules</a>
         <a href="#video">Video and audio (yt-dlp)</a>
         <a href="#streams">HLS and DASH streams</a>
@@ -85,6 +86,7 @@
         <a href="#github">GitHub browser</a>
         <a href="#proxy">Proxy support</a>
         <a href="#usage">Usage tracking</a>
+        <a href="#shutdown">Shutdown after download</a>
         <a href="#settings">Settings, backup and local data</a>
         <a href="#troubleshooting">Troubleshooting</a>
         <a href="#development">Development and building from source</a>
@@ -108,6 +110,7 @@
 <li><strong>FTP or FTPS:</strong> open the <strong>FTP</strong> tab, connect to the server, and pick files on both sides.</li>
 <li><strong>Nyaa, Manhwa and podcasts:</strong> use the sidebar pages for the RSS feed, Asura Scans and show search.</li>
 <li><strong>From your browser:</strong> install the extension (see the <a href="#extension">Browser extension</a> section) and let Pulse take over browser downloads.</li>
+<li><strong>Operating system image:</strong> open <strong>Operating systems</strong> in the sidebar, pick an edition, download the ISO, then write it to a USB drive on Windows.</li>
 </ul>
 <p>Use the sidebar to filter tasks by status, source or category. From each task row you can pause, resume, retry, open the containing folder, copy the link or remove the task.</p>
 <div class="doc-note">New to video downloads? Read the <a href="#video">Video and audio</a> section before your first YouTube download, especially the sign-in checks part, and keep the <a href="#troubleshooting">Troubleshooting</a> section handy.</div>
@@ -200,6 +203,37 @@ open /Applications/Pulse.app</code></pre>
 <li>Optional clean slate: delete <code>~/Library/Application Support/pulse-download-manager</code>. Files you downloaded into your download folders are yours and are not touched by uninstalling the app.</li>
 </ol>
 <div class="doc-note">The one-sentence summary: download the universal DMG, drag Pulse to Applications, launch once, approve the unsigned build in Privacy &amp; Security (or remove quarantine in Terminal), and macOS will treat it like any other app from then on.</div>
+    </section>
+
+    <section class="doc-section reveal" id="os-usb"><h2>Operating systems and bootable USB</h2>
+<p>Open <strong>Operating systems</strong> in the sidebar to browse a live catalog of installation images, download an ISO with Pulse, and create bootable installation media on a removable USB drive.</p>
+<p>The page resolves current release links from official sources and lists desktop editions for each distribution:</p>
+<ul>
+<li><strong>Parch Linux (recommended):</strong> an Arch-based Linux distribution with ready-to-use official desktop editions: KDE Plasma (recommended), GNOME, XFCE and Hyprland.</li>
+<li><strong>Ubuntu:</strong> Ubuntu LTS (recommended) and the latest release, GNOME desktop.</li>
+<li><strong>Fedora Workstation:</strong> GNOME workstation image.</li>
+<li><strong>Linux Mint:</strong> Cinnamon (recommended), MATE and XFCE editions.</li>
+<li><strong>Debian:</strong> GNOME (recommended), KDE Plasma and XFCE live images including the installer.</li>
+<li><strong>Arch Linux:</strong> rolling release with a minimal live environment and installer.</li>
+<li><strong>Kali Linux:</strong> installer image.</li>
+<li><strong>Windows 11:</strong> manual download. Microsoft publishes the official image on its website rather than as a direct link; download it from Microsoft, then write it here in Windows mode.</li>
+</ul>
+<h3>Download and inspect ISOs</h3>
+<p>Choose <strong>Download</strong> on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under <strong>Downloaded ISOs</strong> on the same page, and <strong>Choose ISO file</strong> lets you inspect an ISO already on disk. Pulse identifies Windows installers and bootable images; UEFI or BIOS boot detection from the file name is labeled as such.</p>
+<h3>Create a bootable USB</h3>
+<ol>
+<li>Select an ISO under <strong>Step 1 · Choose the image</strong>.</li>
+<li>Connect a removable USB drive and refresh the list under <strong>Step 2 · Choose the USB drive</strong>. Only removable USB drives are listed; internal and system disks are never shown. The drive must have enough capacity for the image.</li>
+<li>Type <code>ERASE</code> under <strong>Step 3 · Confirm</strong> and choose <strong>Create bootable USB</strong>. Every sector on the selected drive will be erased, so back up anything you need first.</li>
+<li>On Windows, approve the administrator permission prompt and keep the drive connected until the write completes. Do not unplug the drive while writing.</li>
+</ol>
+<p>Pulse selects the write mode automatically from the image type:</p>
+<ul>
+<li><strong>Raw DD mode</strong> writes Linux hybrid ISOs sector by sector, like Rufus in DD mode.</li>
+<li><strong>Windows mode</strong> clears the drive, creates an active FAT32 partition for UEFI (up to 32 GB), copies the ISO files and splits <code>install.wim</code> with DISM when it is larger than 4 GB. If a Windows image uses an <code>install.esd</code> of 4 GB or more, Pulse stops and suggests Microsoft Media Creation Tool or Rufus instead.</li>
+</ul>
+<div class="doc-note"><strong>Platform support:</strong> USB writing is currently available on Windows only. On macOS and Linux, the <strong>Operating systems</strong> page still loads the catalog and downloads ISO images, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.</div>
+<p>A write can be canceled, but the drive may be left partially written. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it.</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>Direct downloads, queues and schedules</h2>
@@ -451,6 +485,7 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Manhwa, podcasts and Nyaa:</strong> search Asura Scans chapters into organized folders, stream or download podcast episodes, and add Nyaa results to the torrent client.</li>
 <li><strong>Background work:</strong> a foreground service with a live progress notification keeps downloads going while you use other apps.</li>
 <li><strong>Share to Pulse:</strong> send a link from any app with the Android share sheet and Pulse offers to add it.</li>
+<li><strong>Multi-link detection:</strong> paste or share text containing several HTTP(S) links and Pulse extracts up to 50 unique links, shows how many it found and adds them to the queue together. The clipboard watcher also offers to add newly copied links while the Add download dialog is open.</li>
 <li><strong>Automatic folders:</strong> completed files are sorted into video, audio, image, archive, document, app and other folders by default. Turn off <strong>Settings → General → Organize downloads into type folders</strong> if you prefer one flat folder.</li>
 </ul>
 <h3>Where files go</h3>
@@ -669,12 +704,26 @@ open /Applications/Pulse.app</code></pre>
 <p>Tracking covers the transfers Pulse itself performs, including in-app podcast playback and manhwa reader pages. Bytes used by other applications on the same network are not counted, and the Usage page is available in the desktop app.</p>
     </section>
 
+    <section class="doc-section reveal" id="shutdown"><h2>Shutdown after download</h2>
+<p>Pulse can shut down the computer once your downloads have finished. Turn on <strong>Settings → General → Shut down the computer when downloads finish</strong>, or use the power button in the title bar.</p>
+<p>The toggle is armed one-shot: Pulse shows a toast when it is armed and turns it off as soon as the countdown starts, so a later launch cannot shut down unexpectedly.</p>
+<h3>Countdown and cancel</h3>
+<p>When every active download has completed and no queued, scheduled or retrying tasks remain, Pulse shows a 60 second countdown banner with a <strong>Cancel shutdown</strong> button and a system notification. Choose <strong>Cancel shutdown</strong>, turn the setting off or add a new download to stop the countdown. If a completed download fails its checksum check, the countdown is canceled.</p>
+<p>When the timer ends, Pulse asks the operating system to shut down:</p>
+<ul>
+<li><strong>Windows:</strong> <code>shutdown /s /t 0</code></li>
+<li><strong>macOS:</strong> System Events shut down</li>
+<li><strong>Linux:</strong> <code>systemctl poweroff</code>, with a <code>shutdown -h now</code> fallback</li>
+</ul>
+    </section>
+
     <section class="doc-section reveal" id="settings"><h2>Settings, backup and local data</h2>
 <h3>Backup and restore</h3>
 <p><strong>Settings → Tools → Export settings</strong> saves a JSON copy of your preferences, rules, feeds, watches and subscriptions. <strong>Import settings</strong> restores that file on this or another machine. Cookies, passwords and GitHub tokens are intentionally excluded: add them again after importing.</p>
 <h3>Notifications and startup</h3>
 <ul>
 <li><strong>Settings → General → Show a notification when a download finishes or fails</strong> shows a system notification with the task name and, for failures, the error detail. Notifications are best effort and depend on operating system support. When <strong>Retry failed downloads automatically</strong> is on, failure notifications are held while a retry is pending.</li>
+<li><strong>Settings → General → Shut down the computer when downloads finish</strong> arms a one-shot shutdown after downloads finish; the title bar power button toggles the same setting. A 60 second countdown can be canceled, and adding a new download cancels it. See <a href="#shutdown">Shutdown after download</a>.</li>
 <li><strong>Start minimized to the tray at login</strong> keeps Pulse out of the way when the system starts it automatically; the tray icon still opens the main window.</li>
 <li><strong>Launch Pulse when the system starts</strong> controls auto-start itself (portable builds never enable it).</li>
 <li>The global speed limit lives in <strong>Settings → Bandwidth</strong> or in the status bar.</li>

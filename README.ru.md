@@ -34,10 +34,12 @@
   <a href="#screenshots">Скриншоты</a> |
   <a href="#getting-started">Начало работы</a> |
   <a href="#download">Скачать</a> |
+  <a href="#operating-systems-and-bootable-usb">ОС и USB</a> |
   <a href="#browser-extension">Расширение для браузера</a> |
   <a href="#multi-network-downloads">Мультисеть</a> |
   <a href="#hls-and-dash-streams">HLS/DASH</a> |
   <a href="#proxy-support">Прокси</a> |
+  <a href="#shutdown-after-download">Выключение</a> |
   <a href="#support-the-project">Поддержка</a> |
   <a href="#development">Разработка</a> |
   <a href="#troubleshooting">Решение проблем</a>
@@ -101,6 +103,9 @@ Pulse бесплатен и имеет открытый исходный код,
 | Автоповтор и папки | До 5 раз повторяет неудачные сетевые загрузки с растущими задержками; раскладывает завершённые файлы по папкам video, audio, image, archive, document, app и other |
 | Учёт трафика | Показывает, на что потрачен интернет, по часам, дням, категориям, источникам и хостам; история хранится на устройстве 12 месяцев |
 | Работа на компьютере | Четыре языка, персидский RTL, Vazirmatn, светлая, тёмная и системная темы, уведомления, трей, запуск свёрнутым, пауза для всех, массовые действия, обновления в приложении |
+| ОС и USB | Каталог ОС с актуальными ссылками на официальные релизы, рекомендуемый Parch Linux на базе Arch, загрузка ISO и создание загрузочного USB в Windows (raw DD для образов Linux и режим Windows с FAT32 и разделением install.wim) |
+| Выключение после загрузок | Необязательное однократное выключение компьютера после завершения всех активных загрузок с отменяемым 60-секундным обратным отсчётом и автоматической отменой при добавлении новой загрузки |
+| Приложение Android | Нативное приложение на Kotlin для прямых загрузок, видео и аудио, торрентов, FTP/FTPS, Manhwa, подкастов, Nyaa RSS и Pulse Share; находит и добавляет несколько ссылок из общего текста или буфера обмена |
 | Конфиденциальность | Локальный мост WebSocket на `127.0.0.1`, закреплённый origin расширения, аккаунт не требуется |
 
 ### Просматривайте Nyaa и отправляйте торренты в очередь
@@ -192,24 +197,24 @@ Pulse бесплатен и имеет открытый исходный код,
 <a id="download"></a>
 ## Скачать
 
-Прямые ссылки на файлы релиза v1.0.74. Новые релизы и все файлы доступны на [странице релизов](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
+Прямые ссылки на файлы релиза v1.0.75. Новые релизы и все файлы доступны на [странице релизов](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
 | Платформа | Файл | Описание |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | Установщик с ярлыками в меню «Пуск» и на рабочем столе, необязательный автозапуск |
-| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | Установщик для Windows на Arm с теми же возможностями |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | Универсальный установщик для обеих архитектур |
-| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | Портативная сборка, установка не требуется |
-| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | Портативная сборка для Windows на Arm, установка не требуется |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | Универсальная портативная сборка для обеих архитектур |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | AppImage, работает в большинстве дистрибутивов, включая Arch |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | Метаданные обновления для AppImageUpdate и AppManager |
-| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | Пакет для Debian и Ubuntu |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | Универсальный DMG для Apple Silicon и Intel, перетащите Pulse в Applications |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | Универсальный архив приложения без установщика DMG |
-| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | Нативное приложение Android для прямых загрузок, установка через sideload |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | Интеграция с браузером, загрузите распакованную папку |
-| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | Интеграция с браузером, временная загрузка из `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-x64.exe) | Установщик с ярлыками в меню «Пуск» и на рабочем столе, необязательный автозапуск |
+| Windows (Arm64) | [Pulse-Setup-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-arm64.exe) | Установщик для Windows на Arm с теми же возможностями |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75.exe) | Универсальный установщик для обеих архитектур |
+| Windows (x64) | [Pulse-Portable-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-x64.exe) | Портативная сборка, установка не требуется |
+| Windows (Arm64) | [Pulse-Portable-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-arm64.exe) | Портативная сборка для Windows на Arm, установка не требуется |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75.exe) | Универсальная портативная сборка для обеих архитектур |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage) | AppImage, работает в большинстве дистрибутивов, включая Arch |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage.zsync) | Метаданные обновления для AppImageUpdate и AppManager |
+| Linux (x86_64) | [Pulse-1.0.75-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-amd64.deb) | Пакет для Debian и Ubuntu |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.dmg) | Универсальный DMG для Apple Silicon и Intel, перетащите Pulse в Applications |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.zip) | Универсальный архив приложения без установщика DMG |
+| Android | [Pulse-1.0.75-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-android.apk) | Нативное приложение Android для прямых загрузок, установка через sideload |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Chrome-Extension-1.0.75.zip) | Интеграция с браузером, загрузите распакованную папку |
+| Firefox | [Pulse-Firefox-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Firefox-Extension-1.0.75.zip) | Интеграция с браузером, временная загрузка из `about:debugging` |
 
 **Примечания**
 
@@ -244,7 +249,40 @@ Pulse бесплатен и имеет открытый исходный код,
    - **Подкасты:** откройте **Podcasts**, найдите шоу, разверните список эпизодов и воспроизведите или скачайте эпизод. Кнопка деталей открывает главы, расшифровки, людей и ссылки на поддержку, если издатель их предоставляет.
    - **FTP или FTPS:** откройте вкладку **FTP**, подключитесь к серверу, просмотрите его папки и выберите файл для скачивания или загрузки.
    - **Браузер:** включите интеграцию с браузером и установите расширение, затем позвольте Pulse перехватывать загрузки.
+   - **Операционная система:** откройте **Operating systems**, выберите дистрибутив, например рекомендуемый Parch Linux, скачайте официальный ISO и запишите его на USB-накопитель.
 4. Используйте боковую панель для фильтрации по статусу, источнику или категории. Приостанавливайте, возобновляйте, повторяйте, открывайте папку, копируйте ссылку или удаляйте задачи из строки задачи.
+
+<a id="operating-systems-and-bootable-usb"></a>
+## Операционные системы и загрузочный USB
+
+Откройте **Operating systems** в боковой панели, чтобы скачать установочный образ и превратить съёмный USB-накопитель в загрузочный установочный носитель. Страница получает актуальные ссылки на релизы из официальных источников и показывает каждый дистрибутив с его редакциями рабочего стола:
+
+- **Parch Linux (рекомендуется):** дистрибутив Linux на базе Arch с готовыми официальными редакциями рабочего стола: KDE Plasma (рекомендуется), GNOME, XFCE и Hyprland.
+- **Ubuntu:** Ubuntu LTS (рекомендуется) и последний релиз с рабочим столом GNOME.
+- **Fedora Workstation:** образ рабочей станции GNOME.
+- **Linux Mint:** редакции Cinnamon (рекомендуется), MATE и XFCE.
+- **Debian:** live-образы GNOME (рекомендуется), KDE Plasma и XFCE со встроенным установщиком.
+- **Arch Linux:** rolling-релиз с минимальным live-окружением и установщиком.
+- **Kali Linux:** образ установщика.
+- **Windows 11:** ручная загрузка. Microsoft публикует официальный образ на своём сайте, а не по прямой ссылке; скачайте его у Microsoft, а затем запишите здесь в режиме Windows.
+
+Нажмите **Download** у нужной редакции, чтобы поставить ISO в обычную очередь загрузок Pulse. Скачанные образы появляются на той же странице в разделе **Downloaded ISOs**, а **Choose ISO file** позволяет выбрать ISO, уже находящийся на диске. Pulse проверяет файл и определяет установщики Windows и загрузочные образы; если UEFI/BIOS определены только по имени файла, это явно указывается.
+
+Чтобы создать загрузочный USB:
+
+1. Выберите ISO в разделе **Step 1 · Choose the image**.
+2. Подключите съёмный USB-накопитель и обновите список в разделе **Step 2 · Choose the USB drive**. Показываются только съёмные USB-накопители; внутренние и системные диски никогда не отображаются. Накопитель должен быть достаточного размера для образа.
+3. Введите `ERASE` в разделе **Step 3 · Confirm** и выберите **Create bootable USB**. Все секторы выбранного накопителя будут стёрты, поэтому сначала сделайте резервную копию всего нужного.
+4. В Windows подтвердите запрос прав администратора и не вынимайте накопитель до завершения записи. Не отключайте накопитель во время записи.
+
+Pulse автоматически выбирает режим записи в зависимости от типа образа:
+
+- **Режим raw DD** для гибридных ISO Linux записывает образ посекторно, как режим DD в Rufus.
+- **Режим Windows** для установщиков Windows очищает накопитель, создаёт активный раздел FAT32 для UEFI (до 32 ГБ), копирует файлы ISO и разделяет `install.wim` через DISM, если он больше 4 ГБ. Если образ Windows использует `install.esd` размером 4 ГБ или больше, Pulse останавливается и предлагает Microsoft Media Creation Tool или Rufus.
+
+**Поддержка платформ:** запись на USB сейчас доступна только в Windows. В macOS и Linux страница **Operating systems** по-прежнему загружает каталог и может скачивать ISO-образы через Pulse, но в разделе загрузочного USB сообщается, что запись USB здесь недоступна. Пока для создания USB используйте компьютер с Windows.
+
+Запись можно отменить, но накопитель может остаться частично записанным. После завершения не вынимайте накопитель до появления меню загрузки прошивки, затем загрузитесь с него.
 
 ## FTP и FTPS
 
@@ -332,6 +370,7 @@ Pulse также поставляется с нативным приложени
 - **Автоматические папки:** завершённые файлы по умолчанию раскладываются по папкам video, audio, image, archive, document, app и other. Если нужна одна общая папка, отключите **Settings → General → Organize downloads into type folders**.
 - **Работа в фоне:** foreground-сервис с уведомлением о текущем прогрессе продолжает загрузки, пока вы используете другие приложения.
 - **Поделиться с Pulse:** отправьте ссылку из любого приложения через меню «Поделиться» Android, и Pulse предложит добавить её.
+- **Несколько ссылок:** вставьте или отправьте текст с несколькими ссылками HTTP(S), и Pulse извлечёт до 50 уникальных ссылок, покажет, сколько их найдено, и добавит все в очередь сразу. Наблюдение за буфером обмена также предлагает добавить новые скопированные ссылки, пока открыт диалог добавления загрузки.
 - **Языки:** английский, персидский (RTL), японский и русский, а также светлая, тёмная и системная темы.
 
 Готовые файлы публикуются в общедоступную папку Downloads/Pulse на устройстве (через MediaStore) или в папку, которую вы выбрали сами в Settings → Save location (выбор запоминается между перезапусками; загрузки временно сохраняются во внутреннем хранилище приложения и перемещаются туда после завершения). Когда включена настройка **Settings → General → Organize downloads into type folders** (по умолчанию), готовые файлы попадают в подпапки video, audio, image, archive, document, app или other; встроенные папки Audio и Video уже совпадают со своим типом, а Podcasts, Torrents, FTP и Shared размещаются внутри соответствующей папки типа. Для проверок входа YouTube откройте вкладку Video и используйте **Sign in to YouTube**, чтобы войти в приложении, или импортируйте файл cookies.txt; cookie хранятся на устройстве и передаются yt-dlp для этой загрузки. Торрент-файлы можно выбрать до начала загрузки, а эпизоды подкастов показывают главы и расшифровки, если лента их предоставляет. APK сравнительно большой (около 160 МБ), поскольку включает yt-dlp, FFmpeg и libtorrent для arm64 и x86_64.
@@ -451,6 +490,13 @@ socks5://user:password@127.0.0.1:1080
 ## Уведомления
 
 Pulse может показывать системное уведомление, когда загрузка завершается успешно или с ошибкой. Включите **Settings → General → Show a notification when a download finishes or fails**. Неудачные загрузки включают имя задачи и подробности ошибки. Когда включён автоматический повтор, уведомление об ошибке не показывается, пока ожидается повтор. Уведомления работают по возможности и зависят от поддержки в операционной системе.
+
+<a id="shutdown-after-download"></a>
+## Выключение после завершения загрузок
+
+Pulse может выключить компьютер, когда загрузки завершатся. Включите **Settings → General → Shut down the computer when downloads finish** или нажмите кнопку питания в строке заголовка. Переключатель срабатывает один раз: при включении Pulse показывает уведомление, а с началом обратного отсчёта сразу выключает его, чтобы при следующем запуске компьютер не выключился неожиданно.
+
+Когда все активные загрузки завершены и не осталось задач в очереди, по расписанию или в ожидании повтора, Pulse показывает баннер с 60-секундным обратным отсчётом и кнопкой **Cancel shutdown**, а также системное уведомление. Чтобы остановить отсчёт, нажмите **Cancel shutdown**, выключите настройку или добавьте новую загрузку. Если проверка контрольной суммы завершённой загрузки не прошла, отсчёт также отменяется. По истечении таймера Pulse просит ОС выключиться: `shutdown /s /t 0` в Windows, System Events в macOS или `systemctl poweroff` с запасным `shutdown -h now` в Linux.
 
 <a id="development"></a>
 ## Разработка

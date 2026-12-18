@@ -72,6 +72,7 @@
       <nav>
         <a href="#getting-started">はじめに</a>
         <a href="#install-macos">macOS へのインストールと Gatekeeper の承認</a>
+        <a href="#os-usb">オペレーティングシステムとブート可能 USB</a>
         <a href="#downloads">直接ダウンロード、キュー、スケジュール</a>
         <a href="#video">動画と音声 (yt-dlp)</a>
         <a href="#streams">HLS と DASH ストリーム</a>
@@ -85,6 +86,7 @@
         <a href="#github">GitHub ブラウザ</a>
         <a href="#proxy">プロキシ対応</a>
         <a href="#usage">使用量の記録</a>
+        <a href="#shutdown">ダウンロード完了後のシャットダウン</a>
         <a href="#settings">設定、バックアップ、ローカルデータ</a>
         <a href="#troubleshooting">トラブルシューティング</a>
         <a href="#development">開発とソースからのビルド</a>
@@ -108,6 +110,7 @@
 <li><strong>FTP/FTPS:</strong> <strong>FTP</strong> タブを開き、サーバーに接続して両側のファイルを選択します。</li>
 <li><strong>Nyaa、Manhwa、ポッドキャスト:</strong> サイドバーのページから RSS フィード、Asura Scans、番組検索を利用します。</li>
 <li><strong>ブラウザから:</strong> 拡張機能をインストール（<a href="#extension">ブラウザ拡張機能</a>セクションを参照）し、Pulse にブラウザのダウンロードを引き継がせます。</li>
+<li><strong>OS イメージ：</strong> サイドバーの <strong>Operating systems</strong> を開き、エディションを選んで ISO をダウンロードし、Windows で USB ドライブに書き込みます。</li>
 </ul>
 <p>サイドバーでステータス、ソース、カテゴリ別にタスクを絞り込めます。各タスク行から一時停止、再開、再試行、フォルダーを開く、リンクをコピー、タスクの削除ができます。</p>
 <div class="doc-note">動画ダウンロードが初めての方は、最初の YouTube ダウンロードの前に<a href="#video">動画と音声</a>セクション、特にサインイン確認の部分を読んでください。<a href="#troubleshooting">トラブルシューティング</a>も手元に置くと便利です。</div><h3>仕組み</h3>
@@ -263,6 +266,37 @@
 <p>更新の直後は、保存先フォルダーへの macOS の許可が再確認される場合があります。特に、ダウンロードフォルダーとして <strong>Downloads</strong> やデスクトップ上のフォルダーを選んでいる場合は、Files and Folders の許可が求められることがあります。その場合は内容を確認して許可し、小さなダウンロードで保存できるか試します。通知許可も、OS のアップデート直後などに設定が初期化される場合があるため、<strong>System Settings → Notifications</strong> で Pulse の通知が許可されているか見直します。言語とテーマはアプリ側の設定であり、既定のまま日本語表示と好みの配色に合わせてから、日常のダウンロードへ移行すると分かりやすくなります。</p>
 <div class="doc-note">macOS での利用は、Applications への移動と Gatekeeper の一度きりの承認が要点です。初回は方法 A で承認し、更新時は新しいコピーへの再承認の可能性を念頭に置いてください。分からない点は <a href="#troubleshooting">トラブルシューティング</a> とあわせて確認できます。</div>
 
+    </section>
+
+    <section class="doc-section reveal" id="os-usb"><h2>オペレーティングシステムとブート可能 USB</h2>
+<p>サイドバーの <strong>Operating systems</strong> を開くと、インストールイメージのライブカタログを閲覧し、Pulse で ISO をダウンロードし、取り外し可能な USB ドライブにブート可能なインストールメディアを作成できます。</p>
+<p>このページは公式ソースから現在のリリースリンクを取得し、各ディストリビューションのデスクトップエディションを一覧表示します：</p>
+<ul>
+<li><strong>Parch Linux（おすすめ）：</strong> すぐに使える公式デスクトップエディションを備えた Arch ベースの Linux ディストリビューション。KDE Plasma（おすすめ）、GNOME、XFCE、Hyprland があります。</li>
+<li><strong>Ubuntu：</strong> Ubuntu LTS（おすすめ）と最新リリース。デスクトップは GNOME です。</li>
+<li><strong>Fedora Workstation：</strong> GNOME のワークステーションイメージ。</li>
+<li><strong>Linux Mint：</strong> Cinnamon（おすすめ）、MATE、XFCE の各エディション。</li>
+<li><strong>Debian：</strong> インストーラーを含む GNOME（おすすめ）、KDE Plasma、XFCE のライブイメージ。</li>
+<li><strong>Arch Linux：</strong> 最小限のライブ環境とインストーラーを備えたローリングリリース。</li>
+<li><strong>Kali Linux：</strong> インストーラーイメージ。</li>
+<li><strong>Windows 11：</strong> 手動ダウンロード。Microsoft は公式イメージを直接リンクではなくウェブサイトで公開しているため、Microsoft からダウンロードし、ここで Windows モードで書き込みます。</li>
+</ul>
+<h3>ISO のダウンロードと確認</h3>
+<p>エディションの <strong>Download</strong> を押すと、ISO が通常の Pulse のダウンロードキューに追加されます。ダウンロード済みのイメージは同じページの <strong>Downloaded ISOs</strong> に表示され、<strong>Choose ISO file</strong> でディスク上にある ISO を確認できます。Pulse は Windows インストーラーとブート可能イメージを判定し、ファイル名だけから判定した UEFI または BIOS の起動情報にはその旨が表示されます。</p>
+<h3>ブート可能 USB を作成する</h3>
+<ol>
+<li><strong>Step 1 · Choose the image</strong> で ISO を選択します。</li>
+<li>取り外し可能な USB ドライブを接続し、<strong>Step 2 · Choose the USB drive</strong> で一覧を更新します。表示されるのは取り外し可能な USB ドライブだけで、内蔵ディスクやシステムディスクは決して表示されません。ドライブにはイメージ以上の容量が必要です。</li>
+<li><strong>Step 3 · Confirm</strong> で <code>ERASE</code> と入力し、<strong>Create bootable USB</strong> を選択します。選択したドライブの全セクターが消去されるため、必要なデータは先にバックアップしてください。</li>
+<li>Windows では管理者権限の確認を承認し、書き込みが終わるまでドライブを接続したままにしてください。書き込み中はドライブを外さないでください。</li>
+</ol>
+<p>Pulse はイメージの種類に応じて書き込みモードを自動で選びます：</p>
+<ul>
+<li><strong>raw DD モード：</strong> Linux のハイブリッド ISO を Rufus の DD モードのようにセクター単位で書き込みます。</li>
+<li><strong>Windows モード：</strong> ドライブを消去し、UEFI 用のアクティブな FAT32 パーティションを作成し（最大 32 GB）、ISO のファイルをコピーします。<code>install.wim</code> が 4 GB を超える場合は DISM で分割します。Windows イメージが 4 GB 以上の <code>install.esd</code> を使用している場合、Pulse は停止し、代わりに Microsoft Media Creation Tool または Rufus を案内します。</li>
+</ul>
+<div class="doc-note"><strong>プラットフォーム対応：</strong> USB 書き込みは現在 Windows でのみ利用できます。macOS と Linux でも <strong>Operating systems</strong> ページはカタログを読み込み、ISO イメージをダウンロードできますが、ブート可能 USB のセクションには USB 書き込みを利用できない旨が表示されます。今のところ USB の作成には Windows PC を使用してください。</div>
+<p>書き込みはキャンセルできますが、ドライブが不完全な状態で残る場合があります。完了後は、ファームウェアのブートメニューが表示されるまでドライブを抜かずに待ち、そこから起動してください。</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>直接ダウンロード、キュー、スケジュール</h2>
@@ -659,6 +693,7 @@
 <li><strong>Manhwa、ポッドキャスト、Nyaa:</strong> Asura Scans のチャプターを整理されたフォルダーに検索・ダウンロードし、ポッドキャストエピソードをストリーミングまたはダウンロードし、Nyaa の結果をトレントクライアントに追加します。</li>
 <li><strong>バックグラウンド実行:</strong> ライブ進捗通知付きフォアグラウンドサービスが、他のアプリ使用中もダウンロードを継続します。</li>
 <li><strong>Pulse へ共有:</strong> Android の共有シートから任意のアプリでリンクを送ると、Pulse が追加を提案します。</li>
+<li><strong>複数リンクの検出：</strong> 複数の HTTP(S) リンクを含むテキストを貼り付けるか共有すると、Pulse が最大 50 個の一意なリンクを抽出し、検出数を表示してまとめてキューに追加します。クリップボードの監視により、ダウンロード追加ダイアログを開いている間も、新しくコピーされたリンクを追加するよう提案します。</li>
 <li><strong>自動フォルダー：</strong> 完了したファイルは既定で video、audio、image、archive、document、app、other の各フォルダーに分類されます。一つのフォルダーにまとめたい場合は <strong>Settings → General → Organize downloads into type folders</strong> をオフにします。</li>
 </ul>
 <h3>ファイルの保存先</h3>
@@ -1032,12 +1067,26 @@ https://proxy.example.com:8443</code></pre>
 <p>記録の対象は Pulse 自身が行う通信で、アプリ内のポッドキャスト再生やマンガリーダーのページも含まれます。同じネットワーク上の他のアプリケーションが使ったデータは含まれません。使用量ページはデスクトップアプリで利用できます。</p>
     </section>
 
+    <section class="doc-section reveal" id="shutdown"><h2>ダウンロード完了後のシャットダウン</h2>
+<p>Pulse はダウンロードが終わったらコンピューターをシャットダウンできます。<strong>Settings → General → Shut down the computer when downloads finish</strong> をオンにするか、タイトルバーの電源ボタンを使用します。</p>
+<p>この切り替えは 1 回限りで、オンにするとトーストで通知され、カウントダウンが始まるとすぐにオフになります。そのため、次回の起動で予期せずシャットダウンされることはありません。</p>
+<h3>カウントダウンとキャンセル</h3>
+<p>すべてのアクティブなダウンロードが完了し、待機中、スケジュール済み、再試行待ちのタスクが残っていない場合、Pulse は <strong>Cancel shutdown</strong> ボタン付きの 60 秒カウントダウンバナーとシステム通知を表示します。カウントダウンを止めるには <strong>Cancel shutdown</strong> を押すか、設定をオフにするか、新しいダウンロードを追加します。完了したダウンロードのチェックサム検証が失敗した場合も、カウントダウンはキャンセルされます。</p>
+<p>タイマーが終了すると、Pulse は OS にシャットダウンを要求します：</p>
+<ul>
+<li><strong>Windows：</strong> <code>shutdown /s /t 0</code></li>
+<li><strong>macOS：</strong> System Events によるシャットダウン</li>
+<li><strong>Linux：</strong> <code>systemctl poweroff</code>（失敗時は <code>shutdown -h now</code>）</li>
+</ul>
+    </section>
+
     <section class="doc-section reveal" id="settings"><h2>設定、バックアップ、ローカルデータ</h2>
 <h3>バックアップと復元</h3>
 <p><strong>Settings → Tools → Export settings</strong> は、設定、ルール、フィード、ウォッチ、購読の JSON コピーを保存します。<strong>Import settings</strong> でそのファイルをこのマシンや別のマシンに復元できます。Cookie、パスワード、GitHub トークンは意図的に除外されます。インポート後に再追加してください。</p>
 <h3>通知と起動</h3>
 <ul>
 <li><strong>Settings → General → Show a notification when a download finishes or fails</strong> をオンにすると、ダウンロード完了/失敗時にシステム通知が表示されます。失敗時はタスク名とエラー詳細が含まれます。通知はベストエフォートで、OS のサポートに依存します。 再試行が待機中のあいだは、失敗通知は表示されません。</li>
+<li><strong>Settings → General → Shut down the computer when downloads finish</strong> はダウンロード完了後に 1 回限りのシャットダウンを有効にします。タイトルバーの電源ボタンも同じ設定を切り替えます。60 秒のカウントダウンはキャンセルでき、新しいダウンロードを追加してもキャンセルされます。<a href="#shutdown">ダウンロード完了後のシャットダウン</a>を参照してください。</li>
 <li><strong>Start minimized to the tray at login</strong> を有効にすると、システムが自動起動する際に Pulse が邪魔になりません。トレイアイコンでメインウィンドウを開けます。</li>
 <li><strong>Launch Pulse when the system starts</strong> は自動起動そのものを制御します（ポータブルビルドでは有効になりません）。</li>
 <li>全体速度制限は <strong>Settings → Bandwidth</strong> またはステータスバーから設定できます。</li>

@@ -34,10 +34,12 @@
   <a href="#screenshots">تصاویر</a> |
   <a href="#getting-started">شروع کار</a> |
   <a href="#download">دانلود</a> |
+  <a href="#operating-systems-and-bootable-usb">سیستم‌عامل و USB</a> |
   <a href="#browser-extension">افزونه مرورگر</a> |
   <a href="#multi-network-downloads">چندشبکه</a> |
   <a href="#hls-and-dash-streams">HLS/DASH</a> |
   <a href="#proxy-support">پروکسی</a> |
+  <a href="#shutdown-after-download">خاموش‌شدن</a> |
   <a href="#support-the-project">حمایت</a> |
   <a href="#development">توسعه</a> |
   <a href="#troubleshooting">عیب‌یابی</a>
@@ -101,6 +103,9 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 | تلاش دوباره و پوشه‌های خودکار | دانلودهای ناموفق شبکه‌ای را تا 5 بار با تأخیرهای افزایشی دوباره تلاش می‌کند؛ فایل‌های تکمیل‌شده را در پوشه‌های video، audio، image، archive، document، app و other قرار می‌دهد |
 | میزان مصرف | نمایش اینترنت مصرف‌شده به تفکیک ساعت، روز، دسته‌بندی، منبع و میزبان، با 12 ماه تاریخچه روی دستگاه |
 | تجربه دسکتاپ | چهار زبان، فارسی RTL، Vazirmatn، تم روشن، تیره و سیستم، اعلان‌ها، سینی سیستم، شروع کمینه‌شده، توقف همه، اقدامات گروهی، به‌روزرسانی درون‌برنامه |
+| سیستم‌عامل‌ها و USB | فهرست منتخب سیستم‌عامل‌ها با لینک زندهٔ نسخه‌های رسمی، پیشنهاد پارچ لینوکس (مبتنی بر Arch)، دانلود ISO و نویسندهٔ فلش بوت‌شدنی در Windows (حالت خام DD برای تصاویر Linux و حالت Windows با FAT32 و تقسیم install.wim) |
+| خاموش‌شدن پس از دانلود | خاموش‌کردن اختیاری و یک‌بارمصرف سیستم پس از پایان همهٔ دانلودهای فعال، با شمارش معکوس ۶۰ ثانیه‌ای قابل لغو و لغو خودکار هنگام افزودن دانلود جدید |
+| اپ Android | اپ بومی Kotlin برای دانلود مستقیم، ویدیو و صدا، تورنت، FTP/FTPS، Manhwa، پادکست‌ها، Nyaa RSS و Pulse Share؛ چندین لینک را از متن اشتراک‌گذاشته‌شده یا کلیپ‌بورد تشخیص می‌دهد و اضافه می‌کند |
 | حریم خصوصی | پل WebSocket محلی روی `127.0.0.1`، مبدأ افزونه تثبیت‌شده، بدون نیاز به حساب |
 
 ### مرور Nyaa و ارسال تورنت‌ها به صف
@@ -192,24 +197,24 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 <a id="download"></a>
 ## دانلود
 
-فایل‌های نسخه v1.0.74 برای دانلود مستقیم. نسخه‌های جدیدتر و همه فایل‌ها در [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) هستند.
+فایل‌های نسخه v1.0.75 برای دانلود مستقیم. نسخه‌های جدیدتر و همه فایل‌ها در [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) هستند.
 
 | پلتفرم | فایل | توضیح |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-x64.exe) | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
-| Windows (Arm64) | [Pulse-Setup-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74-arm64.exe) | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Setup-1.0.74.exe) | نصب‌کننده یونیورسال برای هر دو معماری |
-| Windows (x64) | [Pulse-Portable-1.0.74-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-x64.exe) | ساخت قابل حمل، بدون نیاز به نصب |
-| Windows (Arm64) | [Pulse-Portable-1.0.74-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74-arm64.exe) | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.74.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Portable-1.0.74.exe) | ساخت قابل حمل یونیورسال برای هر دو معماری |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage) | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
-| Linux (x86_64) | [Pulse-1.0.74-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-x86_64.AppImage.zsync) | متادیتای به‌روزرسانی برای AppImageUpdate و AppManager |
-| Linux (x86_64) | [Pulse-1.0.74-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-amd64.deb) | بسته Debian و Ubuntu |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.dmg) | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
-| macOS (Universal) | [Pulse-1.0.74-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-macos-universal.zip) | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
-| Android | [Pulse-1.0.74-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-1.0.74-android.apk) | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Chrome-Extension-1.0.74.zip) | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
-| Firefox | [Pulse-Firefox-Extension-1.0.74.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.74/Pulse-Firefox-Extension-1.0.74.zip) | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-x64.exe) | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
+| Windows (Arm64) | [Pulse-Setup-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-arm64.exe) | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75.exe) | نصب‌کننده یونیورسال برای هر دو معماری |
+| Windows (x64) | [Pulse-Portable-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-x64.exe) | ساخت قابل حمل، بدون نیاز به نصب |
+| Windows (Arm64) | [Pulse-Portable-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-arm64.exe) | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75.exe) | ساخت قابل حمل یونیورسال برای هر دو معماری |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage) | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
+| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage.zsync) | متادیتای به‌روزرسانی برای AppImageUpdate و AppManager |
+| Linux (x86_64) | [Pulse-1.0.75-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-amd64.deb) | بسته Debian و Ubuntu |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.dmg) | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
+| macOS (Universal) | [Pulse-1.0.75-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.zip) | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
+| Android | [Pulse-1.0.75-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-android.apk) | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Chrome-Extension-1.0.75.zip) | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
+| Firefox | [Pulse-Firefox-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Firefox-Extension-1.0.75.zip) | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
 
 **یادداشت‌ها**
 
@@ -244,7 +249,40 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
    - **پادکست‌ها:** گزینه **Podcasts** را باز کنید، یک برنامه را جستجو کنید، فهرست قسمت‌هایش را باز کنید و یک قسمت را پخش یا دانلود کنید. دکمه جزئیات، در صورت ارائه توسط ناشر، فصل‌ها، رونوشت‌ها، افراد و لینک‌های حمایت را باز می‌کند.
    - **FTP یا FTPS:** زبانه **FTP** را باز کنید، به سرور متصل شوید، پوشه‌های آن را مرور کنید و یک فایل را برای دانلود یا آپلود انتخاب کنید.
    - **مرورگر:** یکپارچگی با مرورگر را فعال کنید و افزونه را نصب کنید، سپس اجازه دهید Pulse دانلودها را به دست بگیرد.
+   - **سیستم‌عامل:** گزینه **Operating systems** را باز کنید، یک توزیع مانند پارچ لینوکس پیشنهادی را انتخاب کنید، ISO رسمی را دانلود کنید و سپس آن را روی فلش USB بنویسید.
 4. از نوار کناری برای فیلتر بر اساس وضعیت، منبع یا دسته استفاده کنید. وظایف را از ردیف وظیفه متوقف کنید، ادامه دهید، دوباره تلاش کنید، پوشه را باز کنید، لینک را کپی کنید یا حذف کنید.
+
+<a id="operating-systems-and-bootable-usb"></a>
+## سیستم‌عامل‌ها و فلش بوت‌شدنی
+
+در نوار کناری **Operating systems** را باز کنید تا تصویر نصب را دانلود کنید و یک فلش USB قابل‌حمل را به رسانهٔ نصب بوت‌شدنی تبدیل کنید. این صفحه لینک نسخه‌های جاری را از منابع رسمی دریافت می‌کند و هر توزیع را همراه نسخه‌های دسکتاپ آن فهرست می‌کند:
+
+- **Parch Linux (پیشنهادی):** توزیعی مبتنی بر Arch با نسخه‌های رسمی و آمادهٔ دسکتاپ: KDE Plasma (پیشنهادی)، GNOME، XFCE و Hyprland.
+- **Ubuntu:** Ubuntu LTS (پیشنهادی) و آخرین نسخه، با دسکتاپ GNOME.
+- **Fedora Workstation:** تصویر ایستگاه کاری GNOME.
+- **Linux Mint:** نسخه‌های Cinnamon (پیشنهادی)، MATE و XFCE.
+- **Debian:** تصاویر زندهٔ GNOME (پیشنهادی)، KDE Plasma و XFCE همراه با نصب‌کننده.
+- **Arch Linux:** انتشار غلتان با محیط زندهٔ مینیمال و نصب‌کننده.
+- **Kali Linux:** تصویر نصب‌کننده.
+- **Windows 11:** دانلود دستی. مایکروسافت تصویر رسمی را در وب‌سایت خود منتشر می‌کند، نه به‌صورت لینک مستقیم؛ آن را از مایکروسافت دانلود کنید و سپس اینجا در حالت Windows بنویسید.
+
+برای قرار دادن ISO در صف دانلود معمولی Pulse، روی **Download** یک نسخه بزنید. تصاویر دانلودشده در همان صفحه زیر **Downloaded ISOs** ظاهر می‌شوند و **Choose ISO file** به شما اجازه می‌دهد ISO موجود روی دیسک را انتخاب کنید. Pulse فایل را بررسی می‌کند و نصب‌کننده‌های Windows و تصاویر بوت‌شدنی را تشخیص می‌دهد؛ تشخیص UEFI/BIOS از روی نام فایل به‌صراحت همان‌طور برچسب‌گذاری می‌شود.
+
+برای ساخت فلش USB بوت‌شدنی:
+
+1. زیر **Step 1 · Choose the image** یک ISO انتخاب کنید.
+2. یک فلش USB قابل‌حمل وصل کنید و زیر **Step 2 · Choose the USB drive** فهرست را به‌روزرسانی کنید. فقط فلش‌های USB قابل‌حمل نمایش داده می‌شوند؛ دیسک‌های داخلی و سیستمی هرگز دیده نمی‌شوند. فلش باید برای اندازهٔ تصویر کافی باشد.
+3. زیر **Step 3 · Confirm** عبارت `ERASE` را بنویسید و **Create bootable USB** را انتخاب کنید. تمام سکتورهای فلش انتخاب‌شده پاک می‌شوند، پس ابتدا از هر چیزی که لازم دارید نسخهٔ پشتیبان بگیرید.
+4. در Windows، درخواست اجازهٔ مدیر را تأیید کنید و تا پایان نوشتن فلش را جدا نکنید. هنگام نوشتن، فلش را جدا نکنید.
+
+Pulse حالت نوشتن را به‌طور خودکار از نوع تصویر انتخاب می‌کند:
+
+- **حالت خام DD** برای ISOهای ترکیبی Linux تصویر را سکتور به سکتور می‌نویسد، مانند حالت DD در Rufus.
+- **حالت Windows** برای نصب‌کننده‌های Windows فلش را پاک می‌کند، یک پارتیشن FAT32 فعال برای UEFI می‌سازد (حداکثر ۳۲ گیگابایت)، فایل‌های ISO را کپی می‌کند و در صورت بزرگ‌تر بودن `install.wim` از ۴ گیگابایت آن را با DISM تقسیم می‌کند. اگر تصویر Windows از `install.esd` با حجم ۴ گیگابایت یا بیشتر استفاده کند، Pulse متوقف می‌شود و Microsoft Media Creation Tool یا Rufus را پیشنهاد می‌دهد.
+
+**پشتیبانی پلتفرم:** نوشتن روی USB در حال حاضر فقط در Windows در دسترس است. در macOS و Linux، صفحهٔ **Operating systems** همچنان فهرست را بارگذاری می‌کند و می‌تواند تصاویر ISO را با Pulse دانلود کند، اما بخش فلش بوت‌شدنی نشان می‌دهد که نوشتن USB در آنجا در دسترس نیست. فعلاً برای ساخت فلش از یک رایانهٔ Windows استفاده کنید.
+
+نوشتن را می‌توان لغو کرد، اما ممکن است فلش نیمه‌نوشته باقی بماند. پس از پایان کار، فلش را تا ظاهر شدن منوی بوت فریمور جدا نکنید و سپس از آن بوت کنید.
 
 ## FTP و FTPS
 
@@ -332,6 +370,7 @@ Pulse همچنین یک اپ بومی Android دارد که با Kotlin (راب�
 - **پوشه‌های خودکار:** فایل‌های تمام‌شده به‌صورت پیش‌فرض در پوشه‌های video، audio، image، archive، document، app و other مرتب می‌شوند. اگر یک پوشه یکدست می‌خواهید، **Settings → General → Organize downloads into type folders** را خاموش کنید.
 - **اجرا در پس‌زمینه:** یک سرویس پیش‌زمینه با اعلان پیشرفت زنده، دانلودها را هنگام استفاده از اپ‌های دیگر ادامه می‌دهد.
 - **اشتراک‌گذاری به Pulse:** با برگه اشتراک‌گذاری Android از هر اپی یک لینک بفرستید و Pulse پیشنهاد افزودن آن را می‌دهد.
+- **تشخیص چندلینکی:** متنی شامل چندین لینک HTTP(S) را جای‌گذاری یا به اشتراک بگذارید تا Pulse تا ۵۰ لینک یکتای HTTP(S) را استخراج کند، تعداد لینک‌های پیداشده را نشان دهد و همه را یک‌جا به صف اضافه کند. دیده‌بان کلیپ‌بورد هنگام باز بودن دیالوگ افزودن دانلود نیز پیشنهاد می‌دهد لینک‌های تازه کپی‌شده اضافه شوند.
 - **زبان‌ها:** انگلیسی، فارسی (RTL)، ژاپنی و روسی، با تم روشن، تیره و سیستم.
 
 فایل‌های تمام‌شده در پوشه عمومی Downloads/Pulse روی دستگاه (از طریق MediaStore) یا در پوشه‌ای که خودتان در Settings → Save location انتخاب می‌کنید قرار می‌گیرند (انتخاب در طول راه‌اندازی‌های مجدد به یاد می‌ماند؛ دانلودها ابتدا در حافظه خصوصی اپ نگه‌داری می‌شوند و پس از تکمیل به آنجا منتقل می‌شوند). با روشن بودن **Settings → General → Organize downloads into type folders** (پیش‌فرض)، فایل‌های تمام‌شده در زیرپوشه‌های video، audio، image، archive، document، app یا other قرار می‌گیرند؛ پوشه‌های داخلی Audio و Video از قبل با نوع خودشان هم‌خوان‌اند و Podcasts، Torrents، FTP و Shared داخل پوشه نوع متناظر قرار می‌گیرند. برای بررسی‌های ورود YouTube، زبانه Video را باز کنید و با **Sign in to YouTube** درون اپ وارد شوید، یا یک فایل cookies.txt وارد کنید؛ کوکی‌ها روی دستگاه ذخیره می‌شوند و برای آن دانلود به yt-dlp داده می‌شوند. فایل‌های تورنت را می‌توان پیش از شروع دانلود انتخاب کرد و قسمت‌های پادکست در صورت ارائه توسط فید، فصل‌ها و رونوشت‌هایشان را نشان می‌دهند. APK نسبتاً بزرگ است (حدود 160 مگابایت) چون yt-dlp، FFmpeg و libtorrent را برای arm64 و x86_64 جاسازی می‌کند.
@@ -451,6 +490,13 @@ socks5://user:password@127.0.0.1:1080
 ## اعلان‌ها
 
 Pulse می‌تواند هنگام تکمیل یا شکست یک دانلود، یک اعلان سیستمی نشان دهد. **Settings → General → Show a notification when a download finishes or fails** را روشن کنید. دانلودهای شکست‌خورده نام وظیفه و جزئیات خطا را شامل می‌شوند. وقتی **Retry failed downloads automatically** روشن است، اعلان شکست تا زمانی که تلاش دوباره در انتظار است نمایش داده نمی‌شود. اعلان‌ها تا حد امکان ارائه می‌شوند و به پشتیبانی سیستم‌عامل بستگی دارند.
+
+<a id="shutdown-after-download"></a>
+## خاموش‌شدن پس از دانلود
+
+Pulse می‌تواند پس از پایان دانلودها رایانه را خاموش کند. گزینه **Settings → General → Shut down the computer when downloads finish** را روشن کنید یا از دکمهٔ برق در نوار عنوان استفاده کنید. این کلید یک‌بارمصرف مسلح می‌شود: Pulse هنگام مسلح شدن اعلان کوتاه نشان می‌دهد و به‌محض شروع شمارش معکوس آن را خاموش می‌کند تا اجرای بعدی به‌طور غیرمنتظره سیستم را خاموش نکند.
+
+وقتی همهٔ دانلودهای فعال تمام شوند و هیچ وظیفهٔ در صف، زمان‌بندی‌شده یا در انتظار تلاش دوباره باقی نماند، Pulse یک نوار شمارش معکوس ۶۰ ثانیه‌ای با دکمهٔ **Cancel shutdown** و یک اعلان سیستمی نشان می‌دهد. برای توقف شمارش معکوس، **Cancel shutdown** را بزنید، تنظیم را خاموش کنید یا دانلود جدیدی اضافه کنید. اگر بررسی checksum یک دانلود تکمیل‌شده شکست بخورد، شمارش معکوس لغو می‌شود. با پایان زمان، Pulse از سیستم‌عامل می‌خواهد خاموش شود: `shutdown /s /t 0` در Windows، رویدادهای System در macOS، یا `systemctl poweroff` با جایگزین `shutdown -h now` در Linux.
 
 <a id="development"></a>
 ## توسعه

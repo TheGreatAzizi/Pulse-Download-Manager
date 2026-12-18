@@ -72,6 +72,7 @@
       <nav>
         <a href="#getting-started">شروع کار</a>
         <a href="#install-macos">نصب Pulse روی macOS</a>
+        <a href="#os-usb">سیستم‌عامل‌ها و فلش USB بوت‌شدنی</a>
         <a href="#downloads">دانلود مستقیم، صف‌ها و زمان‌بندی</a>
         <a href="#video">ویدیو و صدا (yt-dlp)</a>
         <a href="#streams">استریم‌های HLS و DASH</a>
@@ -85,6 +86,7 @@
         <a href="#github">مرورگر GitHub</a>
         <a href="#proxy">پشتیبانی از پروکسی</a>
         <a href="#usage">میزان مصرف</a>
+        <a href="#shutdown">خاموش‌شدن پس از دانلود</a>
         <a href="#settings">تنظیمات، پشتیبان و داده‌های محلی</a>
         <a href="#troubleshooting">عیب‌یابی</a>
         <a href="#development">توسعه و ساخت از سورس</a>
@@ -108,6 +110,7 @@
 <li><strong>FTP یا FTPS:</strong> زبانه <strong>FTP</strong> را باز کنید، به سرور متصل شوید و فایل‌ها را در هر دو طرف انتخاب کنید.</li>
 <li><strong>Nyaa، مانهوا و پادکست‌ها:</strong> از صفحه‌های نوار کناری برای فید RSS، Asura Scans و جستجوی برنامه‌ها استفاده کنید.</li>
 <li><strong>از مرورگر:</strong> افزونه را نصب کنید (بخش <a href="#extension">افزونه مرورگر</a> را ببینید) و بگذارید Pulse دانلودهای مرورگر را تصاحب کند.</li>
+<li><strong>تصویر سیستم‌عامل:</strong> در نوار کناری <strong>Operating systems</strong> را باز کنید، یک نسخه انتخاب کنید، ISO را دانلود کنید و سپس آن را در Windows روی فلش USB بنویسید.</li>
 </ul>
 <p>با نوار کناری وظیفه‌ها را بر اساس وضعیت، منبع یا دسته فیلتر کنید. از هر ردیف وظیفه می‌توانید متوقف کنید، ادامه دهید، دوباره تلاش کنید، پوشه را باز کنید، لینک را کپی کنید یا وظیفه را حذف کنید.</p>
 <div class="doc-note">در دانلود ویدیو تازه‌کارید؟ قبل از اولین دانلود YouTube بخش <a href="#video">ویدیو و صدا</a> را بخوانید، به‌خصوص قسمت بررسی ورود، و بخش <a href="#troubleshooting">عیب‌یابی</a> را دم دست نگه دارید.</div>
@@ -200,6 +203,37 @@ open /Applications/Pulse.app</code></pre>
 <li>اسلیت کامل اختیاری: <code>~/Library/Application Support/pulse-download-manager</code> را حذف کنید. فایل‌هایی که در پوشه‌های دانلودتان دانلود کرده‌اید از آن شما هستند و با حذف نصب اپ دست نمی‌خورند.</li>
 </ol>
 <div class="doc-note">خلاصه یک‌جمله‌ای: DMG یونیورسال را دانلود کنید، Pulse را به Applications بکشید، یک بار اجرا کنید، ساخت امضانشده را در Privacy &amp; Security تأیید کنید (یا قرنطینه را در Terminal حذف کنید)، و macOS از آن پس مثل هر اپ دیگری با آن رفتار می‌کند.</div>
+    </section>
+
+    <section class="doc-section reveal" id="os-usb"><h2>سیستم‌عامل‌ها و فلش USB بوت‌شدنی</h2>
+<p>در نوار کناری <strong>Operating systems</strong> را باز کنید تا فهرست زندهٔ تصاویر نصب را ببینید، یک ISO را با Pulse دانلود کنید و روی یک فلش USB قابل‌حمل رسانهٔ نصب بوت‌شدنی بسازید.</p>
+<p>این صفحه لینک نسخه‌های جاری را از منابع رسمی دریافت می‌کند و نسخه‌های دسکتاپ هر توزیع را فهرست می‌کند:</p>
+<ul>
+<li><strong>Parch Linux (پیشنهادی):</strong> توزیعی از خانوادهٔ Arch با نسخه‌های رسمی و آمادهٔ دسکتاپ: KDE Plasma (پیشنهادی)، GNOME، XFCE و Hyprland.</li>
+<li><strong>Ubuntu:</strong> Ubuntu LTS (پیشنهادی) و آخرین نسخه با دسکتاپ GNOME.</li>
+<li><strong>Fedora Workstation:</strong> تصویر ایستگاه کاری GNOME.</li>
+<li><strong>Linux Mint:</strong> نسخه‌های Cinnamon (پیشنهادی)، MATE و XFCE.</li>
+<li><strong>Debian:</strong> تصاویر زندهٔ GNOME (پیشنهادی)، KDE Plasma و XFCE همراه با نصب‌کننده.</li>
+<li><strong>Arch Linux:</strong> انتشار غلتان با محیط زندهٔ مینیمال و نصب‌کننده.</li>
+<li><strong>Kali Linux:</strong> تصویر نصب‌کننده.</li>
+<li><strong>Windows 11:</strong> دانلود دستی. مایکروسافت تصویر رسمی را در وب‌سایت خود منتشر می‌کند، نه به‌صورت لینک مستقیم؛ آن را از مایکروسافت دانلود کنید و سپس اینجا در حالت Windows بنویسید.</li>
+</ul>
+<h3>دانلود و بررسی ISOها</h3>
+<p>روی <strong>Download</strong> هر نسخه بزنید تا ISO به صف دانلود معمولی Pulse اضافه شود. تصاویر دانلودشده زیر <strong>Downloaded ISOs</strong> در همان صفحه ظاهر می‌شوند و <strong>Choose ISO file</strong> به شما اجازه می‌دهد ISO موجود روی دیسک را بررسی کنید. Pulse نصب‌کننده‌های Windows و تصاویر بوت‌شدنی را تشخیص می‌دهد؛ تشخیص بوت UEFI یا BIOS از روی نام فایل به‌صراحت همان‌طور برچسب‌گذاری می‌شود.</p>
+<h3>ساخت فلش USB بوت‌شدنی</h3>
+<ol>
+<li>زیر <strong>Step 1 · Choose the image</strong> یک ISO انتخاب کنید.</li>
+<li>یک فلش USB قابل‌حمل وصل کنید و زیر <strong>Step 2 · Choose the USB drive</strong> فهرست را به‌روزرسانی کنید. فقط فلش‌های USB قابل‌حمل نمایش داده می‌شوند؛ دیسک‌های داخلی و سیستمی هرگز دیده نمی‌شوند. فلش باید ظرفیت کافی برای تصویر داشته باشد.</li>
+<li>زیر <strong>Step 3 · Confirm</strong> عبارت <code>ERASE</code> را بنویسید و <strong>Create bootable USB</strong> را انتخاب کنید. همهٔ سکتورهای فلش انتخاب‌شده پاک می‌شوند، پس ابتدا از هر چیزی که لازم دارید نسخهٔ پشتیبان بگیرید.</li>
+<li>در Windows درخواست مجوز مدیر را تأیید کنید و تا پایان نوشتن فلش را متصل نگه دارید. هنگام نوشتن، فلش را جدا نکنید.</li>
+</ol>
+<p>Pulse حالت نوشتن را به‌طور خودکار از نوع تصویر انتخاب می‌کند:</p>
+<ul>
+<li><strong>حالت خام DD</strong> ISOهای ترکیبی Linux را سکتور به سکتور می‌نویسد، مانند حالت DD در Rufus.</li>
+<li><strong>حالت Windows</strong> فلش را پاک می‌کند، یک پارتیشن FAT32 فعال برای UEFI می‌سازد (تا ۳۲ گیگابایت)، فایل‌های ISO را کپی می‌کند و اگر <code>install.wim</code> بزرگ‌تر از ۴ گیگابایت باشد آن را با DISM تقسیم می‌کند. اگر تصویر Windows از <code>install.esd</code> با حجم ۴ گیگابایت یا بیشتر استفاده کند، Pulse متوقف می‌شود و به‌جای آن Microsoft Media Creation Tool یا Rufus را پیشنهاد می‌دهد.</li>
+</ul>
+<div class="doc-note"><strong>پشتیبانی پلتفرم:</strong> نوشتن USB در حال حاضر فقط در Windows در دسترس است. در macOS و Linux، صفحهٔ <strong>Operating systems</strong> همچنان فهرست را بارگذاری می‌کند و تصاویر ISO را دانلود می‌کند، اما بخش فلش بوت‌شدنی نشان می‌دهد که نوشتن USB در آنجا در دسترس نیست. فعلاً برای ساخت فلش از یک رایانهٔ Windows استفاده کنید.</div>
+<p>نوشتن را می‌توان لغو کرد، اما ممکن است فلش نیمه‌نوشته باقی بماند. پس از پایان کار، فلش را تا ظاهر شدن منوی بوت فریمور جدا نکنید و سپس از آن بوت کنید.</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>دانلود مستقیم، صف‌ها و زمان‌بندی</h2>
@@ -451,6 +485,7 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>مانهوا، پادکست‌ها و Nyaa:</strong> فصل‌های Asura Scans را در پوشه‌های منظم جستجو و دانلود کنید، قسمت‌های پادکست را پخش یا دانلود کنید و نتایج Nyaa را به مشتری تورنت اضافه کنید.</li>
 <li><strong>اجرا در پس‌زمینه:</strong> یک سرویس پیش‌زمینه با اعلان پیشرفت زنده، دانلودها را هنگام کار با اپ‌های دیگر ادامه می‌دهد.</li>
 <li><strong>اشتراک‌گذاری به Pulse:</strong> با برگه اشتراک‌گذاری Android از هر اپی یک لینک بفرستید و Pulse پیشنهاد افزودن آن را می‌دهد.</li>
+<li><strong>تشخیص چندلینکی:</strong> متنی شامل چندین لینک HTTP(S) را جای‌گذاری یا به اشتراک بگذارید تا Pulse تا ۵۰ لینک یکتای HTTP(S) را استخراج کند، تعداد لینک‌های پیداشده را نشان دهد و همه را یک‌جا به صف اضافه کند. دیده‌بان کلیپ‌بورد هنگام باز بودن دیالوگ افزودن دانلود نیز پیشنهاد می‌دهد لینک‌های تازه کپی‌شده اضافه شوند.</li>
 <li><strong>پوشه‌های خودکار:</strong> فایل‌های تمام‌شده به‌طور پیش‌فرض در پوشه‌های video، audio، image، archive، document، app و other مرتب می‌شوند. اگر یک پوشه یکدست می‌خواهید، <strong>Settings → General → Organize downloads into type folders</strong> را خاموش کنید.</li>
 </ul>
 <h3>فایل‌ها کجا می‌روند</h3>
@@ -669,12 +704,26 @@ open /Applications/Pulse.app</code></pre>
 <p>این ثبت همه انتقال‌هایی را پوشش می‌دهد که خود پالس انجام می‌دهد، از جمله پخش پادکست و صفحه‌های ریدر مانهوا داخل اپ. داده‌ای که برنامه‌های دیگر روی همان شبکه مصرف می‌کنند شمرده نمی‌شود و صفحه میزان مصرف در اپ دسکتاپ در دسترس است.</p>
     </section>
 
+    <section class="doc-section reveal" id="shutdown"><h2>خاموش‌شدن پس از دانلود</h2>
+<p>Pulse می‌تواند پس از پایان دانلودها رایانه را خاموش کند. گزینه <strong>Settings → General → Shut down the computer when downloads finish</strong> را روشن کنید یا از دکمهٔ برق در نوار عنوان استفاده کنید.</p>
+<p>این کلید یک‌بارمصرف مسلح می‌شود: Pulse هنگام مسلح شدن اعلان کوتاه نشان می‌دهد و به‌محض شروع شمارش معکوس آن را خاموش می‌کند تا اجرای بعدی به‌طور غیرمنتظره سیستم را خاموش نکند.</p>
+<h3>شمارش معکوس و لغو</h3>
+<p>وقتی همهٔ دانلودهای فعال تمام شوند و هیچ وظیفهٔ در صف، زمان‌بندی‌شده یا در انتظار تلاش دوباره باقی نماند، Pulse یک نوار شمارش معکوس ۶۰ ثانیه‌ای با دکمهٔ <strong>Cancel shutdown</strong> و یک اعلان سیستمی نشان می‌دهد. برای توقف شمارش معکوس، <strong>Cancel shutdown</strong> را بزنید، تنظیم را خاموش کنید یا دانلود جدیدی اضافه کنید. اگر بررسی checksum یک دانلود تکمیل‌شده شکست بخورد، شمارش معکوس لغو می‌شود.</p>
+<p>با پایان زمان، Pulse از سیستم‌عامل می‌خواهد خاموش شود:</p>
+<ul>
+<li><strong>Windows:</strong> <code>shutdown /s /t 0</code></li>
+<li><strong>macOS:</strong> خاموش‌شدن با System Events</li>
+<li><strong>Linux:</strong> <code>systemctl poweroff</code> با جایگزین <code>shutdown -h now</code></li>
+</ul>
+    </section>
+
     <section class="doc-section reveal" id="settings"><h2>تنظیمات، پشتیبان و داده‌های محلی</h2>
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <p><strong>Settings → Tools → Export settings</strong> یک نسخه JSON از ترجیحات، قواعد، فیدها، دیده‌بانی‌ها و اشتراک‌ها ذخیره می‌کند. <strong>Import settings</strong> همان فایل را در این یا دستگاه دیگری بازیابی می‌کند. کوکی‌ها، رمزهای عبور و توکن‌های GitHub عمداً مستثنا شده‌اند: پس از وارد کردن، آن‌ها را دوباره اضافه کنید.</p>
 <h3>اعلان‌ها و شروع</h3>
 <ul>
 <li><strong>Settings → General → Show a notification when a download finishes or fails</strong> هنگام پایان یا شکست دانلود اعلان سیستمی نشان می‌دهد؛ برای شکست‌ها نام وظیفه و جزئیات خطا درج می‌شود. اعلان‌ها best-effort هستند و به پشتیبانی سیستم‌عامل بستگی دارند. وقتی <strong>Retry failed downloads automatically</strong> روشن است، اعلان‌های شکست تا زمانی که تلاش دوباره در انتظار است نمایش داده نمی‌شوند.</li>
+<li><strong>Settings → General → Shut down the computer when downloads finish</strong> خاموش‌شدن یک‌بارمصرف پس از پایان دانلودها را فعال می‌کند؛ دکمهٔ برق نوار عنوان همین تنظیم را تغییر می‌دهد. شمارش معکوس ۶۰ ثانیه‌ای قابل لغو است و افزودن دانلود جدید آن را لغو می‌کند. بخش <a href="#shutdown">خاموش‌شدن پس از دانلود</a> را ببینید.</li>
 <li><strong>Start minimized to the tray at login</strong> وقتی سیستم Pulse را خودکار اجرا می‌کند آن را از سر راه کنار می‌گذارد؛ آیکون سینی همچنان پنجره اصلی را باز می‌کند.</li>
 <li><strong>Launch Pulse when the system starts</strong> خود شروع خودکار را کنترل می‌کند (ساخت‌های پرتابل آن را هرگز فعال نمی‌کنند).</li>
 <li>محدودیت سرعت کلی در <strong>Settings → Bandwidth</strong> یا از نوار وضعیت در دسترس است.</li>
