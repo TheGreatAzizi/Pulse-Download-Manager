@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">新しいダウンロード</string>
+    <string name="links_detected">%1$d 件のリンクが見つかりました。すべて追加します。</string>
+    <string name="links_added">%1$d 件のダウンロードを追加しました。</string>
     <string name="url_label">リンク</string>
     <string name="url_hint">https://example.com/file.zip</string>
     <string name="file_name_label">ファイル名（任意）</string>

@@ -1,5 +1,6 @@
 import { Notification, app, nativeTheme, shell, clipboard } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join, relative, isAbsolute, resolve } from 'node:path'
@@ -54,11 +55,11 @@ import { getNyaaFeed } from './nyaa'
 import { getFeedEpisodes } from './podcasts'
 
 const RUNTIME_COPY = {
-  en: { quotaReached: 'Monthly download quota reached. Downloads are paused until the next month.', organizeFailed: 'Could not organize completed file: {error}', movedToCategory: 'Completed file moved to {category}.' },
-  fa: { quotaReached: 'سقف دانلود ماهانه پر شد. دانلودها تا ماه آینده متوقف شدند.', organizeFailed: 'سازمان‌دهی فایل تکمیل‌شده ممکن نشد: {error}', movedToCategory: 'فایل تکمیل‌شده به دستهٔ {category} منتقل شد.' },
-  ja: { quotaReached: '月間ダウンロード上限に達しました。ダウンロードは来月まで一時停止されます。', organizeFailed: '完了ファイルを整理できませんでした: {error}', movedToCategory: '完了ファイルを {category} に移動しました。' },
-  ru: { quotaReached: 'Достигнут месячный лимит загрузки. Загрузки приостановлены до следующего месяца.', organizeFailed: 'Не удалось упорядочить файл: {error}', movedToCategory: 'Файл перемещён в категорию {category}.' }
-} satisfies Record<Language, { quotaReached: string; organizeFailed: string; movedToCategory: string }>
+  en: { quotaReached: 'Monthly download quota reached. Downloads are paused until the next month.', organizeFailed: 'Could not organize completed file: {error}', movedToCategory: 'Completed file moved to {category}.', shutdownArmed: 'Pulse will shut down the computer when all downloads finish.', shutdownTitle: 'All downloads finished', shutdownSoon: 'The computer will shut down in 60 seconds. Open Pulse to cancel.', shutdownCanceledNewDownload: 'Shutdown canceled because a new download was added.', shutdownFailed: 'Could not shut down the computer: {error}' },
+  fa: { quotaReached: 'سقف دانلود ماهانه پر شد. دانلودها تا ماه آینده متوقف شدند.', organizeFailed: 'سازمان‌دهی فایل تکمیل‌شده ممکن نشد: {error}', movedToCategory: 'فایل تکمیل‌شده به دستهٔ {category} منتقل شد.', shutdownArmed: 'پالس پس از پایان همهٔ دانلودها سیستم را خاموش می‌کند.', shutdownTitle: 'همهٔ دانلودها تمام شد', shutdownSoon: 'سیستم تا ۶۰ ثانیهٔ دیگر خاموش می‌شود. برای لغو، پالس را باز کنید.', shutdownCanceledNewDownload: 'خاموش‌شدن سیستم به‌دلیل افزودن دانلود جدید لغو شد.', shutdownFailed: 'خاموش‌کردن سیستم ممکن نشد: {error}' },
+  ja: { quotaReached: '月間ダウンロード上限に達しました。ダウンロードは来月まで一時停止されます。', organizeFailed: '完了ファイルを整理できませんでした: {error}', movedToCategory: '完了ファイルを {category} に移動しました。', shutdownArmed: 'すべてのダウンロードが完了したら、コンピューターをシャットダウンします。', shutdownTitle: 'すべてのダウンロードが完了しました', shutdownSoon: '60 秒後にコンピューターをシャットダウンします。キャンセルするには Pulse を開いてください。', shutdownCanceledNewDownload: '新しいダウンロードが追加されたため、シャットダウンをキャンセルしました。', shutdownFailed: 'コンピューターをシャットダウンできませんでした: {error}' },
+  ru: { quotaReached: 'Достигнут месячный лимит загрузки. Загрузки приостановлены до следующего месяца.', organizeFailed: 'Не удалось упорядочить файл: {error}', movedToCategory: 'Файл перемещён в категорию {category}.', shutdownArmed: 'Pulse выключит компьютер, когда все загрузки завершатся.', shutdownTitle: 'Все загрузки завершены', shutdownSoon: 'Компьютер выключится через 60 секунд. Откройте Pulse, чтобы отменить.', shutdownCanceledNewDownload: 'Выключение отменено, так как добавлена новая загрузка.', shutdownFailed: 'Не удалось выключить компьютер: {error}' }
+} satisfies Record<Language, { quotaReached: string; organizeFailed: string; movedToCategory: string; shutdownArmed: string; shutdownTitle: string; shutdownSoon: string; shutdownCanceledNewDownload: string; shutdownFailed: string }>
 
 interface ManagerDeps {
   store: Store
@@ -69,6 +70,7 @@ interface ManagerDeps {
 const ACTIVE: TaskStatus[] = ['connecting', 'downloading', 'verifying']
 const RESUMABLE: TaskStatus[] = ['paused', 'error', 'canceled']
 const AUTO_RETRY_DELAYS_MS = [15_000, 45_000, 120_000, 300_000, 600_000]
+const SHUTDOWN_DELAY_MS = 60_000
 
 const NOTIFICATION_COPY: Record<
   Language,
@@ -224,6 +226,8 @@ export class DownloadManager implements EngineHost {
   private ytdlpAutoTimer: NodeJS.Timeout | null = null
   private ytdlpAutoDelay: NodeJS.Timeout | null = null
   private ytdlpNotified = ''
+  private shutdownTimer: NodeJS.Timeout | null = null
+  private shutdownSeenCompleted = false
 
   private quotaMonth(): string {
     const now = new Date()
@@ -385,6 +389,14 @@ export class DownloadManager implements EngineHost {
     this.persistSoon()
     this.emit({ type: 'task:update', task })
     if (wasCompleted !== (task.status === 'completed')) this.emitStats(true)
+    if (previousStatus !== task.status) {
+      if (task.status === 'completed' && this.store.settings.shutdownWhenDone) {
+        this.shutdownSeenCompleted = true
+      }
+      // A checksum failure arrives after a task was briefly marked completed.
+      if (previousStatus === 'completed' && task.status === 'error') this.cancelShutdown('user')
+      this.checkShutdown()
+    }
   }
 
   private clearAutoRetry(id: string): void {
@@ -430,6 +442,97 @@ export class DownloadManager implements EngineHost {
       }).show()
     } catch {
       /* notifications are best effort */
+    }
+  }
+
+  /** True while a download can still make progress or is waiting for a retry. */
+  private shutdownBlocked(): boolean {
+    if (this.retryTimers.size > 0) return true
+    for (const task of this.tasks.values()) {
+      if (task.status === 'queued' || task.status === 'scheduled') return true
+      if (ACTIVE.includes(task.status)) return true
+    }
+    return false
+  }
+
+  /** Starts the grace period once the last active download is done. */
+  private checkShutdown(): void {
+    if (this.shuttingDown || this.shutdownTimer) return
+    if (!this.store.settings.shutdownWhenDone || !this.shutdownSeenCompleted) return
+    if (this.shutdownBlocked()) return
+    this.startShutdownCountdown()
+  }
+
+  private startShutdownCountdown(): void {
+    const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+    this.shutdownSeenCompleted = false
+    // One shot: the toggle turns off while the countdown runs, so a later
+    // launch cannot surprise the user with an unexpected shutdown.
+    this.store.patchSettings({ shutdownWhenDone: false })
+    this.emit({ type: 'settings', settings: this.store.settings })
+    this.emit({ type: 'shutdown:countdown', at: Date.now() + SHUTDOWN_DELAY_MS })
+    if (!this.store.settings.focusMode && Notification.isSupported()) {
+      try {
+        new Notification({ title: copy.shutdownTitle, body: copy.shutdownSoon, silent: false }).show()
+      } catch {
+        /* notifications are best effort */
+      }
+    }
+    this.shutdownTimer = setTimeout(() => {
+      this.shutdownTimer = null
+      this.performShutdown()
+    }, SHUTDOWN_DELAY_MS)
+  }
+
+  cancelShutdown(reason: 'user' | 'new-download' = 'user'): void {
+    if (!this.shutdownTimer) return
+    clearTimeout(this.shutdownTimer)
+    this.shutdownTimer = null
+    this.shutdownSeenCompleted = false
+    this.emit({ type: 'shutdown:canceled' })
+    if (reason === 'new-download') {
+      const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+      this.toast('info', copy.shutdownCanceledNewDownload)
+    }
+  }
+
+  private noteNewDownload(): void {
+    if (this.shutdownTimer) this.cancelShutdown('new-download')
+    this.shutdownSeenCompleted = false
+  }
+
+  private performShutdown(): void {
+    this.emit({ type: 'shutdown:canceled' })
+    const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+    const failed = (err: unknown): void => {
+      this.toast(
+        'error',
+        copy.shutdownFailed.replace('{error}', err instanceof Error ? err.message : String(err))
+      )
+    }
+    try {
+      if (process.platform === 'win32') {
+        const child = spawn('shutdown', ['/s', '/t', '0'], { detached: true, stdio: 'ignore' })
+        child.on('error', failed)
+        child.unref()
+      } else if (process.platform === 'darwin') {
+        const child = spawn('osascript', ['-e', 'tell application "System Events" to shut down'], {
+          detached: true,
+          stdio: 'ignore'
+        })
+        child.on('error', failed)
+        child.unref()
+      } else {
+        const child = spawn('systemctl', ['poweroff'], { detached: true, stdio: 'ignore' })
+        child.on('error', () => {
+          const fallback = spawn('shutdown', ['-h', 'now'], { detached: true, stdio: 'ignore' })
+          fallback.on('error', failed)
+          fallback.unref()
+        })
+        child.unref()
+      }
+    } catch (err) {
+      failed(err)
     }
   }
 
@@ -643,6 +746,7 @@ export class DownloadManager implements EngineHost {
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
     this.lastUploaded.set(task.id, 0)
+    this.noteNewDownload()
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -726,6 +830,7 @@ export class DownloadManager implements EngineHost {
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
     this.lastUploaded.set(task.id, 0)
+    this.noteNewDownload()
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -801,6 +906,7 @@ export class DownloadManager implements EngineHost {
     this.tasks.set(task.id, task)
     this.lastDownloaded.set(task.id, 0)
     this.lastUploaded.set(task.id, 0)
+    this.noteNewDownload()
     this.emit({ type: 'task:add', task })
     this.emitStats(true)
     this.persistSoon()
@@ -1030,7 +1136,11 @@ export class DownloadManager implements EngineHost {
     const task = this.tasks.get(id)
     if (!task) return
     this.clearAutoRetry(id)
-    if (!ACTIVE.includes(task.status) && task.status !== 'queued') return
+    if (!ACTIVE.includes(task.status) && task.status !== 'queued') {
+      // Pausing a failed download also cancels its pending auto-retry.
+      this.checkShutdown()
+      return
+    }
     this.queueHold.delete(id)
     task.heldByQueue = false
     this.resumeFlags.add(id)
@@ -1272,6 +1382,7 @@ export class DownloadManager implements EngineHost {
     this.emit({ type: 'task:remove', id })
     this.persistSoon()
     this.emitStats(true)
+    this.checkShutdown()
     this.schedule()
   }
 
@@ -1470,6 +1581,18 @@ export class DownloadManager implements EngineHost {
     }
     if (patch.theme !== undefined) {
       nativeTheme.themeSource = settings.theme
+    }
+    if (patch.shutdownWhenDone !== undefined) {
+      if (settings.shutdownWhenDone) {
+        // Re-arming always starts a fresh batch and drops any old countdown.
+        this.cancelShutdown('user')
+        this.shutdownSeenCompleted = false
+        const copy = RUNTIME_COPY[settings.language] || RUNTIME_COPY.en
+        this.toast('info', copy.shutdownArmed)
+      } else {
+        this.cancelShutdown('user')
+        this.shutdownSeenCompleted = false
+      }
     }
     this.emit({ type: 'settings', settings })
     this.emitStats(true)
@@ -1889,6 +2012,8 @@ export class DownloadManager implements EngineHost {
 
   async shutdown(): Promise<void> {
     this.shuttingDown = true
+    if (this.shutdownTimer) clearTimeout(this.shutdownTimer)
+    this.shutdownTimer = null
     this.queueHold.clear()
     if (this.queueTimer) clearTimeout(this.queueTimer)
     this.queueTimer = null

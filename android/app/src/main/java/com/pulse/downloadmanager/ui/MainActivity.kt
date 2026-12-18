@@ -39,8 +39,7 @@ class MainActivity : ComponentActivity() {
     private fun sharedUrl(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_SEND) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return null
-        val first = text.split(Regex("\\s+")).firstOrNull() ?: return null
-        return if (first.startsWith("http://") || first.startsWith("https://")) first else null
+        return extractLinks(text).joinToString("\n").ifEmpty { null }
     }
 
     private fun requestNotificationPermission() {

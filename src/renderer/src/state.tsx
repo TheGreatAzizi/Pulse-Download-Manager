@@ -48,6 +48,7 @@ export type ViewId =
   | 'app'
   | 'other'
   | 'usage'
+  | 'os'
 
 export type SortId = 'newest' | 'oldest' | 'size' | 'name' | 'progress' | 'priority'
 
@@ -110,6 +111,9 @@ interface AppContextValue {
   maximized: boolean
   refreshTools: () => void
   patchSettings: (patch: Partial<Settings>) => void
+  /** Unix ms when Pulse will shut down the computer, or null. */
+  shutdownAt: number | null
+  cancelShutdown: () => void
   updateInfo: UpdateInfo | null
   updatePhase: UpdatePhase
   updateProgress: { received: number; total: number } | null
@@ -160,6 +164,7 @@ const fallbackSettings: Settings = {
   queues: [makeDefaultQueue()],
   defaultQueueId: DEFAULT_QUEUE_ID,
   focusMode: false,
+  shutdownWhenDone: false,
   autoOrganize: false,
   postDownloadDir: '',
   organizeRules: [],
@@ -191,6 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   const [queueFilter, setQueueFilter] = useState<string | null>(null)
   const [queuesOpen, setQueuesOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [shutdownAt, setShutdownAt] = useState<number | null>(null)
   const [maximized, setMaximized] = useState(false)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   const [updatePhase, setUpdatePhase] = useState<UpdatePhase>('idle')
@@ -240,6 +246,11 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     void window.pulse.updateSettings(patch)
   }, [])
 
+  const cancelShutdown = useCallback((): void => {
+    setShutdownAt(null)
+    void window.pulse.cancelShutdown()
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     const upsert = (task: DownloadTask): void => {
@@ -268,6 +279,12 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
           break
         case 'settings':
           setSettings(event.settings)
+          break
+        case 'shutdown:countdown':
+          setShutdownAt(event.at)
+          break
+        case 'shutdown:canceled':
+          setShutdownAt(null)
           break
         case 'browser:status':
           setBrowser(event.status)
@@ -305,7 +322,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
           openAdd({ url: event.url })
           break
         case 'navigate': {
-          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'share', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other', 'usage']
+          const views: ViewId[] = ['all', 'active', 'completed', 'paused', 'error', 'youtube', 'torrents', 'direct', 'ftp', 'github', 'manga', 'podcast', 'nyaa', 'share', 'video', 'audio', 'image', 'archive', 'document', 'app', 'other', 'usage', 'os']
           if (views.includes(event.view as ViewId)) setView(event.view as ViewId)
           break
         }
@@ -515,6 +532,8 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     maximized,
     refreshTools,
     patchSettings,
+    shutdownAt,
+    cancelShutdown,
     updateInfo,
     updatePhase,
     updateProgress,

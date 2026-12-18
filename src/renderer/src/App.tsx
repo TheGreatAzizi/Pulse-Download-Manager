@@ -19,7 +19,9 @@ import { NyaaBrowser } from './components/NyaaBrowser'
 import { PodcastBrowser } from './components/PodcastBrowser'
 import { ShareBrowser, ShareIncomingModal } from './components/ShareBrowser'
 import { UsagePage } from './components/UsagePage'
+import { OsUsbPage } from './components/OsUsbPage'
 import { SupportPrompt } from './components/SupportPrompt'
+import { ShutdownBanner } from './components/ShutdownBanner'
 import { Toasts } from './components/Toasts'
 import { Logo } from './components/primitives'
 import { cleanIpcError } from './lib/format'
@@ -149,6 +151,8 @@ export function App(): React.JSX.Element {
             <ShareBrowser />
           ) : view === 'usage' ? (
             <UsagePage />
+          ) : view === 'os' ? (
+            <OsUsbPage />
           ) : (
             <>
               {!settings.focusMode ? <StatsStrip /> : null}
@@ -183,6 +187,7 @@ export function App(): React.JSX.Element {
       <NewLinkModal />
       <ShareIncomingModal />
       <SupportPrompt open={supportPromptOpen} onClose={() => setSupportPromptOpen(false)} />
+      <ShutdownBanner />
       <Toasts />
 
       {dropping ? (

@@ -49,6 +49,7 @@ export function defaultSettings(): Settings {
     queues: [makeDefaultQueue()],
     defaultQueueId: DEFAULT_QUEUE_ID,
     focusMode: false,
+    shutdownWhenDone: false,
     autoOrganize: true,
     postDownloadDir: '',
     organizeRules: [],

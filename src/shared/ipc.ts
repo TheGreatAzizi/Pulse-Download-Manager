@@ -30,6 +30,7 @@ export const IP = {
   open: 'pulse:open',
   clearCompleted: 'pulse:clear-completed',
   updateSettings: 'pulse:update-settings',
+  cancelShutdown: 'pulse:cancel-shutdown',
   exportSettings: 'pulse:export-settings',
   importSettings: 'pulse:import-settings',
   diagnostics: 'pulse:diagnostics',
@@ -81,6 +82,14 @@ export const IP = {
   shareOpenFolder: 'pulse:share-open-folder',
   openExtensionFolder: 'pulse:open-extension-folder',
   openFirefoxExtensionFolder: 'pulse:open-firefox-extension-folder',
+  osCatalog: 'pulse:os-catalog',
+  isoDownloads: 'pulse:iso-downloads',
+  chooseIsoFile: 'pulse:choose-iso',
+  inspectIso: 'pulse:inspect-iso',
+  usbSupport: 'pulse:usb-support',
+  usbCreate: 'pulse:usb-create',
+  usbJob: 'pulse:usb-job',
+  usbCancel: 'pulse:usb-cancel',
   resumeWithUrl: 'pulse:resume-with-url',
   event: 'pulse:event'
 } as const

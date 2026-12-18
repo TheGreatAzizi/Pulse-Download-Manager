@@ -483,6 +483,12 @@ export function SettingsModal(): React.JSX.Element {
                   onChange={(v) => set('focusMode', v)}
                 />
                 <ToggleRow
+                  title={t.settings.general.shutdown}
+                  hint={t.settings.general.shutdownHint}
+                  checked={merged.shutdownWhenDone}
+                  onChange={(v) => set('shutdownWhenDone', v)}
+                />
+                <ToggleRow
                   title={t.settings.tools.seed}
                   checked={merged.seedAfterComplete}
                   onChange={(v) => set('seedAfterComplete', v)}

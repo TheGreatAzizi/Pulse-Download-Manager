@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">New download</string>
+    <string name="links_detected">%1$d links detected. All will be added.</string>
+    <string name="links_added">Added %1$d downloads.</string>
     <string name="url_label">Link</string>
     <string name="url_hint">https://example.com/file.zip</string>
     <string name="file_name_label">File name (optional)</string>

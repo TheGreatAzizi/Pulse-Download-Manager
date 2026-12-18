@@ -97,6 +97,8 @@ export interface Settings {
   defaultQueueId: string
   /** Reduce non-essential UI and notifications while the user is working. */
   focusMode: boolean
+  /** Shut down the computer once the current batch of downloads finishes. */
+  shutdownWhenDone: boolean
   /** Move completed files into a category subfolder under the download directory. */
   autoOrganize: boolean
   /** Optional final destination for completed files. Empty disables moving. */
@@ -889,6 +891,124 @@ export interface SharePickedFile {
   size: number
 }
 
+/** One downloadable edition (ISO) offered by an operating system entry. */
+export interface OsEdition {
+  id: string
+  name: string
+  desktop: string
+  /** Direct ISO URL. Empty when the vendor only offers a manual download page. */
+  url: string
+  fileName?: string
+  size?: number
+  /** Digest understood by the download manager, e.g. "sha256:..." or "md5:...". */
+  checksum?: string
+  pageUrl: string
+  recommended?: boolean
+  note?: string
+  /** True when the edition has no direct ISO and must be downloaded from the vendor page. */
+  manual?: boolean
+}
+
+export interface OsEntry {
+  id: string
+  name: string
+  vendor: string
+  description: string
+  pageUrl: string
+  version?: string
+  recommended?: boolean
+  editions: OsEdition[]
+  /** Set when the latest release lookup failed and last known links are shown. */
+  error?: string
+}
+
+export interface OsCatalog {
+  entries: OsEntry[]
+  fetchedAt: number
+}
+
+export interface UsbDriveVolume {
+  letter: string
+  label: string
+  fileSystem: string
+  size: number
+}
+
+export interface UsbDrive {
+  number: number
+  model: string
+  size: number
+  serial: string
+  partitionStyle: string
+  volumes: UsbDriveVolume[]
+}
+
+export interface UsbSupport {
+  supported: boolean
+  platform: NodeJS.Platform
+  reason?: string
+  error?: string
+  drives: UsbDrive[]
+}
+
+/** Result of reading an ISO's ISO 9660 / El Torito metadata. */
+export interface IsoInfo {
+  path: string
+  name: string
+  size: number
+  volumeLabel?: string
+  isWindows: boolean
+  isUefi: boolean
+  isBios: boolean
+  installImage?: 'wim' | 'esd'
+  installSize?: number
+  detection: 'contents' | 'name'
+}
+
+export interface IsoDownload {
+  id: string
+  name: string
+  path: string
+  size: number
+  completedAt?: number
+}
+
+export type UsbJobPhase =
+  | 'waiting'
+  | 'preparing'
+  | 'writing'
+  | 'copying'
+  | 'splitting'
+  | 'finalizing'
+  | 'done'
+  | 'error'
+  | 'canceled'
+
+export interface UsbJobState {
+  id: string
+  phase: UsbJobPhase
+  mode: 'raw' | 'windows'
+  isoPath: string
+  isoName: string
+  isoSize: number
+  diskNumber: number
+  driveLabel: string
+  written: number
+  total: number
+  speed: number
+  message?: string
+  error?: string
+  startedAt: number
+  finishedAt?: number
+}
+
+export interface UsbCreateInput {
+  isoPath: string
+  diskNumber: number
+  serial?: string
+  mode?: 'auto' | 'raw' | 'windows'
+}
+
 export type MainEvent =
   | { type: 'task:update'; task: DownloadTask }
   | { type: 'update:progress'; received: number; total: number }
@@ -902,9 +1022,12 @@ export type MainEvent =
   | { type: 'navigate'; view: string }
   | { type: 'window:state'; maximized: boolean }
   | { type: 'settings'; settings: Settings }
+  | { type: 'shutdown:countdown'; at: number }
+  | { type: 'shutdown:canceled' }
   | { type: 'browser:status'; status: BrowserStatus }
   | { type: 'browser:prompt'; tasks: DownloadTask[] }
   | { type: 'share:state'; state: ShareState }
+  | { type: 'usb:job'; job: UsbJobState }
 
 export interface PulseAPI {
   diagnostics(): Promise<{ appVersion: string; platform: string; electron: string; node: string; statePath: string; downloadDir: string; freeDisk: number; tasks: number; active: number; queued: number; errors: Array<{ name: string; error: string; updatedAt: number }>; torrentEngine: GlobalStats['torrentEngine']; ytdlp: GlobalStats['ytdlp']; ffmpeg: GlobalStats['ffmpeg']; proxyConfigured: boolean }>
@@ -940,6 +1063,7 @@ export interface PulseAPI {
   openTask(id: string): Promise<void>
   clearCompleted(): Promise<void>
   updateSettings(patch: Partial<Settings>): Promise<Settings>
+  cancelShutdown(): Promise<void>
   exportSettings(): Promise<boolean>
   importSettings(): Promise<Settings | null>
   chooseDir(current?: string, title?: string, buttonLabel?: string): Promise<string | null>
@@ -995,6 +1119,16 @@ export interface PulseAPI {
   usage(): Promise<UsageSnapshot>
   /** Permanently erase the recorded usage history. */
   clearUsage(): Promise<UsageSnapshot>
+  /** Bootable USB: list the curated operating system catalog. */
+  osCatalog(force?: boolean): Promise<OsCatalog>
+  /** Completed ISO downloads that can be written to a USB drive. */
+  isoDownloads(): Promise<IsoDownload[]>
+  chooseIsoFile(): Promise<string | null>
+  inspectIso(path: string): Promise<IsoInfo>
+  usbSupport(): Promise<UsbSupport>
+  usbCreate(input: UsbCreateInput): Promise<UsbJobState>
+  usbJob(id: string): Promise<UsbJobState | null>
+  usbCancel(id: string): Promise<void>
   openExtensionFolder(): Promise<void>
   openFirefoxExtensionFolder(): Promise<void>
   subscribe(cb: (event: MainEvent) => void): () => void

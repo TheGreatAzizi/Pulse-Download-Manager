@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Pulse</string>
     <string name="add_title">Новая загрузка</string>
+    <string name="links_detected">Найдено ссылок: %1$d. Все будут добавлены.</string>
+    <string name="links_added">Добавлено загрузок: %1$d.</string>
     <string name="url_label">Ссылка</string>
     <string name="url_hint">https://example.com/file.zip</string>
     <string name="file_name_label">Имя файла (необязательно)</string>

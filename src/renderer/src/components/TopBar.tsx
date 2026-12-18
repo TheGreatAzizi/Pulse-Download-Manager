@@ -6,6 +6,7 @@ import {
   Gauge,
   Heart,
   Plus,
+  Power,
   Search,
   Settings,
   SlidersHorizontal,
@@ -71,7 +72,8 @@ export function TopBar(): React.JSX.Element {
     document: t.nav.document,
     app: t.nav.app,
     other: t.nav.other,
-    usage: t.nav.usage
+    usage: t.nav.usage,
+    os: t.nav.os
   }
 
   const currentLimit = settings.globalSpeedLimit
@@ -84,12 +86,12 @@ export function TopBar(): React.JSX.Element {
       <div className="min-w-0">
         <h1 className="truncate text-[17px] font-bold tracking-tight">{titles[view]}</h1>
         <p className="truncate text-[10.5px] text-muted">
-          {view === 'github' ? t.github.subtitle : view === 'manga' ? t.manga.subtitle : view === 'podcast' ? t.podcast.subtitle : view === 'nyaa' ? t.nyaa.note : view === 'usage' ? t.usage.subtitle : `${tasks.length} ${t.stats.tasks}`}
+          {view === 'github' ? t.github.subtitle : view === 'manga' ? t.manga.subtitle : view === 'podcast' ? t.podcast.subtitle : view === 'nyaa' ? t.nyaa.note : view === 'usage' ? t.usage.subtitle : view === 'os' ? t.os.subtitle : `${tasks.length} ${t.stats.tasks}`}
         </p>
       </div>
 
       <div className="ms-auto flex items-center gap-2">
-        {view !== 'github' && view !== 'manga' && view !== 'podcast' && view !== 'nyaa' && view !== 'usage' ? (
+        {view !== 'github' && view !== 'manga' && view !== 'podcast' && view !== 'nyaa' && view !== 'usage' && view !== 'os' ? (
           <div className="relative hidden md:block">
             <Search
               size={14}
@@ -181,6 +183,20 @@ export function TopBar(): React.JSX.Element {
           aria-pressed={settings.focusMode}
         >
           <EyeOff size={16} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => patchSettings({ shutdownWhenDone: !settings.shutdownWhenDone })}
+          className={cn(
+            'icon-btn hidden h-9 w-9 md:grid',
+            settings.shutdownWhenDone && 'bg-warn/12 text-warn'
+          )}
+          title={t.settings.general.shutdown}
+          aria-label={t.settings.general.shutdown}
+          aria-pressed={settings.shutdownWhenDone}
+        >
+          <Power size={16} />
         </button>
 
         <button

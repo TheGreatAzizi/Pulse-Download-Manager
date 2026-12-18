@@ -357,13 +357,24 @@ fun PulseRoot(sharedUrl: String?) {
         LaunchedEffect(Unit) {
             while (true) {
                 delay(3000)
-                if (resumed && Prefs.clipboardWatch(context) && !showAdd && !settingsOpen) {
-                    val txt = clipboard.getText()?.text?.trim().orEmpty()
-                    val url = txt.substringBefore(' ').trim()
-                    if ((url.startsWith("http://") || url.startsWith("https://")) && url != lastClip) {
-                        lastClip = url
-                        initialUrl = url
-                        showAdd = true
+                if (resumed && Prefs.clipboardWatch(context) && !settingsOpen) {
+                    val txt = clipboard.getText()?.text.orEmpty()
+                    val links = extractLinks(txt)
+                    val key = links.joinToString("\n")
+                    if (links.isNotEmpty() && key != lastClip) {
+                        if (showAdd) {
+                            // Links copied back to back are appended to the open dialog.
+                            // Ignore stale clipboard content from before the dialog opened.
+                            if (lastClip.isNotEmpty()) {
+                                val existing = extractLinks(initialUrl)
+                                initialUrl = (existing + links).distinct().joinToString("\n")
+                            }
+                            lastClip = key
+                        } else {
+                            lastClip = key
+                            initialUrl = key
+                            showAdd = true
+                        }
                     }
                 }
             }
@@ -423,8 +434,21 @@ fun PulseRoot(sharedUrl: String?) {
                     showAdd = false
                     initialUrl = ""
                 },
-                onAdd = { url, name, connections ->
-                    DownloadEngine.add(url, name.ifBlank { null }, connections)
+                onAdd = { links, name, connections ->
+                    links.forEach { link ->
+                        DownloadEngine.add(
+                            link,
+                            if (links.size == 1) name.ifBlank { null } else null,
+                            connections
+                        )
+                    }
+                    if (links.size > 1) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.links_added, links.size),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                     showAdd = false
                     initialUrl = ""
                 }
@@ -910,13 +934,14 @@ private fun AddDialog(
     initialUrl: String,
     defaultConnections: Int,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Int) -> Unit
+    onAdd: (List<String>, String, Int) -> Unit
 ) {
-    var url by remember { mutableStateOf(initialUrl) }
+    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var name by remember { mutableStateOf("") }
     var connections by remember { mutableStateOf(defaultConnections.coerceIn(1, 16)) }
     var error by remember { mutableStateOf<String?>(null) }
     val invalidText = stringResource(R.string.invalid_url)
+    val links = extractLinks(url)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -931,10 +956,17 @@ private fun AddDialog(
                     },
                     label = { Text(stringResource(R.string.url_label)) },
                     placeholder = { Text(stringResource(R.string.url_hint)) },
-                    singleLine = true,
+                    maxLines = 4,
                     isError = error != null,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (links.size > 1) {
+                    Text(
+                        stringResource(R.string.links_detected, links.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 if (error != null) {
                     Text(error ?: "", color = MaterialTheme.colorScheme.error)
                 }
@@ -958,12 +990,11 @@ private fun AddDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val trimmed = url.trim()
-                val first = trimmed.split(Regex("\\s+")).firstOrNull() ?: ""
-                if (!first.startsWith("http://") && !first.startsWith("https://")) {
+                val found = extractLinks(url)
+                if (found.isEmpty()) {
                     error = invalidText
                 } else {
-                    onAdd(first, name.trim(), connections)
+                    onAdd(found, name.trim(), connections)
                 }
             }) { Text(stringResource(R.string.add_action)) }
         },

@@ -149,6 +149,32 @@ html[lang='fa'] textarea {
   background: transparent;
 }
 
+/* ---------- operating systems page ---------- */
+
+/* The light theme sits on bright white cards, so the page uses slightly
+   stronger strokes to keep every box, chip and field clearly defined. */
+:root[data-theme='light'] .os-page {
+  --c-line: rgba(15, 23, 42, 0.16);
+  --c-line2: rgba(15, 23, 42, 0.3);
+  --color-line: rgba(15, 23, 42, 0.36);
+  --color-line2: rgba(15, 23, 42, 0.42);
+}
+
+:root[data-theme='light'] .os-page .panel,
+:root[data-theme='light'] .os-page article {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+:root[data-theme='light'] .os-page .icon-btn {
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #f7f8fb;
+}
+
+:root[data-theme='light'] .os-page .icon-btn:hover {
+  border-color: rgba(15, 23, 42, 0.26);
+  background: #eef1f6;
+}
+
 /* ---------- progress ---------- */
 
 .progress-track {
