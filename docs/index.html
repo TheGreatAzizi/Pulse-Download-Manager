@@ -46,6 +46,7 @@
     <a class="brand" href="#top"><img src="assets/icon.png" alt="Pulse logo">Pulse</a>
     <nav class="nav-links" aria-label="Main">
       <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#download">Download</a>
       <a href="docs/">Documentation</a>
@@ -168,6 +169,81 @@
           <p>Paste or share text with several HTTP(S) links and Pulse for Android extracts up to 50 unique links, shows how many it found and adds them all to the queue in one step. The clipboard watcher also offers newly copied links while the add dialog is open.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2 id="compare-title">Where Pulse goes further than AB Download Manager and Free Download Manager</h2>
+        <p>Eight capabilities where Pulse is a clear step ahead: built-in media and torrent engines, deep stream control, recovery and network tools, FTP/FTPS, local sharing, OS and USB tools, and an all-in-one toolkit.</p>
+      </div>
+      <p class="compare-hint reveal">Swipe sideways to compare all three apps.</p>
+      <div class="compare-card reveal">
+        <div class="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col" class="cmp-pulse"><span class="cmp-product">Pulse</span><span class="cmp-meta">GPL-3.0 · local-first</span></th>
+                <th scope="col"><span class="cmp-product">AB Download Manager</span><span class="cmp-meta">Apache-2.0</span></th>
+                <th scope="col"><span class="cmp-product">Free Download Manager</span><span class="cmp-meta">6.x · Freeware</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">YouTube &amp; 1000+ sites</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Built in</span><p>yt-dlp engine handles YouTube and 1000+ sites: choose exact quality, extract audio, grab subtitles and thumbnails, and download playlists. Quality is never silently downgraded.</p></td>
+                <td><span class="cmp-state partial">Limited</span><p>Browser extension captures page video, audio and non-encrypted HLS streams. Encrypted YouTube streams are not supported.</p></td>
+                <td><span class="cmp-state partial">Add-ons</span><p>Video downloads from supported sites rely on add-ons. Built-in preview and format conversion are included, but a YouTube downloader is not part of its documented feature set.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">HLS &amp; DASH stream control</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Complete control</span><p>Paste an <code dir="ltr">.m3u8</code> or <code dir="ltr">.mpd</code> manifest, analyze available qualities, pick the exact stream and set Referer, User-Agent or Cookie. The browser extension also captures tab streams.</p></td>
+                <td><span class="cmp-state partial">Capture only</span><p>Non-encrypted HLS streams can be sent from the browser extension; manifest analysis and custom header control are not part of its documented feature set.</p></td>
+                <td><span class="cmp-state partial">Extension + add-ons</span><p>Page downloads use the browser extension and supported media sites rely on add-ons, while preview and conversion are built in.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">BitTorrent &amp; RSS automation</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Full client</span><p>Magnet links and <code dir="ltr">.torrent</code> files, file selection, secure resume, peer and seeder stats, upload ratio, plus Nyaa RSS and search watch rules with optional auto-download.</p></td>
+                <td><span class="cmp-state no">Not included</span><p>No BitTorrent client is part of the current feature set; it focuses on HTTP(S) and browser-captured downloads.</p></td>
+                <td><span class="cmp-state partial">Torrents only</span><p>Built-in BitTorrent client for torrents and magnet links with priority control and bandwidth management. RSS watch automation is not part of its documented feature set.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Recovery &amp; network control</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Deeper toolkit</span><p>Expired link recovery, automatic retry up to 5 times, batch link import, named queues with schedules, global speed limit, multi-adapter round-robin for direct HTTP and HTTP, HTTPS, SOCKS5 or SOCKS5H proxy with optional authentication.</p></td>
+                <td><span class="cmp-state partial">Core controls</span><p>Multi-threaded HTTP(S) downloads with pause and resume, custom queues, a scheduler and a speed limiter.</p></td>
+                <td><span class="cmp-state partial">Core controls</span><p>Parallel segmented downloads with resume, file management, scheduler, traffic control and bandwidth management.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">FTP/FTPS client</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Built in</span><p>Two-pane FTP and FTPS browser with local and remote panels, folder navigation, download and upload, explicit TLS and download resume.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>Focuses on HTTP(S), browser-captured downloads, queues and scheduling; no FTP/FTPS client appears in its documented feature set.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>Focuses on downloads, BitTorrent and media tools; no FTP/FTPS client appears in its documented feature set.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Pulse Share local sharing</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Built in</span><p>Sends and receives files between Pulse on desktop and Android over the local network using the LocalSend v2 protocol, compatible with LocalSend devices, with no internet or account needed and approval before files are received.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>Focuses on queues, scheduling, speed limiting, themes and portable settings; local file sharing is not part of its documented feature set.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>Focuses on downloads, BitTorrent, media preview and conversion, and remote control; local file sharing is not part of its documented feature set.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">OS catalog &amp; bootable USB</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Built in</span><p>Catalog of Linux distributions, including Parch Linux (Arch-based, recommended; KDE Plasma recommended, plus GNOME, XFCE and Hyprland), and Windows 11. Writes bootable USB drives on Windows with removable-drive-only checks and ERASE confirmation; macOS and Linux can download ISOs only.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>An HTTP(S) and browser-capture download manager; no OS catalog or bootable USB writer appears in its documented feature set.</p></td>
+                <td><span class="cmp-state no">Not documented</span><p>A download manager with BitTorrent and media tools; no OS catalog or bootable USB writer appears in its documented feature set.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">All-in-one extras</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Broadest toolkit</span><p>Podcasts with Castbox-powered discovery, built-in player, Podcast 2.0 chapters and transcripts, manhwa browser for Asura Scans, Nyaa RSS browsing, usage tracking, shutdown after download, file organization, and light, dark or system themes.</p></td>
+                <td><span class="cmp-state partial">Focused extras</span><p>Light, dark and black themes, portable config folder and a clean, modern interface.</p></td>
+                <td><span class="cmp-state partial">Media extras</span><p>Media preview and format conversion, Android remote control, plus Site Explorer and HTML Spider in legacy 3.9.</p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="compare-note reveal">Reviewed December 2026 using the official Pulse, <a href="https://abdownloadmanager.com/" target="_blank" rel="noopener">AB Download Manager</a> and <a href="https://www.freedownloadmanager.org/features.htm" target="_blank" rel="noopener">Free Download Manager</a> documentation. Features and licenses can change; check each project before choosing.</p>
     </div>
   </section>
 

@@ -46,6 +46,7 @@
     <a class="brand" href="#top"><img src="../assets/icon.png" alt="Pulse logo">Pulse</a>
     <nav class="nav-links" aria-label="Main">
       <a href="#features">機能</a>
+      <a href="#compare">比較</a>
       <a href="#screenshots">スクリーンショット</a>
       <a href="#download">ダウンロード</a>
       <a href="docs/">ドキュメント</a>
@@ -168,6 +169,81 @@
           <p>複数の HTTP(S) リンクを含むテキストを貼り付けるか共有すると、Pulse for Android が最大 50 個の一意なリンクを抽出し、検出数を表示してまとめてキューに追加します。クリップボードの監視により、追加ダイアログを開いている間も新しくコピーされたリンクを提案します。</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2 id="compare-title">Pulse が AB Download Manager と Free Download Manager より大きくリードする点</h2>
+        <p>Pulse が明確に一歩先を行く 8 つの領域：動画とトレントの内蔵エンジン、詳細なストリーム制御、復旧・ネットワークツール、FTP/FTPS、ローカル共有、OS と USB のツール、オールインワンのツールキット。</p>
+      </div>
+      <p class="compare-hint reveal">横にスクロールして 3 つのアプリを比較できます。</p>
+      <div class="compare-card reveal">
+        <div class="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col" class="cmp-pulse"><span class="cmp-product">Pulse</span><span class="cmp-meta">GPL-3.0 · ローカルファースト</span></th>
+                <th scope="col"><span class="cmp-product">AB Download Manager</span><span class="cmp-meta">Apache-2.0</span></th>
+                <th scope="col"><span class="cmp-product">Free Download Manager</span><span class="cmp-meta">6.x · フリーウェア</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">YouTube と 1000 以上のサイト</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>yt-dlp エンジンが YouTube と 1000 以上のサイトに対応し、品質を正確に選び、音声抽出、字幕とサムネイルの取得、プレイリストのダウンロードができます。品質が無断で下がることはありません。</p></td>
+                <td><span class="cmp-state partial">制限あり</span><p>ブラウザ拡張機能がページの動画、音声、非暗号化 HLS ストリームを取得します。暗号化された YouTube ストリームには対応しません。</p></td>
+                <td><span class="cmp-state partial">アドオン依存</span><p>対応サイトからの動画ダウンロードはアドオンに依存します。プレビューと形式変換は標準搭載ですが、YouTube ダウンローダーは公式に文書化された機能に含まれていません。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">HLS・DASH ストリーム制御</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">完全制御</span><p><code dir="ltr">.m3u8</code> または <code dir="ltr">.mpd</code> マニフェストを貼り付けて品質を解析し、ストリームを正確に選び、Referer、User-Agent、Cookie を設定できます。拡張機能はタブのストリームも取得します。</p></td>
+                <td><span class="cmp-state partial">取得のみ</span><p>非暗号化 HLS ストリームをブラウザ拡張機能から送れます。マニフェスト解析とカスタムヘッダー制御は文書化された機能に含まれていません。</p></td>
+                <td><span class="cmp-state partial">拡張 + アドオン</span><p>ページのダウンロードはブラウザ拡張機能、対応メディアサイトはアドオンが担当し、プレビューと形式変換は標準搭載です。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">BitTorrent と RSS 自動化</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">フルクライアント</span><p>Magnet リンクと <code dir="ltr">.torrent</code> ファイル、ファイル選択、安全な再開、ピア・シード統計、共有比率に加え、Nyaa RSS と検索のウォッチルールと任意の自動ダウンロードに対応します。</p></td>
+                <td><span class="cmp-state no">非対応</span><p>現在の機能に BitTorrent クライアントは含まれず、HTTP(S) とブラウザで取得したダウンロードに特化しています。</p></td>
+                <td><span class="cmp-state partial">トレントのみ</span><p>トレントと Magnet リンクに対応する BitTorrent クライアントを内蔵し、優先度制御と帯域管理ができます。RSS ウォッチ自動化は文書化された機能に含まれていません。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">復旧とネットワーク制御</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">より深いツール</span><p>期限切れリンクの復旧、最大 5 回の自動リトライ、リンクの一括取り込み、スケジュール付き名前付きキュー、全体の速度制限、直接 HTTP の複数アダプターへのラウンドロビン分散、HTTP・HTTPS・SOCKS5・SOCKS5H プロキシ（任意認証）に対応します。</p></td>
+                <td><span class="cmp-state partial">基本ツール</span><p>マルチスレッド HTTP(S) ダウンロードの一時停止と再開、カスタムキュー、スケジューラー、速度制限を備えています。</p></td>
+                <td><span class="cmp-state partial">基本ツール</span><p>並列分割ダウンロードと再開、ファイル管理、スケジューラー、トラフィック制御、帯域管理を備えています。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">FTP/FTPS クライアント</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>ローカルとリモートの 2 ペイン FTP/FTPS ブラウザーに対応し、フォルダー移動、ダウンロードとアップロード、明示的 TLS、ダウンロード再開を備えています。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>HTTP(S)、ブラウザで取得したダウンロード、キュー、スケジュールに特化しており、FTP/FTPS クライアントは文書化された機能に含まれていません。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>ダウンロード、BitTorrent、メディアツールに特化しており、FTP/FTPS クライアントは文書化された機能に含まれていません。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Pulse Share ローカル共有</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>LocalSend v2 プロトコルを使い、デスクトップと Android の Pulse 間でローカルネットワーク上でファイルを送受信します。LocalSend 機器とも互換性があり、インターネットやアカウントは不要で、受信前に承認を求めます。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>キュー、スケジュール、速度制限、テーマ、ポータブル設定に特化しており、ローカルファイル共有は文書化された機能に含まれていません。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>ダウンロード、BitTorrent、メディアのプレビューと変換、リモート操作に特化しており、ローカルファイル共有は文書化された機能に含まれていません。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">OS カタログと起動可能 USB</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>Linux ディストリビューション（Arch ベースで推奨の Parch Linux。KDE Plasma が推奨で、GNOME、XFCE、Hyprland も用意）と Windows 11 のカタログを搭載。起動可能 USB は Windows のみで、リムーバブルドライブ限定チェックと ERASE 確認付きで書き込みます。macOS と Linux は ISO のダウンロードのみです。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>HTTP(S) とブラウザ取得のダウンロードマネージャーで、OS カタログや起動可能 USB 作成機能は文書化された機能に含まれていません。</p></td>
+                <td><span class="cmp-state no">記載なし</span><p>BitTorrent とメディアツールを備えたダウンロードマネージャーで、OS カタログや起動可能 USB 作成機能は文書化された機能に含まれていません。</p></td>
+              </tr>
+              <tr>
+                <th scope="row">オールインワンの追加機能</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">最も幅広い</span><p>Castbox ベースの検索を備えたポッドキャスト、内蔵プレーヤー、Podcast 2.0 のチャプターと文字起こし、Asura Scans のマンファブラウザー、Nyaa RSS、使用量追跡、ダウンロード完了後のシャットダウン、ファイル整理、ライト・ダーク・システムテーマ。</p></td>
+                <td><span class="cmp-state partial">限定的な拡張</span><p>ライト、ダーク、ブラックのテーマ、ポータブルな設定フォルダー、モダンで使いやすいインターフェース。</p></td>
+                <td><span class="cmp-state partial">メディア向け</span><p>メディアのプレビューと形式変換、Android からのリモート操作、旧 3.9 の Site Explorer と HTML Spider。</p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="compare-note reveal">2026 年 12 月時点で、Pulse、<a href="https://abdownloadmanager.com/" target="_blank" rel="noopener">AB Download Manager</a>、<a href="https://www.freedownloadmanager.org/features.htm" target="_blank" rel="noopener">Free Download Manager</a> の公式ドキュメントをもとに作成。機能やライセンスは変更されることがあるため、選択前に各プロジェクトを確認してください。</p>
     </div>
   </section>
 

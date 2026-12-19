@@ -46,6 +46,7 @@
     <a class="brand" href="#top"><img src="../assets/icon.png" alt="Pulse logo">Pulse</a>
     <nav class="nav-links" aria-label="Main">
       <a href="#features">امکانات</a>
+      <a href="#compare">مقایسه</a>
       <a href="#screenshots">تصاویر</a>
       <a href="#download">دانلود</a>
       <a href="docs/">مستندات</a>
@@ -168,6 +169,81 @@
           <p>متنی با چندین لینک HTTP(S) را جای‌گذاری یا به اشتراک بگذارید تا Pulse برای Android تا ۵۰ لینک یکتا را استخراج کند، تعداد پیداشده را نشان دهد و همه را یک‌جا به صف اضافه کند. دیده‌بان کلیپ‌بورد هنگام باز بودن دیالوگ افزودن، لینک‌های تازه کپی‌شده را هم پیشنهاد می‌دهد.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2 id="compare-title">برتری‌های اصلی Pulse نسبت به AB Download Manager و Free Download Manager</h2>
+        <p>هشت قابلیتی که Pulse را به‌طور محسوس جلوتر و دست‌بالاتر قرار می‌دهند: موتور داخلی ویدیو و تورنت، کنترل عمیق استریم‌ها، ابزارهای بازیابی و شبکه، FTP/FTPS، اشتراک‌گذاری محلی، ابزارهای سیستم‌عامل و USB، و جعبه‌ابزار یکپارچه.</p>
+      </div>
+      <p class="compare-hint reveal">برای دیدن هر سه برنامه، جدول را کنار بکشید.</p>
+      <div class="compare-card reveal">
+        <div class="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">قابلیت</th>
+                <th scope="col" class="cmp-pulse"><span class="cmp-product">Pulse</span><span class="cmp-meta">GPL-3.0 · محلی‌محور</span></th>
+                <th scope="col"><span class="cmp-product">AB Download Manager</span><span class="cmp-meta">Apache-2.0</span></th>
+                <th scope="col"><span class="cmp-product">Free Download Manager</span><span class="cmp-meta">نسخه 6.x · رایگان</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">YouTube و بیش از ۱۰۰۰ سایت</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">داخلی</span><p>موتور yt-dlp با YouTube و بیش از ۱۰۰۰ سایت کار می‌کند: انتخاب دقیق کیفیت، استخراج صدا، دریافت زیرنویس و تصویر بندانگشتی و دانلود پلی‌لیست. کیفیت هرگز بی‌صدا کاهش نمی‌یابد.</p></td>
+                <td><span class="cmp-state partial">محدود</span><p>افزونه مرورگر ویدیو، صدا و استریم‌های HLS غیررمزنگاری‌شده را از صفحات می‌گیرد. استریم‌های رمزنگاری‌شده YouTube پشتیبانی نمی‌شوند.</p></td>
+                <td><span class="cmp-state partial">افزونه‌محور</span><p>دانلود ویدیو از سایت‌های پشتیبانی‌شده به افزونه‌های تکمیلی وابسته است. پیش‌نمایش و تبدیل قالب داخلی وجود دارد، اما دانلودر YouTube بخشی از قابلیت‌های مستندش نیست.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">کنترل استریم‌های HLS و DASH</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">کنترل کامل</span><p>فایل مانیفست <code dir="ltr">.m3u8</code> یا <code dir="ltr">.mpd</code> را جای‌گذاری کنید، کیفیت‌های موجود را تحلیل کنید، استریم دقیق را انتخاب کنید و Referer، User-Agent یا Cookie بگذارید. افزونه مرورگر هم استریم‌های تب را می‌گیرد.</p></td>
+                <td><span class="cmp-state partial">فقط دریافت</span><p>استریم‌های HLS غیررمزنگاری‌شده از طریق افزونه مرورگر فرستاده می‌شوند؛ تحلیل مانیفست و کنترل هدرهای دلخواه بخشی از قابلیت‌های مستندش نیست.</p></td>
+                <td><span class="cmp-state partial">افزونه + تکمیلی</span><p>دریافت صفحات با افزونه مرورگر انجام می‌شود و سایت‌های رسانه‌ای پشتیبانی‌شده به افزونه‌های تکمیلی وابسته‌اند؛ پیش‌نمایش و تبدیل هم داخلی است.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">خودکارسازی BitTorrent و RSS</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">کلاینت کامل</span><p>لینک‌های Magnet و فایل‌های <code dir="ltr">.torrent</code>، انتخاب فایل، ادامه ایمن، آمار همتا و بذر، نسبت آپلود، به‌همراه قوانین پایش Nyaa RSS و جست‌وجو با دانلود خودکار اختیاری.</p></td>
+                <td><span class="cmp-state no">ارائه نمی‌شود</span><p>کلاینت BitTorrent بخشی از قابلیت‌های فعلی‌اش نیست؛ تمرکز آن روی HTTP(S) و دانلودهای گرفته‌شده از مرورگر است.</p></td>
+                <td><span class="cmp-state partial">فقط تورنت</span><p>کلاینت BitTorrent داخلی برای تورنت‌ها و لینک‌های Magnet با کنترل اولویت و مدیریت پهنای باند دارد؛ خودکارسازی پایش RSS بخشی از قابلیت‌های مستندش نیست.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">بازیابی و کنترل شبکه</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">ابزار عمیق‌تر</span><p>بازیابی لینک منقضی‌شده، تلاش خودکار تا ۵ بار، ورود دسته‌ای لینک‌ها، صف‌های نام‌دار با زمان‌بندی، محدودیت سرعت کلی، توزیع نوبتی دانلود مستقیم HTTP روی چند آداپتور و پروکسی HTTP، HTTPS، SOCKS5 یا SOCKS5H با احراز هویت اختیاری.</p></td>
+                <td><span class="cmp-state partial">ابزارهای پایه</span><p>دانلود چندرشته‌ای HTTP(S) با توقف و ادامه، صف‌های سفارشی، زمان‌بند و محدودکننده سرعت.</p></td>
+                <td><span class="cmp-state partial">ابزارهای پایه</span><p>دانلود موازی و چندبخشی با ادامه، مدیریت فایل، زمان‌بند، کنترل ترافیک و مدیریت پهنای باند.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">کلاینت FTP/FTPS</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">داخلی</span><p>مرورگر دوپنجره‌ای FTP و FTPS با پنل‌های محلی و راه دور، پیمایش پوشه‌ها، دانلود و آپلود، TLS صریح و ادامه دانلود.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>روی HTTP(S)، دانلودهای گرفته‌شده از مرورگر، صف‌ها و زمان‌بندی تمرکز دارد؛ کلاینت FTP/FTPS در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>روی دانلود، BitTorrent و ابزارهای رسانه‌ای تمرکز دارد؛ کلاینت FTP/FTPS در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">اشتراک‌گذاری محلی Pulse Share</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">داخلی</span><p>فایل‌ها را بین Pulse روی دسکتاپ و Android در شبکه محلی ارسال و دریافت می‌کند و از پروتکل LocalSend v2 سازگار با دستگاه‌های LocalSend استفاده می‌کند؛ بدون نیاز به اینترنت یا حساب کاربری و با تأیید پیش از دریافت فایل‌ها.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>روی صف‌ها، زمان‌بندی، محدودیت سرعت، تم‌ها و تنظیمات قابل حمل تمرکز دارد؛ اشتراک‌گذاری محلی فایل در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>روی دانلود، BitTorrent، پیش‌نمایش و تبدیل رسانه و کنترل از راه دور تمرکز دارد؛ اشتراک‌گذاری محلی فایل در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">کاتالوگ سیستم‌عامل و فلش بوت‌بل</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">داخلی</span><p>کاتالوگ توزیع‌های Linux شامل Parch Linux (مبتنی بر Arch و پیشنهادی؛ KDE Plasma پیشنهادی، به‌همراه GNOME، XFCE و Hyprland) و Windows 11. فلش بوت‌بل را فقط در Windows با بررسی درایوهای جداشدنی و تأیید ERASE می‌نویسد؛ macOS و Linux فقط می‌توانند ISO دانلود کنند.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>یک مدیر دانلود HTTP(S) و دریافت از مرورگر است؛ کاتالوگ سیستم‌عامل یا ابزار ساخت فلش بوت‌بل در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+                <td><span class="cmp-state no">مستند نشده</span><p>یک مدیر دانلود با BitTorrent و ابزارهای رسانه‌ای است؛ کاتالوگ سیستم‌عامل یا ابزار ساخت فلش بوت‌بل در قابلیت‌های مستندش دیده نمی‌شود.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">جعبه‌ابزار یکپارچه</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">گسترده‌ترین</span><p>پادکست با کشف Castbox، پخش‌کننده داخلی، فصل‌ها و متن Podcast 2.0، مرورگر مانهوای Asura Scans، Nyaa RSS، آمار مصرف، خاموش‌شدن پس از دانلود، سازمان‌دهی فایل‌ها و تم‌های روشن، تاریک یا سیستم.</p></td>
+                <td><span class="cmp-state partial">امکانات محدود</span><p>تم‌های روشن، تاریک و مشکی، پوشه تنظیمات قابل حمل و رابط کاربری مدرن و تمیز.</p></td>
+                <td><span class="cmp-state partial">ابزارهای رسانه‌ای</span><p>پیش‌نمایش و تبدیل قالب رسانه، کنترل از راه دور با Android، به‌همراه Site Explorer و HTML Spider در نسخه قدیمی 3.9.</p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="compare-note reveal">بازبینی در دسامبر 2026 بر اساس مستندات رسمی Pulse، <a href="https://abdownloadmanager.com/" target="_blank" rel="noopener">AB Download Manager</a> و <a href="https://www.freedownloadmanager.org/features.htm" target="_blank" rel="noopener">Free Download Manager</a>. امکانات و مجوزها ممکن است تغییر کنند؛ پیش از انتخاب، هر پروژه را بررسی کنید.</p>
     </div>
   </section>
 

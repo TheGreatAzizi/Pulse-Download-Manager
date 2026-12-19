@@ -46,6 +46,7 @@
     <a class="brand" href="#top"><img src="../assets/icon.png" alt="Pulse logo">Pulse</a>
     <nav class="nav-links" aria-label="Main">
       <a href="#features">Возможности</a>
+      <a href="#compare">Сравнение</a>
       <a href="#screenshots">Скриншоты</a>
       <a href="#download">Загрузка</a>
       <a href="docs/">Документация</a>
@@ -168,6 +169,81 @@
           <p>Вставьте или отправьте текст с несколькими ссылками HTTP(S), и Pulse для Android извлечёт до 50 уникальных ссылок, покажет, сколько их найдено, и добавит все в очередь сразу. Наблюдение за буфером обмена также предлагает новые скопированные ссылки, пока открыт диалог добавления.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2 id="compare-title">Где Pulse заметно опережает AB Download Manager и Free Download Manager</h2>
+        <p>Восемь возможностей, где Pulse явно впереди: встроенные движки для видео и торрентов, глубокий контроль потоков, инструменты восстановления и сети, FTP/FTPS, локальный обмен файлами, инструменты для ОС и USB, а также универсальный набор функций в одном приложении.</p>
+      </div>
+      <p class="compare-hint reveal">Проведите по таблице в сторону, чтобы сравнить все три приложения.</p>
+      <div class="compare-card reveal">
+        <div class="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Возможность</th>
+                <th scope="col" class="cmp-pulse"><span class="cmp-product">Pulse</span><span class="cmp-meta">GPL-3.0 · локальный</span></th>
+                <th scope="col"><span class="cmp-product">AB Download Manager</span><span class="cmp-meta">Apache-2.0</span></th>
+                <th scope="col"><span class="cmp-product">Free Download Manager</span><span class="cmp-meta">6.x · бесплатная</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">YouTube и более 1000 сайтов</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Движок yt-dlp работает с YouTube и более чем 1000 сайтов: точный выбор качества, извлечение звука, загрузка субтитров и обложек, плейлисты. Качество никогда не снижается незаметно.</p></td>
+                <td><span class="cmp-state partial">Ограниченно</span><p>Расширение браузера перехватывает видео, аудио и незашифрованные HLS-потоки со страниц. Зашифрованные потоки YouTube не поддерживаются.</p></td>
+                <td><span class="cmp-state partial">Через аддоны</span><p>Загрузка видео с поддерживаемых сайтов зависит от аддонов. Встроенный просмотр и конвертация форматов есть, но встроенного загрузчика YouTube в документированных функциях нет.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Управление HLS и DASH</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Полный контроль</span><p>Вставьте манифест <code dir="ltr">.m3u8</code> или <code dir="ltr">.mpd</code>, проанализируйте доступные качества, выберите нужный поток и задайте Referer, User-Agent или Cookie. Расширение также перехватывает потоки вкладки.</p></td>
+                <td><span class="cmp-state partial">Только захват</span><p>Незашифрованные HLS-потоки можно передать из расширения браузера; анализ манифестов и настройка своих заголовков не входят в документированные функции.</p></td>
+                <td><span class="cmp-state partial">Расширение + аддоны</span><p>Загрузки со страниц обрабатывает расширение браузера, а поддерживаемые медиасайты требуют аддонов; просмотр и конвертация при этом встроены.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">BitTorrent и автоматизация RSS</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Полный клиент</span><p>Magnet-ссылки и файлы <code dir="ltr">.torrent</code>, выбор файлов, безопасное возобновление, статистика пиров и сидов, рейтинг отдачи, а также правила отслеживания Nyaa RSS и поиска с необязательной автозагрузкой.</p></td>
+                <td><span class="cmp-state no">Не входит</span><p>Клиент BitTorrent не входит в текущий набор функций; упор сделан на HTTP(S) и загрузки из браузера.</p></td>
+                <td><span class="cmp-state partial">Только торренты</span><p>Встроенный BitTorrent-клиент для торрентов и magnet-ссылок с управлением приоритетами и пропускной способностью. Автоматизация отслеживания RSS не входит в документированные функции.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Восстановление и контроль сети</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Больше возможностей</span><p>Восстановление устаревших ссылок, до 5 автоматических повторов, пакетный импорт ссылок, именованные очереди с расписанием, общий лимит скорости, распределение прямых HTTP-соединений по нескольким адаптерам по кругу и прокси HTTP, HTTPS, SOCKS5 или SOCKS5H с необязательной авторизацией.</p></td>
+                <td><span class="cmp-state partial">Базовые функции</span><p>Многопоточные HTTP(S)-загрузки с паузой и возобновлением, пользовательские очереди, планировщик и ограничитель скорости.</p></td>
+                <td><span class="cmp-state partial">Базовые функции</span><p>Параллельные сегментные загрузки с возобновлением, управление файлами, планировщик, контроль трафика и управление пропускной способностью.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Клиент FTP/FTPS</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Двухпанельный браузер FTP и FTPS с локальной и удалённой панелями, навигацией по папкам, загрузкой и выгрузкой, явным TLS и возобновлением загрузок.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Ориентирован на HTTP(S), загрузки из браузера, очереди и расписание; клиент FTP/FTPS в документированных функциях не указан.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Ориентирован на загрузки, BitTorrent и медиаинструменты; клиент FTP/FTPS в документированных функциях не указан.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Локальный обмен Pulse Share</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Отправляет и принимает файлы между Pulse на компьютере и Android по локальной сети через протокол LocalSend v2, совместимый с устройствами LocalSend. Интернет и аккаунт не нужны, а перед приёмом файлов запрашивается подтверждение.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Ориентирован на очереди, расписание, ограничение скорости, темы и переносимые настройки; локальный обмен файлами в документированных функциях не указан.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Ориентирован на загрузки, BitTorrent, просмотр и конвертацию медиа, а также удалённое управление; локальный обмен файлами в документированных функциях не указан.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Каталог ОС и загрузочная USB</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Каталог дистрибутивов Linux, включая Parch Linux (на базе Arch, рекомендуется; рекомендуется KDE Plasma, также доступны GNOME, XFCE и Hyprland), и Windows 11. Записывает загрузочные USB-накопители только в Windows с проверкой съёмных дисков и подтверждением ERASE; macOS и Linux могут только скачивать ISO.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Менеджер загрузок HTTP(S) и перехвата из браузера; каталог ОС или запись загрузочной USB в документированных функциях не указаны.</p></td>
+                <td><span class="cmp-state no">Не указано</span><p>Менеджер загрузок с BitTorrent и медиаинструментами; каталог ОС или запись загрузочной USB в документированных функциях не указаны.</p></td>
+              </tr>
+              <tr>
+                <th scope="row">Универсальный набор функций</th>
+                <td class="cmp-pulse"><span class="cmp-state yes">Самый широкий</span><p>Подкасты с поиском на базе Castbox, встроенным плеером, главами и транскриптами Podcast 2.0, браузер манхвы Asura Scans, Nyaa RSS, статистика использования, выключение после загрузок, сортировка файлов и светлая, тёмная или системная тема.</p></td>
+                <td><span class="cmp-state partial">Точечные функции</span><p>Светлая, тёмная и чёрная темы, переносимая папка настроек и современный аккуратный интерфейс.</p></td>
+                <td><span class="cmp-state partial">Медиа-функции</span><p>Просмотр и конвертация медиа, удалённое управление с Android, а также Site Explorer и HTML Spider в старой версии 3.9.</p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="compare-note reveal">Составлено в декабре 2026 года по официальной документации Pulse, <a href="https://abdownloadmanager.com/" target="_blank" rel="noopener">AB Download Manager</a> и <a href="https://www.freedownloadmanager.org/features.htm" target="_blank" rel="noopener">Free Download Manager</a>. Возможности и лицензии могут меняться; проверяйте актуальные данные перед выбором.</p>
     </div>
   </section>
 

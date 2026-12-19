@@ -1245,6 +1245,7 @@
   var suggestionsEl = null;
   var busy = false;
   var greeted = false;
+  var welcomeDone = false;
 
   function icons() {
     return {
@@ -1261,6 +1262,25 @@
 
   function scrollLog() {
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function scrollToMessage(el) {
+    if (!logEl || !el) return;
+    var top = el.getBoundingClientRect().top - logEl.getBoundingClientRect().top + logEl.scrollTop - 8;
+    logEl.scrollTop = Math.max(0, top);
+  }
+
+  function startConversation() {
+    if (welcomeDone) return;
+    welcomeDone = true;
+    if (logEl) {
+      var welcome = logEl.querySelector('.pulse-chat-welcome');
+      if (welcome) logEl.removeChild(welcome);
+    }
+    if (suggestionsEl) {
+      suggestionsEl.classList.add('is-hidden');
+      suggestionsEl.setAttribute('aria-hidden', 'true');
+    }
   }
 
   function addUserMessage(text) {
@@ -1294,7 +1314,8 @@
     if (!greeted) {
       greeted = true;
       var u = UI[PAGE_LANG] || UI.en;
-      addBotMessage('<p>' + escapeHtml(u.greeting) + '</p>');
+      var welcome = addBotMessage('<p>' + escapeHtml(u.greeting) + '</p>');
+      welcome.classList.add('pulse-chat-welcome');
     }
     ensureData(PAGE_LANG, function () {});
     window.setTimeout(function () {
@@ -1319,6 +1340,7 @@
       if (inputEl) inputEl.focus();
       return;
     }
+    startConversation();
     inputEl.value = '';
     addUserMessage(q);
 
@@ -1341,7 +1363,7 @@
       window.setTimeout(function () {
         typing.innerHTML = html;
         setBusy(false);
-        scrollLog();
+        scrollToMessage(typing);
         if (root && root.classList.contains('open') && inputEl) inputEl.focus();
       }, delay);
     });
