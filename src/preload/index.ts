@@ -15,6 +15,7 @@ import type {
   GithubSearchResult,
   IsoDownload,
   IsoInfo,
+  ImageChecksumResult,
   MangaDetails,
   MangaSearchResult,
   OsCatalog,
@@ -39,6 +40,7 @@ import type {
   TorrentRssFeed,
   NyaaWatch,
   UsbCreateInput,
+  UsbChecksumAlgorithm,
   UsbJobState,
   UsbSupport,
   YtdlpUpdateInfo,
@@ -173,7 +175,10 @@ const api: PulseAPI = {
   isoDownloads: () => ipcRenderer.invoke(IP.isoDownloads) as Promise<IsoDownload[]>,
   chooseIsoFile: () => ipcRenderer.invoke(IP.chooseIsoFile) as Promise<string | null>,
   inspectIso: (path: string) => ipcRenderer.invoke(IP.inspectIso, path) as Promise<IsoInfo>,
-  usbSupport: () => ipcRenderer.invoke(IP.usbSupport) as Promise<UsbSupport>,
+  usbChecksum: (path: string, algorithm: UsbChecksumAlgorithm) =>
+    ipcRenderer.invoke(IP.usbChecksum, path, algorithm) as Promise<ImageChecksumResult>,
+  usbSupport: (includeHdd?: boolean) =>
+    ipcRenderer.invoke(IP.usbSupport, includeHdd === true) as Promise<UsbSupport>,
   usbCreate: (input: UsbCreateInput) =>
     ipcRenderer.invoke(IP.usbCreate, input) as Promise<UsbJobState>,
   usbJob: (id: string) => ipcRenderer.invoke(IP.usbJob, id) as Promise<UsbJobState | null>,

@@ -101,7 +101,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light, dark and system themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
-| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads and a bootable USB writer on Windows (raw DD for Linux images, Windows mode with FAT32 and install.wim splitting) |
+| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads, checksum verification and a bootable USB writer on Windows (DD, Windows install, Copy ISO and Format only modes with MBR/GPT, FAT32/NTFS/exFAT, cluster size, label, bad-block check and autorun extras) |
 | Shutdown after download | Optional one-shot shutdown after all active downloads finish, with a 60 second cancellable countdown and automatic cancel when a new download is added |
 | Android app | Native Kotlin app for direct downloads, video and audio, torrents, FTP/FTPS, Manhwa, podcasts, Nyaa RSS and Pulse Share; detects and adds multiple links from shared text or the clipboard |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
@@ -260,23 +260,36 @@ Open **Operating systems** in the sidebar to download an installation image and 
 - **Kali Linux:** installer image.
 - **Windows 11:** manual download. Microsoft publishes the official image on its website, not as a direct link; download it from Microsoft, then write it here in Windows mode.
 
-Use **Download** on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under **Downloaded ISOs** on the same page, and **Choose ISO file** lets you pick an ISO already on disk. Pulse inspects the file and identifies Windows installers and bootable images; UEFI/BIOS detection from the file name is labeled as such.
+Use **Download** on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under **Downloaded ISOs** on the same page, and **Choose image file** accepts `.iso`, `.img`, `.raw`, `.dd` and `.bin` files already on disk. Pulse inspects ISO 9660, El Torito, hybrid MBR and raw boot signatures, labels name-based detections as such, and flags images with no boot records. You can also calculate a SHA-256, SHA-1, SHA-512 or MD5 checksum in the image card and compare it with the published value.
 
 To create a bootable USB:
 
-1. Choose an ISO under **Step 1 · Choose the image**.
-2. Connect a removable USB drive and refresh the list under **Step 2 · Choose the USB drive**. Only removable USB drives are listed; internal and system disks are never shown. The drive must be large enough for the image.
-3. Type `ERASE` under **Step 3 · Confirm** and choose **Create bootable USB**. Every sector on the selected drive will be erased, so back up anything you need first.
-4. On Windows, approve the administrator permission prompt and keep the drive plugged in until the write finishes. Do not unplug the drive while writing.
+1. Choose an image under **Step 1 · Choose the image**.
+2. Connect a USB drive and refresh the list under **Step 2 · Choose the USB drive**. Internal and system disks are never listed. USB hard drives and SSDs are hidden until you enable **Show USB hard drives**; check the model and capacity carefully before selecting one. The drive must have enough capacity for the image and layout.
+3. Pick the mode and options under **Step 3 · Write options**.
+4. Type `ERASE` under **Step 4 · Confirm** and choose **Create bootable USB** or **Format drive**. Everything on the selected drive will be erased, so back up anything you need first.
+5. On Windows, approve the administrator permission prompt and keep the drive plugged in until writing or formatting finishes. Do not unplug the drive while the job runs.
 
-Pulse chooses the write mode automatically from the image type:
+Write modes:
 
-- **Raw DD mode** for Linux hybrid ISOs writes the image sector by sector, like Rufus in DD mode.
-- **Windows mode** for Windows installers clears the drive, creates an active FAT32 partition for UEFI (up to 32 GB), copies the ISO files and splits `install.wim` with DISM when it is larger than 4 GB. If a Windows image uses an `install.esd` of 4 GB or more, Pulse stops and suggests Microsoft Media Creation Tool or Rufus instead.
+- **Automatic** uses Windows install mode for Windows ISOs and DD image mode for everything else.
+- **DD image mode** writes the image sector by sector, like Rufus in DD mode. Layout options and autorun files do not apply in DD mode.
+- **Windows install mode** clears the drive, creates one partition, formats it and copies the ISO files. On FAT32 it splits `install.wim` with DISM when it is larger than 4 GB. On NTFS or exFAT it copies `install.wim` whole, uses the BIOS target and switches the partition scheme to MBR. A Windows image with an `install.esd` of 4 GB or more is blocked on FAT32; choose NTFS or exFAT for it.
+- **Copy ISO files** extracts the ISO contents to the selected file system without installing a boot loader. Use DD mode for bootable Linux images unless you know the image boots from copied files.
+- **Format only** formats the drive without writing an image or boot files.
+
+Layout and format options:
+
+- **Partition scheme and target:** MBR or GPT, and BIOS (legacy) or UEFI. GPT requires UEFI, and BIOS requires MBR. UEFI with Windows install or Copy ISO modes requires FAT32.
+- **File system:** FAT32, NTFS or exFAT. FAT32 volumes are limited to 32 GB and cannot store a single file larger than 4 GB.
+- **Cluster size and volume label:** Windows default or a supported cluster size, with a label up to 11 characters on FAT32 and exFAT or 32 on NTFS.
+- **Quick format** skips the full surface format. Turn it off for a full format.
+- **Bad-block check** can run one or two read passes before formatting or writing. Any unreadable area stops the job.
+- **Autorun extras** writes an `autorun.inf` label and copies `pulse.ico` when available.
 
 **Platform support:** USB writing is currently available on Windows only. On macOS and Linux, the **Operating systems** page still loads the catalog and can download ISO images with Pulse, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.
 
-A write can be canceled, but the drive may be left partially written. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it.
+A job can be canceled, but the drive may be left partially written or formatted. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it. For advanced features not built into Pulse, such as a dedicated UEFI NTFS boot loader, persistence or extra customization, use Rufus or the distribution's installer.
 
 ## FTP and FTPS
 

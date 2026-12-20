@@ -15,6 +15,7 @@ import type {
   MainEvent,
   Settings,
   UpdateInfo,
+  UsbChecksumAlgorithm,
   UsbCreateInput
 } from '@shared/types'
 import { IP } from '@shared/ipc'
@@ -37,7 +38,14 @@ import * as updater from './updater'
 import { PulseShare, statPickedFiles } from './share'
 import { getOsCatalog } from './osCatalog'
 import { inspectIso } from './iso'
-import { cancelUsbJob, getUsbJob, getUsbSupport, setUsbEmitter, startUsbJob } from './usb'
+import {
+  cancelUsbJob,
+  computeImageChecksum,
+  getUsbJob,
+  getUsbSupport,
+  setUsbEmitter,
+  startUsbJob
+} from './usb'
 
 interface BrowserIpc {
   status: () => BrowserStatus
@@ -399,9 +407,9 @@ export function registerIpc(
   handle(IP.chooseIsoFile, async () => {
     const win = getWindow()
     const result = await dialog.showOpenDialog(win!, {
-      title: 'Choose an ISO image',
+      title: 'Choose a disk image',
       properties: ['openFile'],
-      filters: [{ name: 'Disk images', extensions: ['iso'] }]
+      filters: [{ name: 'Disk images', extensions: ['iso', 'img', 'raw', 'dd', 'bin'] }]
     })
     if (result.canceled || !result.filePaths.length) return null
     return result.filePaths[0]
@@ -412,7 +420,13 @@ export function registerIpc(
     return inspectIso(path)
   })
 
-  handleQuiet(IP.usbSupport, () => getUsbSupport())
+  handleQuiet(IP.usbChecksum, (path: unknown, algorithm: unknown) => {
+    if (typeof path !== 'string' || !path.trim()) throw new Error('Choose an image file first.')
+    if (typeof algorithm !== 'string') throw new Error('Choose a supported checksum algorithm.')
+    return computeImageChecksum(path, algorithm as UsbChecksumAlgorithm)
+  })
+
+  handleQuiet(IP.usbSupport, (includeHdd: unknown) => getUsbSupport(includeHdd === true))
 
   handle(IP.usbCreate, (input: unknown) => {
     if (!input || typeof input !== 'object') throw new Error('Choose an ISO and a USB drive.')

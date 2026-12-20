@@ -5,10 +5,18 @@ import type { IsoInfo } from '@shared/types'
 const SECTOR = 2048
 const MAX_ENTRIES = 4000
 const MAX_DIR_BYTES = 16 * 1024 * 1024
+const RAW_EXTENSION = /\.(img|raw|dd|bin)$/i
 
 interface IsoEntry {
   size: number
   flags: number
+}
+
+interface RawProbe {
+  gpt: boolean
+  mbrSignature: boolean
+  hasPartitions: boolean
+  efiPartition: boolean
 }
 
 async function readAt(
@@ -84,36 +92,113 @@ function nameLooksLikeWindows(fileName: string): boolean {
   )
 }
 
+function rawProbe(header: Buffer): RawProbe {
+  const gpt =
+    header.length >= 520 && header.subarray(512, 520).toString('ascii') === 'EFI PART'
+  const mbrSignature =
+    header.length >= 512 && header[510] === 0x55 && header[511] === 0xaa
+  let hasPartitions = false
+  let efiPartition = false
+  if (mbrSignature && header.length >= 510) {
+    for (let i = 0; i < 4; i += 1) {
+      const type = header[446 + i * 16 + 4]
+      if (!type) continue
+      hasPartitions = true
+      if (type === 0xef) efiPartition = true
+    }
+  }
+  return { gpt, mbrSignature, hasPartitions, efiPartition }
+}
+
+function rawNameHints(fileName: string): { uefi: boolean; bios: boolean } {
+  const lower = fileName.toLowerCase()
+  return {
+    uefi: /(^|[^a-z])(uefi|efi)([^a-z]|$)/.test(lower),
+    bios: /(^|[^a-z])(bios|legacy|mbr)([^a-z]|$)/.test(lower)
+  }
+}
+
+function baseInfo(filePath: string, name: string, size: number): IsoInfo {
+  return {
+    path: filePath,
+    name,
+    size,
+    isWindows: false,
+    isUefi: false,
+    isBios: false,
+    detection: 'name',
+    mediaKind: 'iso',
+    bootable: false,
+    isHybrid: false
+  }
+}
+
+function rawImageInfo(
+  base: IsoInfo,
+  header: Buffer
+): IsoInfo {
+  const probe = rawProbe(header)
+  const hints = rawNameHints(base.name)
+  const isUefi = probe.gpt || probe.efiPartition || hints.uefi
+  const isBios = (probe.mbrSignature && probe.hasPartitions && !probe.gpt) || hints.bios
+  const bootable = probe.mbrSignature || probe.gpt || probe.efiPartition
+  return {
+    ...base,
+    mediaKind: 'raw',
+    isWindows: false,
+    isUefi,
+    isBios,
+    bootable,
+    isHybrid: false,
+    detection: bootable ? 'signature' : 'name'
+  }
+}
+
 /**
- * Read ISO 9660 and El Torito metadata without mounting the image. The result
- * tells the USB writer whether the image is a raw hybrid image or a Windows
- * installer that needs a filesystem and a split install.wim.
+ * Read ISO 9660, El Torito, hybrid MBR or raw disk-image metadata without
+ * mounting the image. The result tells the USB writer whether the image is a
+ * raw disk image, a Windows installer, a UEFI file image or an ISOHybrid image.
  */
 export async function inspectIso(filePath: string): Promise<IsoInfo> {
   let stat: Awaited<ReturnType<typeof fs.stat>>
   try {
     stat = await fs.stat(filePath)
   } catch {
-    throw new Error('The ISO file could not be found. It may have been moved or deleted.')
+    throw new Error('The image file could not be found. It may have been moved or deleted.')
   }
-  if (!stat.isFile()) throw new Error('The selected ISO path is not a file.')
+  if (!stat.isFile()) throw new Error('The selected image path is not a file.')
   const name = basename(filePath)
-  const base: IsoInfo = {
-    path: filePath,
-    name,
-    size: stat.size,
-    isWindows: false,
-    isUefi: false,
-    isBios: false,
-    detection: 'name'
-  }
+  const base = baseInfo(filePath, name, stat.size)
+
   if (stat.size < SECTOR * 17) {
-    return { ...base, isWindows: nameLooksLikeWindows(name) }
+    if (RAW_EXTENSION.test(name) && stat.size >= 512) {
+      const handle = await fs.open(filePath, 'r').catch(() => null)
+      if (handle) {
+        try {
+          return rawImageInfo(base, await readAt(handle, 0, 4096))
+        } finally {
+          await handle.close().catch(() => undefined)
+        }
+      }
+    }
+    const win = /\.iso$/i.test(name) && nameLooksLikeWindows(name)
+    return {
+      ...base,
+      isWindows: win,
+      bootable: win,
+      detection: 'name'
+    }
   }
 
   let handle: fs.FileHandle | null = null
   try {
     handle = await fs.open(filePath, 'r')
+    const header = await readAt(handle, 0, 4096)
+
+    if (RAW_EXTENSION.test(name)) {
+      return rawImageInfo(base, header)
+    }
+
     const descriptors = await readAt(handle, 16 * SECTOR, SECTOR * 24)
     let primary: Buffer | null = null
     let elTorito = false
@@ -128,8 +213,15 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
       if (type === 255) break
     }
     if (!primary) {
+      const probe = rawProbe(header)
+      if (probe.mbrSignature || probe.gpt) return rawImageInfo(base, header)
       const detected = nameLooksLikeWindows(name)
-      return { ...base, isWindows: detected }
+      return {
+        ...base,
+        isWindows: detected,
+        bootable: detected,
+        detection: 'name'
+      }
     }
 
     const volumeLabel = trimLabel(primary.subarray(40, 72).toString('ascii')) || undefined
@@ -150,7 +242,13 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
       has('EFI/BOOT/BOOTX64.EFI') ||
       has('EFI/BOOT/BOOTAA64.EFI') ||
       has('EFI/BOOT/BOOTIA32.EFI') ||
-      has('BOOT/EFI/BOOT/BOOTX64.EFI')
+      has('EFI/BOOT/GRUBX64.EFI') ||
+      has('EFI/BOOT/GRUBIA32.EFI') ||
+      has('EFI/BOOT/SHIMX64.EFI') ||
+      has('EFI/BOOT/MMX64.EFI') ||
+      has('EFI/BOOT/BOOTARM.EFI') ||
+      has('EFI/MICROSOFT/BOOT/BCD') ||
+      has('BOOT/EFI/BOOTX64.EFI')
     const isBios =
       elTorito ||
       has('ISOLINUX/ISOLINUX.BIN') ||
@@ -158,6 +256,8 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
       has('SYSLINUX/SYSLINUX.CFG') ||
       has('BOOT/GRUB/ELTORITO') ||
       has('BOOTMGR')
+    const probe = rawProbe(header)
+    const isHybrid = probe.mbrSignature && probe.hasPartitions
     const install = wim ?? esd
     return {
       ...base,
@@ -167,10 +267,17 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
       isBios,
       installImage: wim ? 'wim' : esd ? 'esd' : undefined,
       installSize: install?.size,
-      detection: 'contents'
+      detection: 'contents',
+      mediaKind: 'iso',
+      bootable: isWindows || isUefi || isBios || isHybrid,
+      isHybrid
     }
   } catch {
-    return { ...base, isWindows: nameLooksLikeWindows(name) }
+    return {
+      ...base,
+      isWindows: nameLooksLikeWindows(name),
+      detection: 'name'
+    }
   } finally {
     await handle?.close().catch(() => undefined)
   }

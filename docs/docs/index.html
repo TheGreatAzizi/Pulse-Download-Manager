@@ -219,22 +219,38 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Kali Linux:</strong> installer image.</li>
 <li><strong>Windows 11:</strong> manual download. Microsoft publishes the official image on its website rather than as a direct link; download it from Microsoft, then write it here in Windows mode.</li>
 </ul>
-<h3>Download and inspect ISOs</h3>
-<p>Choose <strong>Download</strong> on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under <strong>Downloaded ISOs</strong> on the same page, and <strong>Choose ISO file</strong> lets you inspect an ISO already on disk. Pulse identifies Windows installers and bootable images; UEFI or BIOS boot detection from the file name is labeled as such.</p>
+<h3>Download and inspect images</h3>
+<p>Choose <strong>Download</strong> on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under <strong>Downloaded ISOs</strong> on the same page. <strong>Choose image file</strong> accepts <code>.iso</code>, <code>.img</code>, <code>.raw</code>, <code>.dd</code> and <code>.bin</code> files already on disk.</p>
+<p>Pulse inspects the image before writing and reports what it finds: ISO 9660 and El Torito boot records, hybrid MBR partitions, raw disk boot signatures, and Windows installer files such as <code>sources/install.wim</code>. Detections that rely only on the file name are labeled as name based, and images with no boot records are flagged as possibly non-bootable.</p>
+<h3>Verify the image checksum</h3>
+<p>In the image card, choose <strong>SHA-256</strong>, <strong>SHA-1</strong>, <strong>SHA-512</strong> or <strong>MD5</strong> and select <strong>Calculate checksum</strong>. Paste the checksum published by the distribution into the expected checksum box to see a match or mismatch result, and use <strong>Copy</strong> to copy the calculated digest.</p>
 <h3>Create a bootable USB</h3>
 <ol>
-<li>Select an ISO under <strong>Step 1 · Choose the image</strong>.</li>
-<li>Connect a removable USB drive and refresh the list under <strong>Step 2 · Choose the USB drive</strong>. Only removable USB drives are listed; internal and system disks are never shown. The drive must have enough capacity for the image.</li>
-<li>Type <code>ERASE</code> under <strong>Step 3 · Confirm</strong> and choose <strong>Create bootable USB</strong>. Every sector on the selected drive will be erased, so back up anything you need first.</li>
-<li>On Windows, approve the administrator permission prompt and keep the drive connected until the write completes. Do not unplug the drive while writing.</li>
+<li>Select an image in <strong>Step 1 · Choose the image</strong>.</li>
+<li>Connect a USB drive and refresh the list in <strong>Step 2 · Choose the USB drive</strong>. Internal disks and system disks are never listed. USB hard drives and SSDs are hidden by default; turn on <strong>Show USB hard drives</strong> to list them, and check the model and capacity carefully because they are real disks, not flash drives.</li>
+<li>Pick the write mode and options in <strong>Step 3 · Write options</strong>.</li>
+<li>Type <code>ERASE</code> in <strong>Step 4 · Confirm</strong> and select <strong>Create bootable USB</strong> or <strong>Format drive</strong>. Everything on the selected drive is erased, so back up anything you need first.</li>
+<li>On Windows, approve the administrator permission prompt and keep the drive connected until the job finishes. Do not unplug the drive while it is being written or formatted.</li>
 </ol>
-<p>Pulse selects the write mode automatically from the image type:</p>
+<h3>Write modes</h3>
 <ul>
-<li><strong>Raw DD mode</strong> writes Linux hybrid ISOs sector by sector, like Rufus in DD mode.</li>
-<li><strong>Windows mode</strong> clears the drive, creates an active FAT32 partition for UEFI (up to 32 GB), copies the ISO files and splits <code>install.wim</code> with DISM when it is larger than 4 GB. If a Windows image uses an <code>install.esd</code> of 4 GB or more, Pulse stops and suggests Microsoft Media Creation Tool or Rufus instead.</li>
+<li><strong>Automatic:</strong> uses Windows install mode for Windows ISOs and DD image mode for everything else.</li>
+<li><strong>DD image mode:</strong> writes the image sector by sector exactly as provided. This is the right mode for hybrid Linux ISOs and raw disk images. Partition scheme, file system, cluster size, label and autorun files do not apply in DD mode.</li>
+<li><strong>Windows install mode:</strong> clears the drive, creates one partition, formats it and copies the ISO files. On FAT32 it splits <code>install.wim</code> into parts under 4 GB with DISM. On NTFS or exFAT it copies <code>install.wim</code> whole and uses the BIOS target with MBR. A Windows image with an <code>install.esd</code> of 4 GB or more is blocked on FAT32 because Windows cannot split it; choose NTFS or exFAT for that image.</li>
+<li><strong>Copy ISO files:</strong> extracts the ISO contents to the chosen file system without installing a boot loader. Use DD mode for bootable Linux images unless you know the image boots from copied files.</li>
+<li><strong>Format only:</strong> formats the selected drive with the chosen layout without writing an image or boot files.</li>
+</ul>
+<h3>Layout and format options</h3>
+<ul>
+<li><strong>Partition scheme and target:</strong> MBR or GPT, and BIOS (legacy) or UEFI. GPT requires the UEFI target, and a BIOS target requires MBR.</li>
+<li><strong>File system:</strong> FAT32, NTFS or exFAT. FAT32 volumes are limited to 32 GB, and any single file larger than 4 GB is rejected on FAT32. FAT32 is required for UEFI with Windows install or Copy ISO modes; selecting NTFS or exFAT switches the target to BIOS and MBR.</li>
+<li><strong>Cluster size and volume label:</strong> use the Windows default or pick a supported cluster size, and set a label within the file system limits (11 characters for FAT32 and exFAT, 32 for NTFS).</li>
+<li><strong>Quick format:</strong> skips the full surface format. Turn it off for a full format.</li>
+<li><strong>Bad-block check:</strong> run one or two read passes over the device before formatting or writing. This can take several minutes; any unreadable area stops the job so you can use another drive.</li>
+<li><strong>Autorun extras:</strong> optionally write an <code>autorun.inf</code> label and copy <code>pulse.ico</code> when the icon is available, in Windows install, Copy ISO and Format only modes.</li>
 </ul>
 <div class="doc-note"><strong>Platform support:</strong> USB writing is currently available on Windows only. On macOS and Linux, the <strong>Operating systems</strong> page still loads the catalog and downloads ISO images, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.</div>
-<p>A write can be canceled, but the drive may be left partially written. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it.</p>
+<p>A running job can be canceled, but the drive may be left partially written or formatted. If a job finishes successfully, keep the drive connected until you are ready to boot from the firmware boot menu. For features not built into Pulse, such as a dedicated UEFI NTFS boot loader, persistence or extra customization, use a tool like Rufus or the distribution's installer.</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>Direct downloads, queues and schedules</h2>

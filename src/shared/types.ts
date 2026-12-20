@@ -941,6 +941,10 @@ export interface UsbDrive {
   serial: string
   partitionStyle: string
   volumes: UsbDriveVolume[]
+  /** Physical media type reported by Windows, for example HDD, SSD or Unspecified. */
+  mediaType?: string
+  /** Bus type reported by Windows. Always USB for listed drives. */
+  busType?: string
 }
 
 export interface UsbSupport {
@@ -949,9 +953,11 @@ export interface UsbSupport {
   reason?: string
   error?: string
   drives: UsbDrive[]
+  /** USB hard drives and SSDs hidden while "Show USB hard drives" is off. */
+  hiddenHdd?: number
 }
 
-/** Result of reading an ISO's ISO 9660 / El Torito metadata. */
+/** Result of reading an ISO, disk image or boot sector metadata. */
 export interface IsoInfo {
   path: string
   name: string
@@ -962,7 +968,22 @@ export interface IsoInfo {
   isBios: boolean
   installImage?: 'wim' | 'esd'
   installSize?: number
-  detection: 'contents' | 'name'
+  detection: 'contents' | 'name' | 'signature'
+  /** ISO 9660 image or a raw sector disk image. */
+  mediaKind: 'iso' | 'raw'
+  /** True when ISO 9660 / El Torito, a hybrid MBR or a raw boot signature is present. */
+  bootable: boolean
+  /** True for ISOHybrid images with a valid MBR partition table. */
+  isHybrid: boolean
+}
+
+export type UsbChecksumAlgorithm = 'sha256' | 'sha1' | 'sha512' | 'md5'
+
+export interface ImageChecksumResult {
+  algorithm: UsbChecksumAlgorithm
+  digest: string
+  size: number
+  elapsedMs: number
 }
 
 export interface IsoDownload {
@@ -973,8 +994,14 @@ export interface IsoDownload {
   completedAt?: number
 }
 
+export type UsbWriteMode = 'raw' | 'windows' | 'extract' | 'format'
+export type UsbPartitionScheme = 'mbr' | 'gpt'
+export type UsbTargetSystem = 'bios' | 'uefi'
+export type UsbFileSystem = 'fat32' | 'ntfs' | 'exfat'
+
 export type UsbJobPhase =
   | 'waiting'
+  | 'checking'
   | 'preparing'
   | 'writing'
   | 'copying'
@@ -987,7 +1014,7 @@ export type UsbJobPhase =
 export interface UsbJobState {
   id: string
   phase: UsbJobPhase
-  mode: 'raw' | 'windows'
+  mode: UsbWriteMode
   isoPath: string
   isoName: string
   isoSize: number
@@ -1000,13 +1027,26 @@ export interface UsbJobState {
   error?: string
   startedAt: number
   finishedAt?: number
+  partitionScheme?: UsbPartitionScheme
+  targetSystem?: UsbTargetSystem
+  fileSystem?: UsbFileSystem
+  volumeLabel?: string
+  badBlocks?: number
 }
 
 export interface UsbCreateInput {
-  isoPath: string
+  isoPath?: string
   diskNumber: number
   serial?: string
-  mode?: 'auto' | 'raw' | 'windows'
+  mode?: 'auto' | UsbWriteMode
+  partitionScheme?: UsbPartitionScheme
+  targetSystem?: UsbTargetSystem
+  fileSystem?: UsbFileSystem
+  clusterSize?: number
+  volumeLabel?: string
+  quickFormat?: boolean
+  checkBadBlocks?: 0 | 1 | 2
+  createExtras?: boolean
 }
 
 export type MainEvent =
@@ -1125,7 +1165,8 @@ export interface PulseAPI {
   isoDownloads(): Promise<IsoDownload[]>
   chooseIsoFile(): Promise<string | null>
   inspectIso(path: string): Promise<IsoInfo>
-  usbSupport(): Promise<UsbSupport>
+  usbChecksum(path: string, algorithm: UsbChecksumAlgorithm): Promise<ImageChecksumResult>
+  usbSupport(includeHdd?: boolean): Promise<UsbSupport>
   usbCreate(input: UsbCreateInput): Promise<UsbJobState>
   usbJob(id: string): Promise<UsbJobState | null>
   usbCancel(id: string): Promise<void>

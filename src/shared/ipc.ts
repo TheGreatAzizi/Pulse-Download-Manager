@@ -86,6 +86,7 @@ export const IP = {
   isoDownloads: 'pulse:iso-downloads',
   chooseIsoFile: 'pulse:choose-iso',
   inspectIso: 'pulse:inspect-iso',
+  usbChecksum: 'pulse:usb-checksum',
   usbSupport: 'pulse:usb-support',
   usbCreate: 'pulse:usb-create',
   usbJob: 'pulse:usb-job',

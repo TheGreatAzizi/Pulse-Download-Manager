@@ -18,16 +18,34 @@ import {
 } from 'lucide-react'
 import type {
   DownloadTask,
+  ImageChecksumResult,
   IsoDownload,
   IsoInfo,
   OsCatalog,
   OsEdition,
   OsEntry,
+  UsbChecksumAlgorithm,
   UsbDrive,
+  UsbFileSystem,
   UsbJobPhase,
   UsbJobState,
-  UsbSupport
+  UsbPartitionScheme,
+  UsbSupport,
+  UsbTargetSystem,
+  UsbWriteMode
 } from '@shared/types'
+import {
+  normalizeVolumeLabel,
+  resolveUsbWriteMode,
+  sanitizeVolumeLabel,
+  USB_CLUSTER_SIZES,
+  USB_DEFAULT_LABEL,
+  USB_FAT32_MAX_BYTES,
+  USB_LABEL_LIMITS,
+  usbPartitionMaxBytes,
+  usbRequiredBytes,
+  type UsbRequestedMode
+} from '@shared/usb'
 import { useApp } from '../state'
 import { cleanIpcError, cn, formatBytes, formatSpeed } from '../lib/format'
 
@@ -70,6 +88,23 @@ export function OsUsbPage(): React.JSX.Element {
   const [job, setJob] = useState<UsbJobState | null>(null)
   const [starting, setStarting] = useState(false)
   const [canceling, setCanceling] = useState(false)
+  const [requestedMode, setRequestedMode] = useState<UsbRequestedMode>('auto')
+  const [partitionScheme, setPartitionScheme] = useState<UsbPartitionScheme>('gpt')
+  const [targetSystem, setTargetSystem] = useState<UsbTargetSystem>('uefi')
+  const [fileSystem, setFileSystem] = useState<UsbFileSystem>('fat32')
+  const [clusterSize, setClusterSize] = useState(0)
+  const [volumeLabel, setVolumeLabel] = useState(USB_DEFAULT_LABEL)
+  const [labelTouched, setLabelTouched] = useState(false)
+  const [quickFormat, setQuickFormat] = useState(true)
+  const [checkBadBlocks, setCheckBadBlocks] = useState<0 | 1 | 2>(0)
+  const [createExtras, setCreateExtras] = useState(false)
+  const [showHdd, setShowHdd] = useState(false)
+  const [checksumAlgorithm, setChecksumAlgorithm] = useState<UsbChecksumAlgorithm>('sha256')
+  const [checksumBusy, setChecksumBusy] = useState(false)
+  const [checksumResult, setChecksumResult] = useState<ImageChecksumResult | null>(null)
+  const [checksumExpected, setChecksumExpected] = useState('')
+  const [checksumError, setChecksumError] = useState<string | null>(null)
+  const [checksumCopied, setChecksumCopied] = useState(false)
   const usbRef = useRef<HTMLDivElement>(null)
 
   const loadCatalog = useCallback(
@@ -95,7 +130,7 @@ export function OsUsbPage(): React.JSX.Element {
     setDrivesLoading(true)
     setUsbError(null)
     try {
-      const support = await window.pulse.usbSupport()
+      const support = await window.pulse.usbSupport(showHdd)
       setUsb(support)
       setUsbError(support.error || null)
       setSelectedDriveNumber((current) =>
@@ -106,7 +141,7 @@ export function OsUsbPage(): React.JSX.Element {
     } finally {
       setDrivesLoading(false)
     }
-  }, [t.os.usbError])
+  }, [showHdd, t.os.usbError])
 
   useEffect(() => {
     void refreshDrives()
@@ -171,28 +206,78 @@ export function OsUsbPage(): React.JSX.Element {
     usb?.drives.find((drive) => drive.number === selectedDriveNumber) || null
   const jobActive = Boolean(job && !isTerminalPhase(job.phase))
   const confirmWord = t.os.usbConfirmWord
-  const requiredBytes = isoInfo
-    ? isoInfo.isWindows
-      ? Math.ceil(isoInfo.size * 1.04) + 256 * 1024 * 1024
-      : isoInfo.size + 1024 * 1024
+  const effectiveMode = resolveUsbWriteMode(isoInfo, requestedMode)
+  useEffect(() => {
+    if (
+      (effectiveMode === 'windows' || effectiveMode === 'extract') &&
+      fileSystem !== 'fat32'
+    ) {
+      setTargetSystem('bios')
+      setPartitionScheme('mbr')
+    }
+  }, [effectiveMode, fileSystem])
+  const requiredBytes = usbRequiredBytes(isoInfo, effectiveMode)
+  const partitionBytes = selectedDrive
+    ? usbPartitionMaxBytes(fileSystem, partitionScheme, selectedDrive.size)
     : 0
-  const driveTooSmall = Boolean(selectedDrive && requiredBytes > 0 && selectedDrive.size < requiredBytes)
+  const driveTooSmall = Boolean(
+    selectedDrive &&
+      requiredBytes > 0 &&
+      (effectiveMode === 'raw'
+        ? selectedDrive.size < requiredBytes
+        : (effectiveMode === 'windows' || effectiveMode === 'extract') &&
+          partitionBytes < requiredBytes)
+  )
+  const fat32LimitHit = Boolean(
+    (effectiveMode === 'windows' || effectiveMode === 'extract') &&
+      fileSystem === 'fat32' &&
+      requiredBytes > USB_FAT32_MAX_BYTES
+  )
+  const canUseWindowsMode = Boolean(isoInfo?.isWindows && isoInfo.mediaKind === 'iso')
+  const canUseExtractMode = Boolean(isoInfo && isoInfo.mediaKind === 'iso' && !isoInfo.isWindows)
+  const hasOperation = effectiveMode === 'format' || Boolean(isoInfo)
   const canCreate = Boolean(
-    isoInfo &&
+    hasOperation &&
+      effectiveMode !== null &&
       selectedDrive &&
       !driveTooSmall &&
       !starting &&
       !jobActive &&
       confirmText.trim().toUpperCase() === confirmWord.toUpperCase()
   )
+  const modeLabel = (mode: UsbWriteMode): string => {
+    if (mode === 'windows') return t.os.usbModeWindowsShort
+    if (mode === 'extract') return t.os.usbModeExtractShort
+    if (mode === 'format') return t.os.usbFormatChip
+    return t.os.usbModeRawShort
+  }
+  const modeNote =
+    effectiveMode === 'raw'
+      ? t.os.usbRawNote
+      : effectiveMode === 'windows'
+        ? t.os.usbWindowsNote
+        : effectiveMode === 'extract'
+          ? t.os.usbExtractNote
+          : t.os.usbFormatNote
+
+  const resetChecksum = (): void => {
+    setChecksumResult(null)
+    setChecksumExpected('')
+    setChecksumError(null)
+    setChecksumCopied(false)
+  }
 
   const pickIso = async (path: string): Promise<void> => {
     setIsoBusy(true)
     setIsoError(null)
     setIsoPath(path)
     setIsoInfo(null)
+    setRequestedMode('auto')
+    resetChecksum()
     try {
-      setIsoInfo(await window.pulse.inspectIso(path))
+      const info = await window.pulse.inspectIso(path)
+      setIsoInfo(info)
+      if (!labelTouched) setVolumeLabel(normalizeVolumeLabel(info.volumeLabel, fileSystem))
     } catch {
       setIsoError(t.os.isoReadError)
       setIsoPath(null)
@@ -200,6 +285,81 @@ export function OsUsbPage(): React.JSX.Element {
       setIsoBusy(false)
     }
   }
+
+  const clearIso = (): void => {
+    setIsoPath(null)
+    setIsoInfo(null)
+    setIsoError(null)
+    setRequestedMode('auto')
+    resetChecksum()
+    setConfirmText('')
+  }
+
+  const calculateChecksum = async (): Promise<void> => {
+    if (!isoInfo) return
+    setChecksumBusy(true)
+    setChecksumError(null)
+    setChecksumCopied(false)
+    try {
+      setChecksumResult(await window.pulse.usbChecksum(isoInfo.path, checksumAlgorithm))
+    } catch (err) {
+      setChecksumResult(null)
+      setChecksumError(cleanIpcError(err, t.os.checksumError))
+    } finally {
+      setChecksumBusy(false)
+    }
+  }
+
+  const copyChecksum = async (): Promise<void> => {
+    if (!checksumResult) return
+    try {
+      await navigator.clipboard.writeText(checksumResult.digest)
+      setChecksumCopied(true)
+    } catch {
+      setChecksumCopied(false)
+    }
+  }
+
+  const changeFileSystem = (next: UsbFileSystem): void => {
+    setFileSystem(next)
+    setClusterSize(0)
+    const limit = USB_LABEL_LIMITS[next]
+    setVolumeLabel((current) => sanitizeVolumeLabel(current).slice(0, limit) || USB_DEFAULT_LABEL)
+    if (
+      next !== 'fat32' &&
+      (effectiveMode === 'windows' || effectiveMode === 'extract')
+    ) {
+      setTargetSystem('bios')
+      setPartitionScheme('mbr')
+    }
+  }
+
+  const changePartitionScheme = (next: UsbPartitionScheme): void => {
+    setPartitionScheme(next)
+    if (next === 'gpt') {
+      setTargetSystem('uefi')
+      if (
+        (effectiveMode === 'windows' || effectiveMode === 'extract') &&
+        fileSystem !== 'fat32'
+      ) {
+        changeFileSystem('fat32')
+      }
+    }
+  }
+
+  const changeTargetSystem = (next: UsbTargetSystem): void => {
+    setTargetSystem(next)
+    if (next === 'bios') {
+      setPartitionScheme('mbr')
+      return
+    }
+    if (fileSystem !== 'fat32') changeFileSystem('fat32')
+  }
+
+  const checksumExpectedClean = checksumExpected.trim().toLowerCase().replace(/\s+/g, '')
+  const checksumMatches = checksumResult && checksumExpectedClean
+    ? checksumResult.digest.toLowerCase() === checksumExpectedClean
+    : null
 
   const chooseIso = async (): Promise<void> => {
     try {
@@ -232,15 +392,28 @@ export function OsUsbPage(): React.JSX.Element {
   }
 
   const startJob = async (): Promise<void> => {
-    if (!isoInfo || !selectedDrive || !canCreate) return
+    if (!effectiveMode || !selectedDrive || !canCreate) return
+    const mode = effectiveMode
     setStarting(true)
     setUsbError(null)
     try {
       const created = await window.pulse.usbCreate({
-        isoPath: isoInfo.path,
+        isoPath: mode === 'format' ? undefined : isoInfo?.path,
         diskNumber: selectedDrive.number,
         serial: selectedDrive.serial,
-        mode: 'auto'
+        mode,
+        checkBadBlocks,
+        ...(mode === 'raw'
+          ? {}
+          : {
+              partitionScheme,
+              ...(mode === 'format' ? {} : { targetSystem }),
+              fileSystem,
+              clusterSize: clusterSize || undefined,
+              volumeLabel: volumeLabel.trim() || USB_DEFAULT_LABEL,
+              quickFormat,
+              createExtras
+            })
       })
       rememberedJobId = created.id
       setJob(created)
@@ -274,8 +447,6 @@ export function OsUsbPage(): React.JSX.Element {
     const copy = t.os.entries[entry.id as keyof typeof t.os.entries]
     return copy || entry.description
   }
-
-  const windowsIso = Boolean(isoInfo?.isWindows)
 
   return (
     <div className="os-page scroll-y min-h-0 flex-1">
@@ -533,11 +704,7 @@ export function OsUsbPage(): React.JSX.Element {
                     {isoPath ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          setIsoPath(null)
-                          setIsoInfo(null)
-                          setIsoError(null)
-                        }}
+                        onClick={() => clearIso()}
                         disabled={jobActive}
                         className="icon-btn h-7 w-7"
                         title={t.common.close}
@@ -554,35 +721,139 @@ export function OsUsbPage(): React.JSX.Element {
                       {t.os.isoInspecting}
                     </div>
                   ) : isoInfo ? (
-                    <div className="mt-2.5 rounded-lg border border-brand/30 bg-brand/8 p-2.5">
-                      <div className="flex items-start gap-2">
-                        <Disc3 size={15} className="mt-0.5 shrink-0 text-brand" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[11.5px] font-semibold" title={isoInfo.path}>
-                            {isoInfo.name}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-faint">
-                            <span dir="ltr">{formatBytes(isoInfo.size)}</span>
-                            <span className="chip border-brand/35! bg-brand/10! text-brand!">
-                              {isoInfo.isWindows ? t.os.isoWindows : t.os.isoLinux}
-                            </span>
-                            {isoInfo.isUefi ? <span className="chip">{t.os.isoUefi}</span> : null}
-                            {isoInfo.isBios ? <span className="chip">{t.os.isoBios}</span> : null}
-                            {isoInfo.installImage ? (
-                              <span className="chip" dir="ltr">
-                                install.{isoInfo.installImage}
+                    <>
+                      <div className="mt-2.5 rounded-lg border border-brand/30 bg-brand/8 p-2.5">
+                        <div className="flex items-start gap-2">
+                          <Disc3 size={15} className="mt-0.5 shrink-0 text-brand" />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[11.5px] font-semibold" title={isoInfo.path}>
+                              {isoInfo.name}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-faint">
+                              <span dir="ltr">{formatBytes(isoInfo.size)}</span>
+                              <span className="chip border-brand/35! bg-brand/10! text-brand!">
+                                {isoInfo.isWindows
+                                  ? t.os.isoWindows
+                                  : isoInfo.mediaKind === 'raw'
+                                    ? t.os.isoRawImage
+                                    : isoInfo.bootable
+                                      ? t.os.isoLinux
+                                      : t.os.isoDataImage}
                               </span>
+                              {isoInfo.isUefi ? <span className="chip">{t.os.isoUefi}</span> : null}
+                              {isoInfo.isBios ? <span className="chip">{t.os.isoBios}</span> : null}
+                              {isoInfo.isHybrid ? <span className="chip">{t.os.isoHybrid}</span> : null}
+                              {isoInfo.installImage ? (
+                                <span className="chip" dir="ltr">
+                                  install.{isoInfo.installImage}
+                                </span>
+                              ) : null}
+                            </div>
+                            {!isoInfo.bootable ? (
+                              <div className="mt-1.5 flex items-start gap-1 text-[10px] text-warn">
+                                <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+                                <span>{t.os.isoNotBootable}</span>
+                              </div>
+                            ) : null}
+                            {isoInfo.detection === 'name' ? (
+                              <div className="mt-1.5 flex items-center gap-1 text-[10px] text-warn">
+                                <AlertTriangle size={11} />
+                                {t.os.isoDetectionName}
+                              </div>
                             ) : null}
                           </div>
-                          {isoInfo.detection === 'name' ? (
-                            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-warn">
-                              <AlertTriangle size={11} />
-                              {t.os.isoDetectionName}
-                            </div>
-                          ) : null}
                         </div>
                       </div>
-                    </div>
+                      <div className="mt-2 rounded-lg border border-line/60 bg-elev/40 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold text-faint">{t.os.checksumTitle}</span>
+                          <select
+                            value={checksumAlgorithm}
+                            onChange={(event) => {
+                              setChecksumAlgorithm(event.target.value as UsbChecksumAlgorithm)
+                              resetChecksum()
+                            }}
+                            disabled={jobActive || checksumBusy}
+                            className="field h-7 px-2 text-[10px]"
+                            aria-label={t.os.checksumAlgorithm}
+                          >
+                            <option value="sha256">SHA-256</option>
+                            <option value="sha1">SHA-1</option>
+                            <option value="sha512">SHA-512</option>
+                            <option value="md5">MD5</option>
+                          </select>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <input
+                            value={checksumExpected}
+                            onChange={(event) => {
+                              setChecksumExpected(event.target.value)
+                              setChecksumCopied(false)
+                            }}
+                            disabled={jobActive || checksumBusy}
+                            placeholder={t.os.checksumExpectedPlaceholder}
+                            aria-label={t.os.checksumExpected}
+                            className="field h-8 min-w-[180px] flex-1 px-2.5 text-[10px]"
+                            dir="ltr"
+                            autoComplete="off"
+                            spellCheck={false}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void calculateChecksum()}
+                            disabled={jobActive || checksumBusy}
+                            className="btn btn-ghost h-8 px-2.5 text-[10.5px]"
+                          >
+                            {checksumBusy ? (
+                              <Loader2 size={12} className="animate-spin" />
+                            ) : (
+                              <Disc3 size={12} />
+                            )}
+                            {checksumBusy ? t.os.checksumCalculating : t.os.checksumCalculate}
+                          </button>
+                        </div>
+                        {checksumResult ? (
+                          <div className="mt-1.5 rounded-md border border-line/60 bg-elev/60 p-2" dir="ltr">
+                            <div className="flex items-start gap-1.5">
+                              <code className="min-w-0 flex-1 break-all font-mono text-[9.5px] leading-snug text-ink">
+                                {checksumResult.digest}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => void copyChecksum()}
+                                className="btn btn-ghost h-6 shrink-0 px-2 text-[9.5px]"
+                              >
+                                {checksumCopied ? t.os.checksumCopied : t.os.checksumCopy}
+                              </button>
+                            </div>
+                            <div className="mt-1 text-[9.5px] text-faint">
+                              {checksumResult.algorithm.toUpperCase()} · {formatBytes(checksumResult.size)} ·{' '}
+                              {(checksumResult.elapsedMs / 1000).toFixed(1)}s
+                            </div>
+                          </div>
+                        ) : null}
+                        {checksumError ? (
+                          <div className="mt-1.5 flex items-start gap-1.5 text-[10px] text-bad">
+                            <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                            <span>{checksumError}</span>
+                          </div>
+                        ) : null}
+                        {checksumMatches !== null ? (
+                          <div
+                            className={cn(
+                              'mt-1.5 flex items-center gap-1 text-[10px] font-medium',
+                              checksumMatches ? 'text-ok' : 'text-bad'
+                            )}
+                          >
+                            {checksumMatches ? <Check size={12} /> : <AlertTriangle size={12} />}
+                            {checksumMatches ? t.os.checksumMatch : t.os.checksumMismatch}
+                          </div>
+                        ) : null}
+                        <div className="mt-1.5 text-[9.5px] leading-relaxed text-faint">
+                          {t.os.checksumHint}
+                        </div>
+                      </div>
+                    </>
                   ) : (
                     <div className="mt-2.5 rounded-lg border border-dashed border-line2/70 bg-elev/30 p-2.5 text-[10.5px] leading-relaxed text-faint">
                       {t.os.isoEmpty}
@@ -641,7 +912,19 @@ export function OsUsbPage(): React.JSX.Element {
                 </div>
 
                 <div className="flex flex-col rounded-xl border border-line/60 bg-elev/35 p-3.5">
-                  <h3 className="text-[11.5px] font-bold">{t.os.usbPickDrive}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-[11.5px] font-bold">{t.os.usbPickDrive}</h3>
+                    <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-faint">
+                      <input
+                        type="checkbox"
+                        checked={showHdd}
+                        onChange={(event) => setShowHdd(event.target.checked)}
+                        disabled={jobActive || drivesLoading}
+                        className="accent-brand"
+                      />
+                      {t.os.usbShowHdd}
+                    </label>
+                  </div>
                   {drivesLoading && !usb ? (
                     <div className="mt-3 flex items-center gap-2 text-[11px] text-muted">
                       <Loader2 size={14} className="animate-spin" />
@@ -657,13 +940,23 @@ export function OsUsbPage(): React.JSX.Element {
                   <div className="mt-2.5 space-y-1.5">
                     {(usb?.drives || []).map((drive) => {
                       const selected = selectedDriveNumber === drive.number
-                      const tooSmall = requiredBytes > 0 && drive.size < requiredBytes
+                      const driveIsHdd = /^(HDD|SSD)$/i.test((drive.mediaType || '').trim())
+                      const driveTooSmallForLayout = Boolean(
+                        requiredBytes > 0 &&
+                          ((effectiveMode === 'raw' && drive.size < requiredBytes) ||
+                            ((effectiveMode === 'windows' || effectiveMode === 'extract') &&
+                              usbPartitionMaxBytes(fileSystem, partitionScheme, drive.size) < requiredBytes))
+                      )
                       return (
                         <button
                           key={drive.number}
                           type="button"
-                          disabled={jobActive || drivesLoading || (tooSmall && !selected)}
-                          title={tooSmall && !selected ? t.os.usbRequired.replace('{size}', formatBytes(requiredBytes)) : undefined}
+                          disabled={jobActive || drivesLoading || (driveTooSmallForLayout && !selected)}
+                          title={
+                            driveTooSmallForLayout && !selected
+                              ? t.os.usbRequired.replace('{size}', formatBytes(requiredBytes))
+                              : undefined
+                          }
                           onClick={() => setSelectedDriveNumber(selected ? null : drive.number)}
                           className={cn(
                             'flex w-full items-start gap-2.5 rounded-lg border p-2.5 text-start transition disabled:cursor-not-allowed disabled:opacity-60',
@@ -689,7 +982,12 @@ export function OsUsbPage(): React.JSX.Element {
                               <span className="chip" dir="ltr">
                                 {formatBytes(drive.size)}
                               </span>
-                              {tooSmall ? (
+                              {drive.mediaType && drive.mediaType !== 'Unspecified' ? (
+                                <span className="chip" dir="ltr">
+                                  {drive.mediaType}
+                                </span>
+                              ) : null}
+                              {driveTooSmallForLayout ? (
                                 <span className="chip border-bad/40! bg-bad/10! text-bad!">
                                   {t.os.usbTooSmall}
                                 </span>
@@ -706,13 +1004,19 @@ export function OsUsbPage(): React.JSX.Element {
                                 <span>{t.os.noLetter}</span>
                               )}
                             </div>
-                            {selected && !tooSmall ? (
+                            {selected && driveIsHdd ? (
+                              <div className="mt-1.5 flex items-start gap-1 text-[10px] font-medium text-bad">
+                                <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+                                {t.os.usbHddWarning}
+                              </div>
+                            ) : null}
+                            {selected && !driveTooSmallForLayout ? (
                               <div className="mt-1.5 flex items-center gap-1 text-[10px] font-medium text-warn">
                                 <ShieldAlert size={12} />
                                 {t.os.eraseWarning}
                               </div>
                             ) : null}
-                            {tooSmall ? (
+                            {driveTooSmallForLayout ? (
                               <div className="mt-1.5 flex items-center gap-1 text-[10px] font-medium text-bad">
                                 <AlertTriangle size={11} />
                                 {t.os.usbRequired.replace('{size}', formatBytes(requiredBytes))}
@@ -728,6 +1032,11 @@ export function OsUsbPage(): React.JSX.Element {
                       {t.os.usbNoDrives}
                     </div>
                   ) : null}
+                  {usb && usb.hiddenHdd && usb.hiddenHdd > 0 ? (
+                    <div className="mt-2 rounded-lg border border-line/60 bg-elev/30 px-2.5 py-2 text-[10px] leading-relaxed text-faint">
+                      {t.os.usbHddHidden.replace('{count}', String(usb.hiddenHdd))}
+                    </div>
+                  ) : null}
                   {drivesLoading && usb ? (
                     <div className="mt-2 flex items-center gap-1.5 text-[10px] text-faint">
                       <Loader2 size={11} className="animate-spin" />
@@ -738,27 +1047,319 @@ export function OsUsbPage(): React.JSX.Element {
               </div>
 
               <div className="rounded-xl border border-line/60 bg-elev/35 p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-[11.5px] font-bold">{t.os.usbOptions}</h3>
+                    <p className="mt-0.5 text-[10px] text-faint">{t.os.usbMode}</p>
+                  </div>
+                  {requestedMode === 'auto' && effectiveMode ? (
+                    <span className="chip border-brand/35! bg-brand/10! text-brand!">
+                      {t.os.usbModeAutoResult.replace('{mode}', modeLabel(effectiveMode))}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-5">
+                  {(
+                    [
+                      {
+                        id: 'auto' as UsbRequestedMode,
+                        label: t.os.usbModeAuto,
+                        hint: t.os.usbModeAutoHint,
+                        disabled: false
+                      },
+                      {
+                        id: 'raw' as UsbRequestedMode,
+                        label: t.os.usbModeRaw,
+                        hint: t.os.usbModeRawHint,
+                        disabled: false
+                      },
+                      {
+                        id: 'windows' as UsbRequestedMode,
+                        label: t.os.usbModeWindows,
+                        hint: canUseWindowsMode ? t.os.usbModeWindowsHint : t.os.usbModeUnavailable,
+                        disabled: !canUseWindowsMode
+                      },
+                      {
+                        id: 'extract' as UsbRequestedMode,
+                        label: t.os.usbModeExtract,
+                        hint: canUseExtractMode ? t.os.usbModeExtractHint : t.os.usbModeUnavailable,
+                        disabled: !canUseExtractMode
+                      },
+                      {
+                        id: 'format' as UsbRequestedMode,
+                        label: t.os.usbModeFormat,
+                        hint: t.os.usbModeFormatHint,
+                        disabled: false
+                      }
+                    ] as const
+                  ).map((option) => {
+                    const selected = requestedMode === option.id
+                    const disabled = option.disabled || jobActive || starting
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setRequestedMode(option.id)}
+                        className={cn(
+                          'rounded-lg border p-2.5 text-start transition disabled:cursor-not-allowed disabled:opacity-45',
+                          selected
+                            ? 'border-brand/50 bg-brand/8'
+                            : 'border-line/60 bg-elev/40 hover:border-line2 hover:bg-elev2/60'
+                        )}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-semibold">{option.label}</span>
+                          {selected ? <Check size={12} className="ms-auto shrink-0 text-brand" /> : null}
+                        </div>
+                        <div className="mt-0.5 text-[9.5px] leading-snug text-faint">{option.hint}</div>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {effectiveMode === null ? (
+                  <div className="mt-2.5 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
+                    {isoInfo ? t.os.usbModeUnavailable : t.os.usbOptionsNeedIso}
+                  </div>
+                ) : null}
+
+                {effectiveMode === 'raw' ? (
+                  <div className="mt-2.5 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
+                    {t.os.usbRawOptionsNote}
+                  </div>
+                ) : null}
+
+                {effectiveMode !== null && effectiveMode !== 'raw' ? (
+                  <div
+                    className={cn(
+                      'mt-2.5 grid gap-2.5 md:grid-cols-2',
+                      effectiveMode === 'format' ? 'xl:grid-cols-4' : 'xl:grid-cols-5'
+                    )}
+                  >
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] text-faint">{t.os.usbPartitionScheme}</span>
+                      <select
+                        value={partitionScheme}
+                        onChange={(event) => changePartitionScheme(event.target.value as UsbPartitionScheme)}
+                        disabled={jobActive || starting}
+                        className="field h-8 w-full px-2 text-[11px]"
+                      >
+                        <option value="mbr">{t.os.usbSchemeMbr}</option>
+                        <option value="gpt">{t.os.usbSchemeGpt}</option>
+                      </select>
+                    </label>
+                    {effectiveMode !== 'format' ? (
+                      <label className="block">
+                        <span className="mb-1 block text-[10px] text-faint">{t.os.usbTargetSystem}</span>
+                        <select
+                          value={targetSystem}
+                          onChange={(event) => changeTargetSystem(event.target.value as UsbTargetSystem)}
+                          disabled={jobActive || starting}
+                          className="field h-8 w-full px-2 text-[11px]"
+                        >
+                          <option value="bios">{t.os.usbTargetBios}</option>
+                          <option value="uefi">{t.os.usbTargetUefi}</option>
+                        </select>
+                      </label>
+                    ) : null}
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] text-faint">{t.os.usbFileSystem}</span>
+                      <select
+                        value={fileSystem}
+                        onChange={(event) => changeFileSystem(event.target.value as UsbFileSystem)}
+                        disabled={jobActive || starting}
+                        className="field h-8 w-full px-2 text-[11px]"
+                      >
+                        <option value="fat32">FAT32</option>
+                        <option value="ntfs">NTFS</option>
+                        <option value="exfat">exFAT</option>
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] text-faint">{t.os.usbClusterSize}</span>
+                      <select
+                        value={clusterSize}
+                        onChange={(event) => setClusterSize(Number(event.target.value) || 0)}
+                        disabled={jobActive || starting}
+                        className="field h-8 w-full px-2 text-[11px]"
+                      >
+                        <option value={0}>{t.os.usbClusterDefault}</option>
+                        {USB_CLUSTER_SIZES[fileSystem].map((size) => (
+                          <option key={size} value={size}>
+                            {formatBytes(size, 0)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] text-faint">{t.os.usbVolumeLabel}</span>
+                      <input
+                        value={volumeLabel}
+                        onChange={(event) => {
+                          setLabelTouched(true)
+                          setVolumeLabel(event.target.value)
+                        }}
+                        onBlur={() =>
+                          setVolumeLabel(
+                            (current) =>
+                              sanitizeVolumeLabel(current).slice(0, USB_LABEL_LIMITS[fileSystem]) ||
+                              USB_DEFAULT_LABEL
+                          )
+                        }
+                        disabled={jobActive || starting}
+                        maxLength={USB_LABEL_LIMITS[fileSystem]}
+                        placeholder={USB_DEFAULT_LABEL}
+                        className="field h-8 w-full px-2.5 text-[11px]"
+                        dir="ltr"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                  </div>
+                ) : null}
+
+                {effectiveMode !== null ? (
+                  <div
+                    className={cn(
+                      'mt-2.5 grid gap-2.5',
+                      effectiveMode === 'raw' ? 'md:grid-cols-1' : 'md:grid-cols-3'
+                    )}
+                  >
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] text-faint">{t.os.usbCheckBadBlocks}</span>
+                      <select
+                        value={checkBadBlocks}
+                        onChange={(event) => setCheckBadBlocks(Number(event.target.value) as 0 | 1 | 2)}
+                        disabled={jobActive || starting}
+                        className="field h-8 w-full px-2 text-[11px]"
+                      >
+                        <option value={0}>{t.os.usbBadBlocksOff}</option>
+                        <option value={1}>{t.os.usbBadBlocks1}</option>
+                        <option value={2}>{t.os.usbBadBlocks2}</option>
+                      </select>
+                    </label>
+                    {effectiveMode !== 'raw' ? (
+                      <>
+                        <label className="flex items-start gap-2 rounded-lg border border-line/60 bg-elev/40 px-2.5 py-2 text-[10.5px] text-muted">
+                          <input
+                            type="checkbox"
+                            checked={quickFormat}
+                            onChange={(event) => setQuickFormat(event.target.checked)}
+                            disabled={jobActive || starting}
+                            className="mt-0.5 accent-brand"
+                          />
+                          <span>
+                            <span className="font-semibold text-ink">{t.os.usbQuickFormat}</span>
+                            <span className="mt-0.5 block text-[9.5px] leading-snug text-faint">
+                              {t.os.usbQuickFormatHint}
+                            </span>
+                          </span>
+                        </label>
+                        <label className="flex items-start gap-2 rounded-lg border border-line/60 bg-elev/40 px-2.5 py-2 text-[10.5px] text-muted">
+                          <input
+                            type="checkbox"
+                            checked={createExtras}
+                            onChange={(event) => setCreateExtras(event.target.checked)}
+                            disabled={jobActive || starting}
+                            className="mt-0.5 accent-brand"
+                          />
+                          <span>
+                            <span className="font-semibold text-ink">{t.os.usbCreateExtras}</span>
+                            <span className="mt-0.5 block text-[9.5px] leading-snug text-faint">
+                              {t.os.usbCreateExtrasHint}
+                            </span>
+                          </span>
+                        </label>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {effectiveMode !== null && checkBadBlocks > 0 ? (
+                  <div className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-faint">
+                    <ShieldAlert size={12} className="mt-0.5 shrink-0 text-warn" />
+                    <span>{t.os.usbCheckingNote}</span>
+                  </div>
+                ) : null}
+                {fat32LimitHit ? (
+                  <div className="mt-2 flex items-start gap-1.5 text-[10px] font-medium leading-relaxed text-bad">
+                    <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                    <span>{t.os.usbFat32Limit}</span>
+                  </div>
+                ) : null}
+                {effectiveMode === 'windows' ? (
+                  <div className="mt-2 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
+                    {t.os.usbWindowsModeNote}
+                  </div>
+                ) : null}
+                {effectiveMode === 'extract' ? (
+                  <div className="mt-2 rounded-lg border border-warn/30 bg-warn/8 px-3 py-2.5 text-[10px] leading-relaxed text-warn">
+                    {t.os.usbExtractNote}
+                  </div>
+                ) : null}
+                {effectiveMode === 'format' ? (
+                  <div className="mt-2 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
+                    {t.os.usbFormatNote}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="rounded-xl border border-line/60 bg-elev/35 p-3.5">
                 <h3 className="text-[11.5px] font-bold">{t.os.usbConfirm}</h3>
-                {isoInfo && selectedDrive ? (
+                {(isoInfo || effectiveMode === 'format') && selectedDrive ? (
                   <div className="mt-2.5 flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted">
-                      <span className="chip border-brand/35! bg-brand/10! text-brand!" dir="ltr">
-                        {isoInfo.name}
-                      </span>
+                      {effectiveMode === 'format' || !isoInfo ? (
+                        <span className="chip border-brand/35! bg-brand/10! text-brand!">
+                          {t.os.usbModeFormat}
+                        </span>
+                      ) : (
+                        <span className="chip border-brand/35! bg-brand/10! text-brand!" dir="ltr">
+                          {isoInfo.name}
+                        </span>
+                      )}
                       <ArrowRight size={13} className="shrink-0 text-faint rtl:rotate-180" />
                       <span className="chip" dir="ltr">
                         #{selectedDrive.number} · {selectedDrive.model || 'USB'}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-faint">
-                      <span>{windowsIso ? t.os.usbWindowsNote : t.os.usbRawNote}</span>
-                      <span dir="ltr">
-                        {t.os.usbRequired.replace('{size}', formatBytes(requiredBytes))}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="chip border-brand/35! bg-brand/10! text-brand!">
+                        {effectiveMode ? modeLabel(effectiveMode) : ''}
                       </span>
-                      {driveTooSmall ? (
-                        <span className="font-medium text-bad">{t.os.usbTooSmall}</span>
+                      {effectiveMode && effectiveMode !== 'raw' ? (
+                        <>
+                          <span className="chip" dir="ltr">
+                            {partitionScheme.toUpperCase()}
+                          </span>
+                          {effectiveMode !== 'format' ? (
+                            <span className="chip" dir="ltr">
+                              {targetSystem.toUpperCase()}
+                            </span>
+                          ) : null}
+                          <span className="chip" dir="ltr">
+                            {fileSystem === 'exfat' ? 'exFAT' : fileSystem.toUpperCase()}
+                          </span>
+                          <span className="chip" dir="ltr">
+                            {volumeLabel.trim() || USB_DEFAULT_LABEL}
+                          </span>
+                        </>
                       ) : null}
                     </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-faint">
+                      <span>{modeNote}</span>
+                      {requiredBytes > 0 ? (
+                        <span dir="ltr">
+                          {t.os.usbRequired.replace('{size}', formatBytes(requiredBytes))}
+                        </span>
+                      ) : null}
+                      {driveTooSmall ? <span className="font-medium text-bad">{t.os.usbTooSmall}</span> : null}
+                    </div>
+                    {fat32LimitHit ? (
+                      <div className="text-[10px] font-medium text-bad">{t.os.usbFat32Limit}</div>
+                    ) : null}
                     <div className="flex flex-wrap items-end gap-2">
                       <label className="min-w-[220px] flex-1">
                         <span className="mb-1 block text-[10px] text-faint">
@@ -786,7 +1387,11 @@ export function OsUsbPage(): React.JSX.Element {
                         ) : (
                           <Usb size={14} />
                         )}
-                        {starting ? t.os.usbCreating : t.os.usbCreate}
+                        {starting
+                          ? t.os.usbCreating
+                          : effectiveMode === 'format'
+                            ? t.os.usbFormatButton
+                            : t.os.usbCreate}
                       </button>
                     </div>
                     <div className="flex items-start gap-1.5 text-[10px] text-faint">
@@ -795,7 +1400,11 @@ export function OsUsbPage(): React.JSX.Element {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-faint">{t.os.isoEmpty}</p>
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-faint">
+                    {!selectedDrive && (isoInfo || effectiveMode === 'format')
+                      ? t.os.usbPickDriveFirst
+                      : t.os.usbOptionsNeedIso}
+                  </p>
                 )}
               </div>
 
@@ -844,18 +1453,48 @@ export function OsUsbPage(): React.JSX.Element {
                           )}
                         >
                           {job.phase === 'done'
-                            ? t.os.usbDone
+                            ? job.mode === 'format'
+                              ? t.os.usbFormatDone
+                              : t.os.usbDone
                             : job.phase === 'error'
                               ? t.os.usbFailed
                               : t.os.usbPhase[job.phase]}
                         </span>
                         <span className="chip" dir="ltr">
-                          {job.mode === 'windows' ? 'Windows' : 'DD'}
+                          {modeLabel(job.mode)}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate text-[10px] text-faint" dir="ltr" title={job.isoName}>
-                        {job.isoName} → #{job.diskNumber} {job.driveLabel}
+                      <div
+                        className="mt-0.5 truncate text-[10px] text-faint"
+                        dir="ltr"
+                        title={job.isoName || job.volumeLabel || ''}
+                      >
+                        {job.mode === 'format'
+                          ? `#${job.diskNumber} ${job.driveLabel}`
+                          : `${job.isoName} → #${job.diskNumber} ${job.driveLabel}`}
                       </div>
+                      {job.mode !== 'raw' && job.fileSystem ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {job.partitionScheme ? (
+                            <span className="chip" dir="ltr">
+                              {job.partitionScheme.toUpperCase()}
+                            </span>
+                          ) : null}
+                          {job.mode !== 'format' && job.targetSystem ? (
+                            <span className="chip" dir="ltr">
+                              {job.targetSystem.toUpperCase()}
+                            </span>
+                          ) : null}
+                          <span className="chip" dir="ltr">
+                            {job.fileSystem === 'exfat' ? 'exFAT' : job.fileSystem.toUpperCase()}
+                          </span>
+                          {job.volumeLabel ? (
+                            <span className="chip" dir="ltr">
+                              {job.volumeLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                     {jobActive ? (
                       <button
@@ -869,7 +1508,7 @@ export function OsUsbPage(): React.JSX.Element {
                     ) : null}
                   </div>
 
-                  {job.phase !== 'done' && job.phase !== 'error' ? (
+                  {job.phase !== 'done' && job.phase !== 'error' && job.phase !== 'canceled' ? (
                     <div className="mt-3">
                       <div className="h-2 overflow-hidden rounded-full bg-elev2">
                         <div
@@ -895,7 +1534,9 @@ export function OsUsbPage(): React.JSX.Element {
                   ) : null}
 
                   {job.phase === 'done' ? (
-                    <p className="mt-2 text-[10.5px] leading-relaxed text-muted">{t.os.usbDoneHint}</p>
+                    <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+                      {job.mode === 'format' ? t.os.usbFormatDoneHint : t.os.usbDoneHint}
+                    </p>
                   ) : null}
                   {job.phase === 'error' ? (
                     <p className="mt-2 text-[10.5px] leading-relaxed text-bad">
