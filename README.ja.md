@@ -197,24 +197,24 @@ Asura Scans を検索し、タイトルを開いてチャプターを閲覧し�
 <a id="download"></a>
 ## ダウンロード
 
-v1.0.76 のファイルを直接ダウンロードできます。新しいリリースとすべてのファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) にあります。
+v1.0.77 のファイルを直接ダウンロードできます。新しいリリースとすべてのファイルは [Releases ページ](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) にあります。
 
 | 対応 OS / プラットフォーム | ファイル | 説明 |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.76-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76-x64.exe) | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
-| Windows (Arm64) | [Pulse-Setup-1.0.76-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76-arm64.exe) | Windows on Arm 向けインストーラー（x64 と同じ機能） |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.76.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76.exe) | x64 と Arm64 の両方に対応するユニバーサルインストーラー |
-| Windows (x64) | [Pulse-Portable-1.0.76-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76-x64.exe) | インストール不要のポータブルビルド |
-| Windows (Arm64) | [Pulse-Portable-1.0.76-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76-arm64.exe) | Windows on Arm 向けのインストール不要のポータブルビルド |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.76.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76.exe) | 両アーキテクチャ向けのユニバーサルポータブルビルド |
-| Linux (x86_64) | [Pulse-1.0.76-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-x86_64.AppImage) | Arch を含むほとんどのディストリビューションで動作する AppImage |
-| Linux (x86_64) | [Pulse-1.0.76-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-x86_64.AppImage.zsync) | AppImageUpdate と AppManager 用の更新メタデータ |
-| Linux (x86_64) | [Pulse-1.0.76-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-amd64.deb) | Debian と Ubuntu 用パッケージ |
-| macOS (Universal) | [Pulse-1.0.76-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-macos-universal.dmg) | Apple Silicon と Intel 向けのユニバーサル DMG。Pulse を Applications にドラッグ |
-| macOS (Universal) | [Pulse-1.0.76-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-macos-universal.zip) | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
-| Android | [Pulse-1.0.76-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-android.apk) | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.76.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Chrome-Extension-1.0.76.zip) | ブラウザ統合。展開後に unpacked で読み込む |
-| Firefox | [Pulse-Firefox-Extension-1.0.76.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Firefox-Extension-1.0.76.zip) | ブラウザ統合。`about:debugging` から一時的に読み込む |
+| Windows (x64) | [Pulse-Setup-1.0.77-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Setup-1.0.77-x64.exe) | スタートメニューとデスクトップのショートカットを作成するインストーラー。自動起動はオプション |
+| Windows (Arm64) | [Pulse-Setup-1.0.77-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Setup-1.0.77-arm64.exe) | Windows on Arm 向けインストーラー（x64 と同じ機能） |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.77.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Setup-1.0.77.exe) | x64 と Arm64 の両方に対応するユニバーサルインストーラー |
+| Windows (x64) | [Pulse-Portable-1.0.77-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Portable-1.0.77-x64.exe) | インストール不要のポータブルビルド |
+| Windows (Arm64) | [Pulse-Portable-1.0.77-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Portable-1.0.77-arm64.exe) | Windows on Arm 向けのインストール不要のポータブルビルド |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.77.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Portable-1.0.77.exe) | 両アーキテクチャ向けのユニバーサルポータブルビルド |
+| Linux (x86_64) | [Pulse-1.0.77-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-x86_64.AppImage) | Arch を含むほとんどのディストリビューションで動作する AppImage |
+| Linux (x86_64) | [Pulse-1.0.77-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-x86_64.AppImage.zsync) | AppImageUpdate と AppManager 用の更新メタデータ |
+| Linux (x86_64) | [Pulse-1.0.77-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-amd64.deb) | Debian と Ubuntu 用パッケージ |
+| macOS (Universal) | [Pulse-1.0.77-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-macos-universal.dmg) | Apple Silicon と Intel 向けのユニバーサル DMG。Pulse を Applications にドラッグ |
+| macOS (Universal) | [Pulse-1.0.77-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-macos-universal.zip) | DMG インストーラーを含まないユニバーサルアプリのアーカイブ |
+| Android | [Pulse-1.0.77-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-1.0.77-android.apk) | 直接ダウンロード用のネイティブ Android アプリ。サイドロードしてインストール |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.77.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Chrome-Extension-1.0.77.zip) | ブラウザ統合。展開後に unpacked で読み込む |
+| Firefox | [Pulse-Firefox-Extension-1.0.77.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.77/Pulse-Firefox-Extension-1.0.77.zip) | ブラウザ統合。`about:debugging` から一時的に読み込む |
 
 **注意事項**
 
