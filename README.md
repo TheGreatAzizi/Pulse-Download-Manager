@@ -193,24 +193,24 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 
 ## Download
 
-Direct downloads for release v1.0.75. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
+Direct downloads for release v1.0.76. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
 | Platform | File | Description |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
-| Windows (Arm64) | [Pulse-Setup-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75-arm64.exe) | Installer for Windows on Arm with the same features |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Setup-1.0.75.exe) | Universal installer for both architectures |
-| Windows (x64) | [Pulse-Portable-1.0.75-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-x64.exe) | Portable build, no installation required |
-| Windows (Arm64) | [Pulse-Portable-1.0.75-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75-arm64.exe) | Portable build for Windows on Arm, no installation required |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.75.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Portable-1.0.75.exe) | Universal portable build for both architectures |
-| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage) | AppImage for most distributions, including Arch |
-| Linux (x86_64) | [Pulse-1.0.75-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
-| Linux (x86_64) | [Pulse-1.0.75-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-amd64.deb) | Debian and Ubuntu package |
-| macOS (Universal) | [Pulse-1.0.75-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
-| macOS (Universal) | [Pulse-1.0.75-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-macos-universal.zip) | Universal app archive without the DMG installer |
-| Android | [Pulse-1.0.75-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-1.0.75-android.apk) | Native Android app for direct downloads, sideload to install |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Chrome-Extension-1.0.75.zip) | Browser extension, load unpacked after extracting |
-| Firefox | [Pulse-Firefox-Extension-1.0.75.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.75/Pulse-Firefox-Extension-1.0.75.zip) | Browser extension, load temporarily from `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.76-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
+| Windows (Arm64) | [Pulse-Setup-1.0.76-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76-arm64.exe) | Installer for Windows on Arm with the same features |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.76.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Setup-1.0.76.exe) | Universal installer for both architectures |
+| Windows (x64) | [Pulse-Portable-1.0.76-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76-x64.exe) | Portable build, no installation required |
+| Windows (Arm64) | [Pulse-Portable-1.0.76-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76-arm64.exe) | Portable build for Windows on Arm, no installation required |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.76.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Portable-1.0.76.exe) | Universal portable build for both architectures |
+| Linux (x86_64) | [Pulse-1.0.76-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-x86_64.AppImage) | AppImage for most distributions, including Arch |
+| Linux (x86_64) | [Pulse-1.0.76-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
+| Linux (x86_64) | [Pulse-1.0.76-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-amd64.deb) | Debian and Ubuntu package |
+| macOS (Universal) | [Pulse-1.0.76-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
+| macOS (Universal) | [Pulse-1.0.76-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-macos-universal.zip) | Universal app archive without the DMG installer |
+| Android | [Pulse-1.0.76-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-1.0.76-android.apk) | Native Android app for direct downloads, sideload to install |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.76.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Chrome-Extension-1.0.76.zip) | Browser extension, load unpacked after extracting |
+| Firefox | [Pulse-Firefox-Extension-1.0.76.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.76/Pulse-Firefox-Extension-1.0.76.zip) | Browser extension, load temporarily from `about:debugging` |
 
 **Notes**
 
