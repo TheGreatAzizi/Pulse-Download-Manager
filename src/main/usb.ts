@@ -78,7 +78,7 @@ const LIST_SCRIPT = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $ErrorActionPreference = 'Stop'
 $out = @()
 foreach ($d in @(Get-Disk | Where-Object { $_.BusType -eq 'USB' -and -not $_.IsSystem -and -not $_.IsBoot -and -not $_.IsOffline -and $_.Size -gt 0 })) {
-  $pd = Get-PhysicalDisk -Number $d.Number -ErrorAction SilentlyContinue | Select-Object -First 1
+  $pd = Get-PhysicalDisk -DeviceNumber $d.Number -ErrorAction SilentlyContinue | Select-Object -First 1
   $media = ''
   if ($pd) { $media = [string]$pd.MediaType }
   $vols = @()

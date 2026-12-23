@@ -101,6 +101,22 @@ test('listWindowsImages rejects empty and missing paths', async () => {
 })
 
 test(
+  'getUsbSupport runs the disk listing script without PowerShell errors',
+  { skip: !isWindows ? 'Windows only' : false },
+  async () => {
+    const support = await mod.getUsbSupport(true)
+    assert.equal(support.supported, true)
+    assert.equal(support.error, undefined)
+    assert.ok(Array.isArray(support.drives))
+    for (const drive of support.drives) {
+      assert.ok(Number.isInteger(drive.number))
+      assert.ok(drive.busType)
+      assert.ok(Array.isArray(drive.volumes))
+    }
+  }
+)
+
+test(
   'listWindowsImages lists real WIM editions from a mounted ISO without elevation',
   { skip: !isWindows ? 'Windows only' : false },
   async () => {
