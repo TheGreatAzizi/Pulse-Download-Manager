@@ -43,6 +43,9 @@ import type {
   UsbChecksumAlgorithm,
   UsbJobState,
   UsbSupport,
+  UsbWindowsImage,
+  UsbWindowsLookupInput,
+  UsbWindowsLookupResult,
   YtdlpUpdateInfo,
   YoutubeProbe
 } from '../shared/types'
@@ -179,6 +182,10 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.usbChecksum, path, algorithm) as Promise<ImageChecksumResult>,
   usbSupport: (includeHdd?: boolean) =>
     ipcRenderer.invoke(IP.usbSupport, includeHdd === true) as Promise<UsbSupport>,
+  usbWindowsImages: (path: string) =>
+    ipcRenderer.invoke(IP.usbWindowsImages, path) as Promise<UsbWindowsImage[]>,
+  usbWindowsLookup: (input: UsbWindowsLookupInput) =>
+    ipcRenderer.invoke(IP.usbWindowsLookup, input) as Promise<UsbWindowsLookupResult>,
   usbCreate: (input: UsbCreateInput) =>
     ipcRenderer.invoke(IP.usbCreate, input) as Promise<UsbJobState>,
   usbJob: (id: string) => ipcRenderer.invoke(IP.usbJob, id) as Promise<UsbJobState | null>,

@@ -83,6 +83,49 @@ function trimLabel(value: string): string {
   return value.replace(/\0/g, '').trim()
 }
 
+const SYSLINUX_CONFIGS = new Set([
+  'ISOLINUX.CFG',
+  'SYSLINUX.CFG',
+  'EXTLINUX.CONF',
+  'TXT.CFG',
+  'LIVE.CFG',
+  'MENU.CFG'
+])
+
+function isSyslinuxConfig(name: string): boolean {
+  return SYSLINUX_CONFIGS.has(name.toUpperCase())
+}
+
+function persistenceFor(entries: Map<string, IsoEntry>, isWindows: boolean): IsoInfo['persistence'] {
+  if (isWindows) return undefined
+  let casper = false
+  let grub2 = false
+  let syslinux = false
+  let reactos = false
+  let kolibri = false
+  for (const path of entries.keys()) {
+    if (path.startsWith('CASPER/')) casper = true
+    if (path.startsWith('BOOT/GRUB/I386-PC/') || path.startsWith('BOOT/GRUB2/I386-PC/')) {
+      grub2 = true
+    }
+    const base = path.slice(path.lastIndexOf('/') + 1)
+    if (isSyslinuxConfig(base) || base === 'ISOLINUX.BIN' || base === 'SYSLINUX.BIN') {
+      syslinux = true
+    }
+    if (base === 'SETUPLDR.SYS' || base === 'FREELDR.SYS') reactos = true
+    if (base === 'KOLIBRI.IMG') kolibri = true
+  }
+  if (reactos || kolibri || !(grub2 || syslinux)) return undefined
+  return casper ? 'casper' : 'debian'
+}
+
+const RH8_LABEL =
+  /^(?:AlmaLinux-[8-9]|Fedora.*-3[3-9]|CentOS.*-[8-9]|Circle.*-[8-9]|OL-[8-9]|RHEL-[8-9]|Rocky-[8-9]|MIRACLE-LINUX-[8-9])/
+
+function isRh8Derivative(label?: string): boolean {
+  return Boolean(label && RH8_LABEL.test(label))
+}
+
 function nameLooksLikeWindows(fileName: string): boolean {
   const lower = fileName.toLowerCase()
   return (
@@ -259,6 +302,7 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
     const probe = rawProbe(header)
     const isHybrid = probe.mbrSignature && probe.hasPartitions
     const install = wim ?? esd
+    const persistence = persistenceFor(entries, isWindows)
     return {
       ...base,
       volumeLabel,
@@ -270,7 +314,9 @@ export async function inspectIso(filePath: string): Promise<IsoInfo> {
       detection: 'contents',
       mediaKind: 'iso',
       bootable: isWindows || isUefi || isBios || isHybrid,
-      isHybrid
+      isHybrid,
+      ...(persistence ? { persistence } : {}),
+      ...(isRh8Derivative(volumeLabel) ? { rh8Derivative: true } : {})
     }
   } catch {
     return {

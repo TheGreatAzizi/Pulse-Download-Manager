@@ -156,7 +156,7 @@
         <div class="card reveal" data-new-os>
           <div class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="14" rx="2.5"/><path d="M9 7V3h6v4M12 12v4m-2-2h4"/></svg></div>
           <h3>Операционные системы и загрузочный USB</h3>
-          <p>Просматривайте актуальный каталог дистрибутивов Linux и Windows 11 с рекомендуемым Parch Linux на базе Arch. Скачивайте официальные ISO через Pulse и записывайте их на USB-накопитель в Windows; в macOS и Linux можно скачивать образы, но запись USB пока доступна только в Windows.</p>
+          <p>Просматривайте актуальный каталог дистрибутивов Linux, а также Windows 11 и 10 с рекомендуемым Parch Linux на базе Arch. Автоматически находите официальные ссылки на ISO Windows с повторами и скачивайте ISO через Pulse. В Windows проверяйте образы, контрольные суммы и создавайте загрузочные USB в режимах DD, установки Windows, копирования ISO с необязательным постоянным хранилищем ext4, Windows To Go и только форматирования, включая загрузку через UEFI:NTFS; в macOS и Linux можно скачивать образы, но запись USB пока доступна только в Windows.</p>
         </div>
         <div class="card reveal" data-new-os>
           <div class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></div>
@@ -229,7 +229,7 @@
               </tr>
               <tr>
                 <th scope="row">Каталог ОС и загрузочная USB</th>
-                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Каталог дистрибутивов Linux, включая Parch Linux (на базе Arch, рекомендуется; рекомендуется KDE Plasma, также доступны GNOME, XFCE и Hyprland), и Windows 11. Записывает загрузочные USB-накопители только в Windows с проверкой съёмных дисков и подтверждением ERASE; macOS и Linux могут только скачивать ISO.</p></td>
+                <td class="cmp-pulse"><span class="cmp-state yes">Встроено</span><p>Каталог дистрибутивов Linux, включая Parch Linux (на базе Arch, рекомендуется; рекомендуется KDE Plasma, также доступны GNOME, XFCE и Hyprland), а также Windows 11 и 10. Встроенный поиск Fido находит официальные ссылки на ISO Windows с повторами; встроенный wimlib показывает редакции Windows из ISO без прав администратора; встроенный e2fsprogs добавляет постоянное хранилище ext4 для поддерживаемых live-ISO Linux; встроенный UEFI:NTFS позволяет UEFI загружаться с NTFS или exFAT. Записывает загрузочные USB-накопители только в Windows с проверкой съёмных дисков, подтверждением ERASE и режимами установки Windows, Windows To Go и UEFI:NTFS; macOS и Linux могут только скачивать ISO.</p></td>
                 <td><span class="cmp-state no">Не указано</span><p>Менеджер загрузок HTTP(S) и перехвата из браузера; каталог ОС или запись загрузочной USB в документированных функциях не указаны.</p></td>
                 <td><span class="cmp-state no">Не указано</span><p>Менеджер загрузок с BitTorrent и медиаинструментами; каталог ОС или запись загрузочной USB в документированных функциях не указаны.</p></td>
               </tr>
@@ -341,7 +341,7 @@
         <div class="card reveal"><h3><a href="docs/#extension">Расширение браузера</a></h3><p>Отправляйте загрузки из Chrome, Edge или Firefox в Pulse и захватывайте потоки в один клик.</p><p style="margin-top:14px"><a class="more" href="docs/#extension">Открыть руководство →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#multi-network">Многоканальные загрузки</a></h3><p>Распределяйте загрузки между адаптерами и выбирайте подходящий прокси для вашего подключения.</p><p style="margin-top:14px"><a class="more" href="docs/#multi-network">Открыть руководство →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#troubleshooting">Устранение неполадок</a></h3><p>Исправьте проверки на бота в YouTube, отключение расширения, блокировку Gatekeeper и низкую скорость.</p><p style="margin-top:14px"><a class="more" href="docs/#troubleshooting">Открыть руководство →</a></p></div>
-        <div class="card reveal"><h3><a href="docs/#os-usb">Операционные системы и USB</a></h3><p>Выберите ISO, скачайте его через Pulse и создайте загрузочный USB в Windows; все ограничения описаны подробно.</p><p style="margin-top:14px"><a class="more" href="docs/#os-usb">Открыть руководство →</a></p></div>
+        <div class="card reveal"><h3><a href="docs/#os-usb">Операционные системы и USB</a></h3><p>Выберите ISO или найдите официальный образ Windows, скачайте его через Pulse и создайте загрузочный USB в Windows с постоянным хранилищем, Windows To Go и UEFI:NTFS; все ограничения описаны подробно.</p><p style="margin-top:14px"><a class="more" href="docs/#os-usb">Открыть руководство →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#shutdown">Выключение после загрузок</a></h3><p>Включите однократное выключение, проверьте обратный отсчёт и узнайте, что его отменяет.</p><p style="margin-top:14px"><a class="more" href="docs/#shutdown">Открыть руководство →</a></p></div>
       </div>
     </div>

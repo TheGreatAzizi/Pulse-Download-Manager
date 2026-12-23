@@ -17,18 +17,33 @@ import type {
   UsbPartitionScheme,
   UsbSupport,
   UsbTargetSystem,
+  UsbWindowsImage,
+  UsbWindowsLookupInput,
+  UsbWindowsLookupResult,
   UsbWriteMode
 } from '@shared/types'
 import {
+  computeUsbLayout,
   isUsbTargetCombinationValid,
+  needsUefiNtfsPartition,
+  requiresUefiNtfs,
   sanitizeVolumeLabel,
   USB_CLUSTER_SIZES,
   USB_DEFAULT_LABEL,
   USB_FAT32_MAX_BYTES,
   USB_IMAGE_EXTENSION,
   USB_LABEL_LIMITS,
-  usbPartitionMaxBytes,
-  usbRequiredBytes
+  USB_PERSISTENCE_MAX_MB,
+  USB_PERSISTENCE_MIN_MB,
+  USB_UEFI_NTFS_SHA256,
+  USB_UEFI_NTFS_SIZE,
+  WINDOWS_LOOKUP_ARCHES,
+  WINDOWS_LOOKUP_EDITIONS_BY_VERSION,
+  WINDOWS_LOOKUP_LANGUAGES,
+  WINDOWS_LOOKUP_VERSIONS,
+  usbMinimumDriveBytes,
+  usbRequiredBytes,
+  type UsbLayout
 } from '@shared/usb'
 import { inspectIso } from './iso'
 
@@ -37,6 +52,10 @@ type Emit = (event: MainEvent) => void
 const TERMINAL: UsbJobPhase[] = ['done', 'error', 'canceled']
 const isTerminal = (phase: UsbJobPhase): boolean => TERMINAL.includes(phase)
 const CHECKSUM_ALGORITHMS: UsbChecksumAlgorithm[] = ['sha256', 'sha1', 'sha512', 'md5']
+const WINDOWS_IMAGE_CACHE_TTL = 5 * 60 * 1000
+const WIMLIB_READ_TIMEOUT = 120000
+const FIDO_LOOKUP_TIMEOUT = 50000
+const FIDO_LOOKUP_ATTEMPTS = 3
 
 const jobs = new Map<string, UsbJobState>()
 let activeJobId: string | null = null
@@ -104,7 +123,7 @@ try {
 }
 `
 
-const WRITE_SCRIPT = `param([Parameter(Mandatory = $true)][string]$JobDir)
+﻿const WRITE_SCRIPT = String.raw`param([Parameter(Mandatory = $true)][string]$JobDir)
 $ErrorActionPreference = 'Stop'
 $statusPath = Join-Path $JobDir 'status.json'
 $cancelPath = Join-Path $JobDir 'cancel'
@@ -148,7 +167,7 @@ function Test-BadBlocks([int]$passes) {
   $script:written = 0
   $script:badBlocks = 0
   $buffer = [byte[]]::new($chunk)
-  $device = "\\\\.\\PhysicalDrive" + $disk.Number
+  $device = "\\.\PhysicalDrive" + $disk.Number
   for ($pass = 1; $pass -le $passes; $pass += 1) {
     $stream = [IO.FileStream]::new($device, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite, 4194304, [IO.FileOptions]::SequentialScan)
     try {
@@ -215,9 +234,148 @@ function Copy-FileProgress([string]$srcPath, [string]$destPath) {
     } finally { $dst.Dispose() }
   } finally { $src.Dispose() }
 }
+function Write-RawImage([long]$offset, [long]$maxSize, [string]$sourcePath) {
+  if (-not (Test-Path -LiteralPath $sourcePath)) { throw ('Required helper file is missing: ' + $sourcePath) }
+  $sector = [long]$disk.LogicalSectorSize
+  if ($sector -le 0) { $sector = 512 }
+  $src = [IO.File]::Open($sourcePath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+  $dst = $null
+  try {
+    $srcLen = [long]$src.Length
+    if ($maxSize -gt 0 -and $srcLen -gt $maxSize) { throw ('A raw image is larger than its partition: ' + $sourcePath) }
+    $aligned = $srcLen
+    $rem = $aligned % $sector
+    if ($rem -ne 0) { $aligned += ($sector - $rem) }
+    if ($maxSize -gt 0 -and $aligned -gt $maxSize) { $aligned = $srcLen }
+    $device = "\\.\PhysicalDrive" + $disk.Number
+    $dst = [IO.FileStream]::new($device, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite, 4194304)
+    [void]$dst.Seek($offset, [IO.SeekOrigin]::Begin)
+    $buffer = [byte[]]::new(4194304)
+    $done = [long]0
+    while ($done -lt $aligned) {
+      Stop-Canceled
+      $want = [int][Math]::Min([long]$buffer.Length, $aligned - $done)
+      if ($done -lt $srcLen) {
+        $toRead = [int][Math]::Min([long]$want, $srcLen - $done)
+        $read = $src.Read($buffer, 0, $toRead)
+        if ($read -le 0) { throw 'Unexpected end of a raw image file.' }
+        if ($read -lt $want) { [Array]::Clear($buffer, $read, $want - $read) }
+      } else {
+        [Array]::Clear($buffer, 0, $want)
+      }
+      $dst.Write($buffer, 0, $want)
+      $done += $want
+    }
+    $dst.Flush($true)
+  } finally {
+    if ($dst) { $dst.Dispose() }
+    $src.Dispose()
+  }
+}
+function Replace-InTokenData([string]$file, [string]$token, [string]$find, [string]$repl) {
+  if (-not $file -or -not $token -or -not $find) { return $false }
+  if ($find -ceq $repl) { return $false }
+  if (-not (Test-Path -LiteralPath $file)) { return $false }
+  try {
+    $bytes = [IO.File]::ReadAllBytes($file)
+    if ($bytes.Length -eq 0) { return $false }
+    $encoding = $null
+    $skip = 0
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+      $encoding = New-Object System.Text.UTF8Encoding($true)
+      $skip = 3
+    } elseif ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) {
+      $encoding = New-Object System.Text.UnicodeEncoding($false, $true)
+      $skip = 2
+    } else {
+      $encoding = New-Object System.Text.UTF8Encoding($false)
+    }
+    $text = $encoding.GetString($bytes, $skip, $bytes.Length - $skip)
+    $lines = $text.Split([char]10)
+    $pattern = '^(?<pre>[ \t]*)(?<tok>' + [regex]::Escape($token) + ')(?<ws>[ \t]+)(?<rest>.*)$'
+    $changed = $false
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($rawLine in $lines) {
+      $line = $rawLine.Replace([string][char]13, '')
+      $m = [regex]::Match($line, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+      if (-not $m.Success) { $out.Add($line); continue }
+      $rest = $m.Groups['rest'].Value
+      $idx = 0
+      $count = 0
+      $sb = New-Object System.Text.StringBuilder
+      while ($count -lt 4) {
+        $pos = $rest.IndexOf($find, $idx, [StringComparison]::Ordinal)
+        if ($pos -lt 0) { break }
+        [void]$sb.Append($rest.Substring($idx, $pos - $idx))
+        [void]$sb.Append($repl)
+        $idx = $pos + $find.Length
+        $count += 1
+      }
+      if ($count -eq 0) { $out.Add($line); continue }
+      [void]$sb.Append($rest.Substring($idx))
+      $out.Add($m.Groups['pre'].Value + $m.Groups['tok'].Value + $m.Groups['ws'].Value + $sb.ToString())
+      $changed = $true
+    }
+    if (-not $changed) { return $false }
+    [IO.File]::WriteAllText($file, ($out -join [string][char]10), $encoding)
+    return $true
+  } catch {
+    return $false
+  }
+}
+function Invoke-FixConfig([string]$path, [string]$rel) {
+  $base = [IO.Path]::GetFileName($rel)
+  $baseLower = $base.ToLowerInvariant()
+  $dir = [IO.Path]::GetDirectoryName($rel)
+  if (-not $dir) { $dir = '' }
+  $syslinuxNames = @('isolinux.cfg', 'syslinux.cfg', 'extlinux.conf', 'txt.cfg', 'live.cfg')
+  $isSyslinux = ($syslinuxNames -contains $baseLower)
+  $isCfg = $baseLower.EndsWith('.cfg') -or $isSyslinux
+  $isGrub = (@('grub.cfg', 'loopback.cfg') -contains $baseLower)
+  $isMenu = ($baseLower -eq 'menu.cfg')
+  $isConf = ($dir -ieq 'loader\entries') -and $baseLower.EndsWith('.conf') -and $base.Length -gt 4
+  if (-not ($isCfg -or $isConf -or $isGrub -or $isMenu -or $isSyslinux)) { return }
+  $appendToken = 'append'
+  if ($isGrub) { $appendToken = 'linux' }
+  if ($persistenceOn -and ($isGrub -or $isMenu -or $isSyslinux)) {
+    if (Replace-InTokenData $path $appendToken 'file=/cdrom/preseed' 'persistent file=/cdrom/preseed') {
+      if ($isGrub) { [void](Replace-InTokenData $path 'linux' 'maybe-ubiquity' '') }
+    } elseif (Replace-InTokenData $path $appendToken 'boot=casper' 'boot=casper persistent') {
+    } elseif (Replace-InTokenData $path 'linux' '/casper/vmlinuz' '/casper/vmlinuz persistent') {
+    } elseif (Replace-InTokenData $path 'kernel' '/casper/vmlinuz' '/casper/vmlinuz persistent') {
+    } elseif (Replace-InTokenData $path $appendToken 'boot=live' 'boot=live persistence') {
+    }
+  }
+  if ($isCfg -or $isConf) {
+    $isoLabel = ([string]$job.isoLabel) -replace ' ', '\x20'
+    $usbLabel = ([string]$job.volumeLabel) -replace ' ', '\x20'
+    if ($isoLabel -and $usbLabel) {
+      $tokens = @('options', 'append', 'linux', 'linuxefi', '$linux', 'search', 'for')
+      foreach ($t in $tokens) {
+        [void](Replace-InTokenData $path $t $isoLabel $usbLabel)
+      }
+      if ([bool]$job.rh8Derivative -and ([string]$job.isoPath -notmatch '(?i)netinst')) {
+        foreach ($t in $tokens) {
+          [void](Replace-InTokenData $path $t 'inst.stage2' 'inst.repo')
+        }
+      }
+    }
+  }
+  if ($isGrub) {
+    $isoRaw = [string]$job.isoLabel
+    $usbRaw = [string]$job.volumeLabel
+    if ($isoRaw -and $usbRaw) {
+      [void](Replace-InTokenData $path 'set' ('cd9660:/dev/iso9660/' + $isoRaw) ('msdosfs:/dev/msdosfs/' + $usbRaw))
+    }
+  }
+  if ($isSyslinux -and $dir -ieq 'efi\boot' -and $baseLower -eq 'isolinux.cfg') {
+    $sibling = Join-Path (Split-Path -Parent $path) 'syslinux.cfg'
+    if (-not (Test-Path -LiteralPath $sibling)) { Copy-Item -LiteralPath $path -Destination $sibling -Force }
+  }
+}
 function Add-Extras([string]$driveLetter) {
   if (-not [bool]$job.createExtras) { return }
-  $root = $driveLetter + ":\\"
+  $root = $driveLetter + ":\"
   $label = [string]$job.volumeLabel
   $icon = [string]$job.extrasIconPath
   $lines = @('[autorun]')
@@ -229,7 +387,6 @@ function Add-Extras([string]$driveLetter) {
   $crlf = [string][char]13 + [string][char]10
   [IO.File]::WriteAllText((Join-Path $root 'autorun.inf'), (($lines -join $crlf) + $crlf), [Text.Encoding]::ASCII)
 }
-
 try {
   $job = Get-Content -Raw -LiteralPath (Join-Path $JobDir 'job.json') | ConvertFrom-Json
   $mode = [string]$job.mode
@@ -256,7 +413,7 @@ try {
       $script:total = [long]$src.Length
       $script:written = 0
       Write-Status 'writing' 0 $script:total '' ''
-      $device = "\\\\.\\PhysicalDrive" + $disk.Number
+      $device = "\\.\PhysicalDrive" + $disk.Number
       $dst = [IO.FileStream]::new($device, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::None, 4194304)
       try {
         $buffer = [byte[]]::new(4194304)
@@ -280,7 +437,7 @@ try {
     exit 0
   }
 
-  if ($mode -ne 'windows' -and $mode -ne 'extract' -and $mode -ne 'format') { Fail 'Unknown USB writing mode.' }
+  if ($mode -ne 'windows' -and $mode -ne 'extract' -and $mode -ne 'wtg' -and $mode -ne 'format') { Fail 'Unknown USB writing mode.' }
 
   Write-Status 'preparing' 0 $script:total 'Clearing the USB drive' ''
   Clear-UsbDisk
@@ -296,88 +453,256 @@ try {
   $label = [string]$job.volumeLabel
   $cluster = [int]$job.clusterSize
   $quick = [bool]$job.quickFormat
-  $reserve = 4194304
-  if ($scheme -eq 'gpt') { $reserve = 16777216 }
-  $usable = [long]$disk.Size - $reserve
-  $maxPart = [long]([Math]::Floor($usable / 1MB) * 1MB)
-  if ($fs -eq 'fat32' -and $maxPart -gt 34359738368) { $maxPart = [long]34359738368 }
-  if ($maxPart -lt 1048576) { Fail 'The USB drive is too small.' }
-  if ([long]$job.requiredBytes -gt $maxPart) {
-    if ($fs -eq 'fat32' -and [long]$job.requiredBytes -gt 34359738368) {
-      Fail 'This image needs more than the 32 GB FAT32 limit. Choose NTFS or exFAT, or switch to DD mode.'
-    }
-    Fail 'The USB drive is too small for this image.'
-  }
+  $layout = @($job.layout)
+  if ($layout.Count -eq 0) { Fail 'The partition layout is missing.' }
   Write-Status 'preparing' 0 $script:total ("Initializing " + $scheme.ToUpper() + " partition table") ''
   if ($scheme -eq 'gpt') {
     Initialize-Disk -Number $disk.Number -PartitionStyle GPT -Confirm:$false | Out-Null
   } else {
     Initialize-Disk -Number $disk.Number -PartitionStyle MBR -Confirm:$false | Out-Null
   }
-  $partArgs = @{ DiskNumber = $disk.Number; Size = $maxPart; AssignDriveLetter = $true }
-  if ($scheme -eq 'mbr') { $partArgs['IsActive'] = $true }
-  $part = New-Partition @partArgs
-  $letter = [string]$part.DriveLetter
-  if (-not $letter) {
-    Start-Sleep -Milliseconds 800
-    $part = Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter } | Select-Object -First 1
-    if ($part) { $letter = [string]$part.DriveLetter }
+  $letters = @{}
+  foreach ($spec in $layout) {
+    Stop-Canceled
+    $role = [string]$spec.role
+    $pArgs = @{ DiskNumber = $disk.Number; Offset = [long]$spec.offset; Size = [long]$spec.size }
+    if ([bool]$spec.driveLetter) { $pArgs['AssignDriveLetter'] = $true }
+    $part = New-Partition @pArgs
+    $pnum = [int]$part.PartitionNumber
+    $setArgs = @{ DiskNumber = $disk.Number; PartitionNumber = $pnum; Confirm = $false }
+    $hasSet = $false
+    if ($scheme -eq 'mbr' -and $null -ne $spec.mbrType) { $setArgs['MbrType'] = [uint16]$spec.mbrType; $hasSet = $true }
+    if ($scheme -eq 'gpt' -and $spec.gptType) { $setArgs['GptType'] = [string]$spec.gptType; $hasSet = $true }
+    if ([bool]$spec.noDefaultDriveLetter) { $setArgs['NoDefaultDriveLetter'] = $true; $hasSet = $true }
+    if ([bool]$spec.active -and $scheme -eq 'mbr') { $setArgs['IsActive'] = $true; $hasSet = $true }
+    if ($hasSet) { Set-Partition @setArgs | Out-Null }
+    if ([bool]$spec.driveLetter) {
+      $letter = ''
+      for ($attempt = 0; $attempt -lt 20 -and -not $letter; $attempt += 1) {
+        $p = Get-Partition -DiskNumber $disk.Number -PartitionNumber $pnum -ErrorAction SilentlyContinue
+        if ($p -and $p.DriveLetter) { $letter = [string]$p.DriveLetter; break }
+        if ($attempt -eq 3) {
+          try { Add-PartitionAccessPath -DiskNumber $disk.Number -PartitionNumber $pnum -AssignDriveLetter -ErrorAction SilentlyContinue | Out-Null } catch { }
+        }
+        Start-Sleep -Milliseconds 250
+      }
+      if (-not $letter) { Fail ('Windows did not assign a drive letter to the ' + $role + ' partition.') }
+      $letters[$role] = $letter
+    }
   }
-  if (-not $letter) { Fail 'Windows did not assign a drive letter to the new partition.' }
+  $mainLetter = [string]$letters['main']
+  if (-not $mainLetter) { Fail 'Windows did not assign a drive letter to the main partition.' }
+  $espLetter = [string]$letters['esp']
   Stop-Canceled
+
+  foreach ($spec in $layout) {
+    if ([string]$spec.role -eq 'uefi-ntfs') {
+      $uefiPath = [string]$job.uefiNtfsPath
+      if (-not $uefiPath) { Fail 'The bundled UEFI:NTFS bootloader is missing.' }
+      Write-Status 'preparing' 0 $script:total 'Writing the UEFI:NTFS bootloader' ''
+      Write-RawImage ([long]$spec.offset) ([long]$spec.size) $uefiPath
+    }
+  }
+
+  if ([string]$job.persistenceKind -and [int]$job.persistenceMb -gt 0) {
+    $persistSpec = @($layout | Where-Object { [string]$_.role -eq 'persistence' }) | Select-Object -First 1
+    if (-not $persistSpec) { Fail 'The persistence partition is missing.' }
+    $e2fs = [string]$job.e2fsPath
+    if (-not $e2fs -or -not (Test-Path -LiteralPath $e2fs)) { Fail 'The bundled ext4 image tool is missing.' }
+    $persistLabel = [string]$job.persistenceLabel
+    if (-not $persistLabel) { Fail 'The persistence partition label is missing.' }
+    $persistMb = [int]$job.persistenceMb
+    $persistImg = Join-Path $JobDir 'persistence.img'
+    $persistRoot = Join-Path $JobDir 'persistence-root'
+    Write-Status 'preparing' 0 $script:total ('Creating the ' + $persistLabel + ' ext4 image (' + $persistMb + ' MB)') ''
+    try {
+      $mkeArgs = @('--unpin-program=mke2fs', '-t', 'ext4', '-L', $persistLabel)
+      if ([string]$job.persistenceKind -eq 'debian') {
+        New-Item -ItemType Directory -Path $persistRoot -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $persistRoot 'persistence.conf'), ('/ union' + [char]10), (New-Object System.Text.UTF8Encoding($false)))
+        $mkeArgs += @('-d', $persistRoot)
+      }
+      $mkeArgs += @($persistImg, ([string]$persistMb + 'M'))
+      $mkeOut = & $e2fs @mkeArgs 2>&1
+      if ($LASTEXITCODE -ne 0) { throw ('mke2fs failed with exit code ' + $LASTEXITCODE + ': ' + (($mkeOut | Out-String).Trim())) }
+      if (-not (Test-Path -LiteralPath $persistImg)) { throw 'mke2fs did not create the persistence image.' }
+      Write-Status 'preparing' 0 $script:total ('Writing the ' + $persistLabel + ' persistence partition') ''
+      Write-RawImage ([long]$persistSpec.offset) ([long]$persistSpec.size) $persistImg
+    } finally {
+      Remove-Item -LiteralPath $persistImg -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $persistRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Stop-Canceled
+
   $modeText = 'full format'
   if ($quick) { $modeText = 'quick format' }
-  Write-Status 'preparing' 0 $script:total ("Formatting " + $letter + ": as " + $fsName + " (" + $modeText + ")") ''
-  $formatArgs = @{ DriveLetter = $letter; FileSystem = $fsName; NewFileSystemLabel = $label; Confirm = $false; Force = $true }
+  Write-Status 'preparing' 0 $script:total ("Formatting " + $mainLetter + ": as " + $fsName + " (" + $modeText + ")") ''
+  $formatArgs = @{ DriveLetter = $mainLetter; FileSystem = $fsName; NewFileSystemLabel = $label; Confirm = $false; Force = $true }
   if (-not $quick) { $formatArgs['Full'] = $true }
   if ($cluster -gt 0) { $formatArgs['AllocationUnitSize'] = $cluster }
   Format-Volume @formatArgs | Out-Null
   Stop-Canceled
-  $root = $letter + ":\\"
+  if ($espLetter) {
+    Write-Status 'preparing' 0 $script:total 'Formatting the EFI System Partition' ''
+    $sector = [long]$disk.LogicalSectorSize
+    $espCluster = 1024
+    if ($sector -gt 4096) { $espCluster = [int]$sector }
+    elseif ($sector -gt 1024) { $espCluster = 4096 }
+    $espArgs = @{ DriveLetter = $espLetter; FileSystem = 'FAT32'; Confirm = $false; Force = $true; AllocationUnitSize = $espCluster }
+    Format-Volume @espArgs | Out-Null
+    Stop-Canceled
+  }
+  $root = $mainLetter + ":\"
   $ready = $false
-  for ($attempt = 0; $attempt -lt 20; $attempt += 1) {
+  for ($attempt = 0; $attempt -lt 30; $attempt += 1) {
     if (Test-Path -LiteralPath $root) { $ready = $true; break }
     Start-Sleep -Milliseconds 250
   }
   if (-not $ready) { Fail 'Windows did not mount the formatted USB volume.' }
+  if ($espLetter) {
+    $espRoot = $espLetter + ":\"
+    $espReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt += 1) {
+      if (Test-Path -LiteralPath $espRoot) { $espReady = $true; break }
+      Start-Sleep -Milliseconds 250
+    }
+    if (-not $espReady) { Fail 'Windows did not mount the EFI System Partition.' }
+  }
   Stop-Canceled
 
   if ($mode -eq 'format') {
-    Add-Extras $letter
+    Add-Extras $mainLetter
     Write-Status 'finalizing' 0 0 'Flushing and refreshing disks' ''
-    Write-VolumeCache -DriveLetter $letter -ErrorAction SilentlyContinue
+    Write-VolumeCache -DriveLetter $mainLetter -ErrorAction SilentlyContinue
     Update-HostStorageCache
     Start-Sleep -Milliseconds 500
     Write-Status 'done' 0 0 'Drive formatted' ''
     exit 0
   }
 
+  $persistenceOn = ([bool]$job.persistenceKind -and [int]$job.persistenceMb -gt 0 -and $mode -eq 'extract')
   $image = $null
   try {
     if (-not (Test-Path -LiteralPath ([string]$job.isoPath))) { Fail 'The image file could not be found.' }
     $image = Mount-DiskImage -ImagePath ([string]$job.isoPath) -PassThru
     $vol = $null
-    for ($attempt = 0; $attempt -lt 20 -and -not $vol; $attempt += 1) {
+    for ($attempt = 0; $attempt -lt 30 -and -not $vol; $attempt += 1) {
       Start-Sleep -Milliseconds 250
       $vol = Get-DiskImage -ImagePath ([string]$job.isoPath) -ErrorAction SilentlyContinue | Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter } | Select-Object -First 1
     }
     if (-not $vol) { throw 'Windows could not mount the image file.' }
-    $source = [string]$vol.DriveLetter + ":\\"
-    $target = $root
+    $source = [string]$vol.DriveLetter + ":\"
+
+    if ($mode -eq 'wtg') {
+      $wim = Join-Path $source 'sources\install.wim'
+      $esd = Join-Path $source 'sources\install.esd'
+      $wimFile = ''
+      if (Test-Path -LiteralPath $wim) { $wimFile = $wim }
+      elseif (Test-Path -LiteralPath $esd) { $wimFile = $esd }
+      if (-not $wimFile) { throw 'This ISO does not contain sources\install.wim or sources\install.esd.' }
+      $index = [int]$job.imageIndex
+      if ($index -lt 1) { throw 'Choose a Windows edition for Windows To Go.' }
+      $wimSize = [long](Get-Item -LiteralPath $wimFile).Length
+      if ($wimSize -le 0) { $wimSize = 1 }
+      $script:total = $wimSize
+      $script:written = 0
+      Write-Status 'applying' 0 $wimSize ('Applying Windows image index ' + $index) ''
+      $dism = Join-Path $env:SystemRoot 'System32\Dism.exe'
+      $dismOut = Join-Path $JobDir 'dism-apply.out'
+      $dismErr = Join-Path $JobDir 'dism-apply.err'
+      $dismLog = Join-Path $JobDir 'dism-apply.log'
+      $applyDir = $mainLetter + ":\"
+      $dismArgs = '/English /Apply-Image /ImageFile:' + $wimFile + ' /Index:' + $index + ' /ApplyDir:' + $applyDir + ' /LogPath:"' + $dismLog + '"'
+      $proc = Start-Process -FilePath $dism -ArgumentList $dismArgs -NoNewWindow -PassThru -RedirectStandardOutput $dismOut -RedirectStandardError $dismErr
+      $lastReport = [DateTime]::MinValue
+      while (-not $proc.HasExited) {
+        if (Test-Canceled) {
+          try { if (-not $proc.HasExited) { $proc.Kill() } } catch { }
+          Write-Status 'canceled' $script:written $script:total '' ''
+          exit 2
+        }
+        Start-Sleep -Milliseconds 700
+        if (([DateTime]::UtcNow - $lastReport).TotalMilliseconds -ge 700) {
+          $pct = -1.0
+          try {
+            if (Test-Path -LiteralPath $dismOut) {
+              $text = [IO.File]::ReadAllText($dismOut)
+              $ms = [regex]::Matches($text, '(\d+(?:[.,]\d+)?)%')
+              if ($ms.Count -gt 0) {
+                $pct = [double]::Parse(($ms[$ms.Count - 1].Groups[1].Value.Replace(',', '.')), [Globalization.CultureInfo]::InvariantCulture)
+              }
+            }
+          } catch { }
+          if ($pct -ge 0) {
+            if ($pct -gt 100) { $pct = 100 }
+            $script:written = [long](($wimSize * $pct) / 100)
+            Write-Status 'applying' $script:written $wimSize ('Applying Windows image index ' + $index + ' (' + [int]$pct + '%)') ''
+          } else {
+            Write-Status 'applying' $script:written $wimSize ('Applying Windows image index ' + $index) ''
+          }
+          $lastReport = [DateTime]::UtcNow
+        }
+      }
+      $proc.WaitForExit()
+      if ($proc.ExitCode -ne 0) {
+        $detail = ''
+        try { $detail = ([IO.File]::ReadAllText($dismOut) + ' ' + [IO.File]::ReadAllText($dismErr)).Trim() } catch { }
+        $detail = ($detail -replace '\s+', ' ').Trim()
+        if ($detail.Length -gt 300) { $detail = $detail.Substring($detail.Length - 300) }
+        throw ('DISM could not apply the Windows image (exit code ' + $proc.ExitCode + '). ' + $detail)
+      }
+      $script:written = $wimSize
+      Stop-Canceled
+      Write-Status 'finalizing' $wimSize $wimSize 'Making the Windows To Go drive bootable' ''
+      $bootLetter = $mainLetter
+      if ($espLetter) { $bootLetter = $espLetter }
+      $bootRoot = $bootLetter + ":\"
+      $efiBoot = Join-Path $bootRoot 'EFI\Microsoft\Boot'
+      New-Item -ItemType Directory -Path $efiBoot -Force | Out-Null
+      $bcdboot = Join-Path $env:SystemRoot 'System32\bcdboot.exe'
+      $firmware = [string]$job.wtgFirmware
+      if (@('ALL', 'UEFI', 'BIOS') -notcontains $firmware) {
+        $firmware = 'UEFI'
+        if ($target -eq 'bios') { $firmware = 'BIOS' }
+      }
+      $bootArgs = @(($mainLetter + ":\Windows"), '/v', '/f', $firmware, '/s', $bootRoot)
+      & $bcdboot @bootArgs | Out-Null
+      if ($LASTEXITCODE -ne 0) {
+        $firstCode = $LASTEXITCODE
+        # Newer bcdboot releases need /offline when applying older images, while
+        # older releases do not understand /offline. Retry once with it.
+        $bootArgs = @(($mainLetter + ":\Windows"), '/v', '/offline', '/f', $firmware, '/s', $bootRoot)
+        & $bcdboot @bootArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+          throw ('bcdboot could not make the drive bootable (exit codes ' + $firstCode + ' and ' + $LASTEXITCODE + ').')
+        }
+      }
+      try {
+        $bcdedit = Join-Path $env:SystemRoot 'System32\bcdedit.exe'
+        & $bcdedit '/store' ($bootRoot + 'EFI\Microsoft\Boot\BCD') '/set' '{default}' 'recoveryenabled' 'no' | Out-Null
+      } catch { }
+      Write-Status 'finalizing' $wimSize $wimSize 'Flushing and refreshing disks' ''
+      Update-HostStorageCache
+      Start-Sleep -Milliseconds 900
+      Write-Status 'done' $wimSize $wimSize '' ''
+      exit 0
+    }
+
+    $windowsImage = ($mode -eq 'windows')
     $files = @(Get-ChildItem -LiteralPath $source -Recurse -File -Force)
     $script:total = [long]0
     foreach ($f in $files) { $script:total += [long]$f.Length }
     if ($script:total -le 0) { throw 'The mounted image contains no files.' }
     $script:written = 0
-    $windowsImage = ($mode -eq 'windows')
-    $wimRel = 'sources\\install.wim'
-    $esdRel = 'sources\\install.esd'
+    $wimRel = 'sources\install.wim'
+    $esdRel = 'sources\install.esd'
     if ($fs -eq 'fat32') {
       foreach ($f in $files) {
         $rel = $f.FullName.Substring($source.Length)
         if ($windowsImage -and ($rel -ieq $wimRel -or $rel -ieq $esdRel)) { continue }
         if ([long]$f.Length -ge 4294967296) {
-          throw ('This image contains a file larger than 4 GB (' + $rel + '). Choose NTFS or exFAT, or use DD mode.')
+          throw ('This image contains a file larger than 4 GB (' + $rel + '). Choose NTFS or exFAT with the UEFI:NTFS boot partition, or use DD mode.')
         }
       }
     }
@@ -387,15 +712,16 @@ try {
       Stop-Canceled
       $rel = $f.FullName.Substring($source.Length)
       if ($windowsImage -and ($rel -ieq $wimRel -or $rel -ieq $esdRel)) { continue }
-      $dest = Join-Path $target $rel
+      $dest = Join-Path $root $rel
       Copy-FileProgress $f.FullName $dest
+      Invoke-FixConfig $dest $rel
       if (([DateTime]::UtcNow - $lastCopyReport).TotalMilliseconds -ge 600) {
         Write-Status 'copying' $script:written $script:total '' ''
         $lastCopyReport = [DateTime]::UtcNow
       }
     }
     if ($windowsImage) {
-      $sourcesDest = Join-Path $target 'sources'
+      $sourcesDest = Join-Path $root 'sources'
       if (-not (Test-Path -LiteralPath $sourcesDest)) { New-Item -ItemType Directory -Path $sourcesDest -Force | Out-Null }
       $wim = Join-Path $source $wimRel
       $esd = Join-Path $source $esdRel
@@ -405,7 +731,7 @@ try {
         if ($fs -eq 'fat32' -and [long]$wimInfo.Length -ge 4294967296) {
           Write-Status 'splitting' $script:written $script:total 'Splitting install.wim into parts under 4 GB' ''
           $swm = Join-Path $sourcesDest 'install.swm'
-          $dism = Join-Path $env:SystemRoot 'System32\\Dism.exe'
+          $dism = Join-Path $env:SystemRoot 'System32\Dism.exe'
           & $dism /English /Quiet /Split-Image ('/ImageFile:' + $wim) ('/SWMFile:' + $swm) /FileSize:3800 | Out-Null
           if ($LASTEXITCODE -ne 0) { throw ('DISM could not split install.wim (exit code ' + $LASTEXITCODE + ').') }
           $script:written += [long]$wimInfo.Length
@@ -416,7 +742,7 @@ try {
       } elseif (Test-Path -LiteralPath $esd) {
         $esdInfo = Get-Item -LiteralPath $esd
         if ($fs -eq 'fat32' -and [long]$esdInfo.Length -ge 4294967296) {
-          throw 'This install.esd is 4 GB or larger and cannot be split for FAT32. Choose NTFS or exFAT with BIOS target, or use Microsoft Media Creation Tool or Rufus.'
+          throw 'This install.esd is 4 GB or larger and cannot be split for FAT32. Choose NTFS or exFAT with the UEFI:NTFS boot partition, or use DD mode.'
         }
         Write-Status 'copying' $script:written $script:total 'Copying install.esd' ''
         Copy-FileProgress $esd (Join-Path $sourcesDest 'install.esd')
@@ -424,9 +750,9 @@ try {
     }
     if ($script:written -gt $script:total) { $script:written = $script:total }
     Stop-Canceled
-    Add-Extras $letter
+    Add-Extras $mainLetter
     Write-Status 'finalizing' $script:written $script:total 'Flushing and refreshing disks' ''
-    Write-VolumeCache -DriveLetter $letter -ErrorAction SilentlyContinue
+    Write-VolumeCache -DriveLetter $mainLetter -ErrorAction SilentlyContinue
     Update-HostStorageCache
     Start-Sleep -Milliseconds 900
     Write-Status 'done' $script:written $script:total '' ''
@@ -479,6 +805,342 @@ function runPowerShell(script: string, timeoutMs: number): Promise<string> {
       finish(null, stdout)
     })
   })
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function resolveBundledAsset(...parts: string[]): Promise<string> {
+  const resourcesPath = typeof process.resourcesPath === 'string' ? process.resourcesPath : ''
+  const appPath =
+    typeof app?.getAppPath === 'function' ? (app.getAppPath() || '') : ''
+  const candidates = [
+    ...(resourcesPath ? [join(resourcesPath, 'bin', ...parts)] : []),
+    ...(appPath ? [join(appPath, 'resources', 'bin', ...parts)] : []),
+    join(process.cwd(), 'resources', 'bin', ...parts)
+  ]
+  for (const candidate of candidates) {
+    try {
+      const info = await fs.stat(candidate)
+      if (info.isFile()) return candidate
+    } catch {
+      // try the next location
+    }
+  }
+  throw new Error(`A bundled USB helper file is missing: ${parts.join('/')}`)
+}
+
+interface WindowsImageCacheEntry {
+  at: number
+  mtimeMs: number
+  images: UsbWindowsImage[]
+}
+
+const windowsImageCache = new Map<string, WindowsImageCacheEntry>()
+
+function decodeXmlEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity: string) => {
+    const lower = entity.toLowerCase()
+    if (lower === 'amp') return '&'
+    if (lower === 'lt') return '<'
+    if (lower === 'gt') return '>'
+    if (lower === 'quot') return '"'
+    if (lower === 'apos') return "'"
+    const hex = lower.startsWith('#x')
+    const code = Number.parseInt(lower.slice(hex ? 2 : 1), hex ? 16 : 10)
+    if (!Number.isInteger(code) || code < 1 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+      return match
+    }
+    return String.fromCodePoint(code)
+  })
+}
+
+function xmlTagText(block: string, tag: string): string {
+  const match = new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, 'i').exec(block)
+  return match ? decodeXmlEntities(match[1]).trim() : ''
+}
+
+/** Parse `wimlib-imagex info --xml` output into the Windows edition list. */
+export function parseWindowsImageXml(raw: string, file: 'wim' | 'esd' = 'wim'): UsbWindowsImage[] {
+  if (!/<WIM[\s>]/i.test(raw)) {
+    throw new Error('The Windows image reader returned unreadable edition information.')
+  }
+  const images: UsbWindowsImage[] = []
+  const pattern = /<IMAGE\b([^>]*)>([\s\S]*?)<\/IMAGE>/gi
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(raw))) {
+    const indexMatch = /\bINDEX\s*=\s*"(\d+)"/i.exec(match[1])
+    const index = indexMatch ? Number.parseInt(indexMatch[1], 10) : 0
+    const name = xmlTagText(match[2], 'NAME')
+    if (!Number.isSafeInteger(index) || index < 1 || !name) continue
+    const image: UsbWindowsImage = { index, name, file }
+    const description = xmlTagText(match[2], 'DESCRIPTION')
+    if (description) image.description = description
+    const sizeText = xmlTagText(match[2], 'TOTALBYTES')
+    const size = Number.parseInt(sizeText, 10)
+    if (Number.isFinite(size) && size > 0) image.size = size
+    images.push(image)
+  }
+  images.sort((a, b) => a.index - b.index)
+  if (!images.length) throw new Error('The Windows image did not report any editions.')
+  return images
+}
+
+interface WindowsIsoMount {
+  file: string
+  kind: 'wim' | 'esd'
+}
+
+function parseWindowsMount(raw: string): WindowsIsoMount {
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  if (start < 0 || end < start) throw new Error('Windows could not mount the ISO image.')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw.slice(start, end + 1))
+  } catch {
+    throw new Error('Windows could not mount the ISO image.')
+  }
+  const value = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+  const file = typeof value.file === 'string' ? value.file.trim() : ''
+  if (!file) throw new Error('This ISO does not contain sources\\install.wim or sources\\install.esd.')
+  return { file, kind: value.kind === 'esd' ? 'esd' : 'wim' }
+}
+
+/** List the Windows editions inside an install.wim or install.esd on a Windows ISO. */
+export async function listWindowsImages(path: string): Promise<UsbWindowsImage[]> {
+  const target = (path || '').trim()
+  if (!target) throw new Error('Choose a Windows ISO file first.')
+  if (process.platform !== 'win32') {
+    throw new Error('Reading Windows editions is currently available on Windows only.')
+  }
+  const info = await fs.stat(target).catch(() => null)
+  if (!info?.isFile()) throw new Error('The ISO file could not be found. It may have been moved or deleted.')
+  const key = target.toLowerCase()
+  const cached = windowsImageCache.get(key)
+  if (cached && cached.mtimeMs === info.mtimeMs && Date.now() - cached.at < WINDOWS_IMAGE_CACHE_TTL) {
+    return cached.images.map((image) => ({ ...image }))
+  }
+  const wimlib = await resolveBundledAsset('wimlib', 'wimlib-imagex.exe')
+  const encoded = Buffer.from(target, 'utf8').toString('base64')
+  const mountScript = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
+$isoPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encoded}'))
+$mounted = $false
+try {
+  $img = Mount-DiskImage -ImagePath $isoPath -PassThru
+  $mounted = $true
+  $vol = $null
+  for ($i = 0; $i -lt 40 -and -not $vol; $i += 1) {
+    Start-Sleep -Milliseconds 250
+    $vol = Get-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue | Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter } | Select-Object -First 1
+  }
+  if (-not $vol) { throw 'Windows could not mount the ISO image.' }
+  $sources = [string]$vol.DriveLetter + ':\\sources'
+  $file = Join-Path $sources 'install.wim'
+  $kind = 'wim'
+  if (-not (Test-Path -LiteralPath $file)) { $file = Join-Path $sources 'install.esd'; $kind = 'esd' }
+  if (-not (Test-Path -LiteralPath $file)) { throw 'This ISO does not contain sources\\install.wim or sources\\install.esd.' }
+  ConvertTo-Json -InputObject ([ordered]@{ file = $file; kind = $kind }) -Compress
+} catch {
+  if ($mounted) { Dismount-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue | Out-Null }
+  [Console]::Error.WriteLine([string]$_.Exception.Message)
+  exit 1
+}`
+  const mountRaw = await runPowerShell(mountScript, 60000)
+  const mount = parseWindowsMount(mountRaw)
+  let images: UsbWindowsImage[]
+  try {
+    const result = await runProcess(
+      wimlib,
+      ['info', mount.file, '--xml'],
+      WIMLIB_READ_TIMEOUT,
+      'The Windows image reader'
+    )
+    if (result.code !== 0) {
+      const detail = lastMeaningfulLine(result.stderr) || lastMeaningfulLine(result.stdout)
+      throw new Error(
+        `The bundled Windows image reader could not read the ISO image${detail ? `: ${detail}` : '.'}`
+      )
+    }
+    images = parseWindowsImageXml(result.stdout, mount.kind)
+  } finally {
+    const dismountScript = `$ErrorActionPreference = 'SilentlyContinue'
+$isoPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encoded}'))
+Dismount-DiskImage -ImagePath $isoPath | Out-Null`
+    await runPowerShell(dismountScript, 30000).catch(() => undefined)
+  }
+  windowsImageCache.set(key, { at: Date.now(), mtimeMs: info.mtimeMs, images })
+  return images.map((image) => ({ ...image }))
+}
+
+interface ProcessOutput {
+  code: number
+  stdout: string
+  stderr: string
+}
+
+/** Decode helper output that may be UTF-8 or UTF-16LE (Windows tools like wimlib). */
+function decodeProcessOutput(buffer: Buffer): string {
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return buffer.subarray(2).toString('utf16le')
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
+    return buffer.subarray(3).toString('utf8')
+  }
+  if (buffer.length >= 4) {
+    const limit = Math.min(buffer.length, 512)
+    const pairs = Math.floor(limit / 2)
+    let oddZeros = 0
+    let evenZeros = 0
+    for (let i = 0; i + 1 < limit; i += 2) {
+      if (buffer[i] === 0) evenZeros += 1
+      if (buffer[i + 1] === 0) oddZeros += 1
+    }
+    if (pairs > 0 && oddZeros > pairs * 0.3 && evenZeros < pairs * 0.05) {
+      return buffer.toString('utf16le')
+    }
+  }
+  return buffer.toString('utf8')
+}
+
+function runProcess(
+  file: string,
+  args: string[],
+  timeoutMs: number,
+  label = 'The helper'
+): Promise<ProcessOutput> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { windowsHide: true })
+    const stdoutChunks: Buffer[] = []
+    const stderrChunks: Buffer[] = []
+    let settled = false
+    let timer: NodeJS.Timeout | undefined
+    const finish = (error: Error | null, output?: ProcessOutput): void => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      if (error) reject(error)
+      else resolve(output!)
+    }
+    timer = setTimeout(() => {
+      child.kill()
+      finish(new Error(`${label} did not answer in time.`))
+    }, timeoutMs)
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdoutChunks.push(chunk)
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderrChunks.push(chunk)
+    })
+    child.on('error', (err) => finish(err))
+    child.on('close', (code) => {
+      const stdout = decodeProcessOutput(Buffer.concat(stdoutChunks))
+      const stderr = decodeProcessOutput(Buffer.concat(stderrChunks))
+      finish(null, { code: code ?? -1, stdout, stderr })
+    })
+  })
+}
+
+function isoFileNameFromUrl(url: string, input: UsbWindowsLookupInput): string {
+  try {
+    const parsed = new URL(url)
+    const base = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).pop() || '')
+    if (/\.iso$/i.test(base)) return base
+  } catch {
+    // fall through to a generated name
+  }
+  const label = input.version === 'windows10' ? 'Windows10' : 'Windows11'
+  const language = input.language.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+  return `${label}_${language || 'ISO'}_${input.arch}.iso`
+}
+
+function lastMeaningfulLine(value: string): string {
+  const lines = value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.length ? lines[lines.length - 1] : ''
+}
+
+/**
+ * Ask the bundled Fido helper for the current official Microsoft Windows ISO
+ * download link. Inputs are checked against fixed allowlists and passed as an
+ * argument array so no shell interpolation takes place.
+ */
+export async function lookupWindowsIso(input: UsbWindowsLookupInput): Promise<UsbWindowsLookupResult> {
+  if (!input || typeof input !== 'object') {
+    throw new Error('Choose the Windows version, edition, language, and architecture.')
+  }
+  if (!Object.prototype.hasOwnProperty.call(WINDOWS_LOOKUP_VERSIONS, input.version)) {
+    throw new Error('Choose Windows 11 or Windows 10.')
+  }
+  if (!(WINDOWS_LOOKUP_EDITIONS_BY_VERSION[input.version] as readonly string[]).includes(input.edition)) {
+    throw new Error('Choose a supported Windows edition.')
+  }
+  if (!(WINDOWS_LOOKUP_ARCHES as readonly string[]).includes(input.arch)) {
+    throw new Error('Choose a supported Windows architecture.')
+  }
+  if (!(WINDOWS_LOOKUP_LANGUAGES as readonly string[]).includes(input.language)) {
+    throw new Error('Choose a supported Windows language.')
+  }
+  if (process.platform !== 'win32') {
+    throw new Error('Automatic Windows download lookup is currently available on Windows only.')
+  }
+  const fidoPath = await resolveBundledAsset('fido', 'Fido.ps1')
+  const args = [
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    fidoPath,
+    '-Win',
+    WINDOWS_LOOKUP_VERSIONS[input.version],
+    // Fido only lists the China editions when the UI locale is Chinese.
+    '-Locale',
+    input.edition.includes('China') ? 'zh-CN' : 'en-US',
+    '-Rel',
+    'Latest',
+    '-Ed',
+    input.edition,
+    '-Lang',
+    input.language,
+    '-Arch',
+    input.arch,
+    '-GetUrl'
+  ]
+  let lastError = 'No download link was returned.'
+  for (let attempt = 0; attempt < FIDO_LOOKUP_ATTEMPTS; attempt += 1) {
+    try {
+      const result = await runProcess(
+        'powershell.exe',
+        args,
+        FIDO_LOOKUP_TIMEOUT,
+        'The Windows download lookup'
+      )
+      const lines = result.stdout
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+      const urls = lines.filter((line) => /^https:\/\//i.test(line))
+      const url = urls.find((line) => /\.iso(\?|$)/i.test(line)) || urls[urls.length - 1]
+      if (url) {
+        return { url, fileName: isoFileNameFromUrl(url, input) }
+      }
+      lastError =
+        lastMeaningfulLine(result.stderr) ||
+        lastMeaningfulLine(result.stdout) ||
+        (result.code !== 0 ? `The Windows download lookup exited with code ${result.code}.` : lastError)
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err)
+    }
+    if (attempt < FIDO_LOOKUP_ATTEMPTS - 1) await delay(900 + attempt * 900)
+  }
+  throw new Error(
+    `Could not get the Windows download link from Microsoft. Microsoft may be temporarily blocking the request or the network is unavailable. ${lastError}`
+  )
 }
 
 function isUsbHdd(drive: UsbDrive): boolean {
@@ -604,6 +1266,7 @@ const STATUS_PHASES: UsbJobPhase[] = [
   'writing',
   'copying',
   'splitting',
+  'applying',
   'finalizing',
   'done',
   'error',
@@ -713,6 +1376,13 @@ interface PreparedOptions {
   quickFormat: boolean
   checkBadBlocks: 0 | 1 | 2
   createExtras: boolean
+  uefiNtfs: boolean
+  persistenceMb: number
+  persistenceKind?: 'casper' | 'debian'
+  persistenceLabel?: string
+  imageIndex?: number
+  wtgFirmware?: 'ALL' | 'UEFI' | 'BIOS'
+  layout?: UsbLayout | null
 }
 
 interface PreparedJob {
@@ -739,7 +1409,9 @@ function prepareLayoutOptions(
       clusterSize: 0,
       quickFormat: false,
       checkBadBlocks,
-      createExtras: false
+      createExtras: false,
+      uefiNtfs: false,
+      persistenceMb: 0
     }
   }
 
@@ -761,11 +1433,42 @@ function prepareLayoutOptions(
     'fat32',
     'file system'
   )
-  if (!isUsbTargetCombinationValid(partitionScheme, targetSystem, fileSystem, mode)) {
+  const uefiNtfs = input.uefiNtfs === true
+  if (!isUsbTargetCombinationValid(partitionScheme, targetSystem, fileSystem, mode, { uefiNtfs })) {
     if (targetSystem === 'bios' && partitionScheme !== 'mbr') {
       throw new Error('The GPT partition scheme requires the UEFI target system.')
     }
-    throw new Error('UEFI extraction requires the FAT32 file system. Choose FAT32, or use BIOS with NTFS or exFAT.')
+    if (mode === 'wtg' && fileSystem !== 'ntfs') {
+      throw new Error('Windows To Go requires the NTFS file system.')
+    }
+    if (
+      requiresUefiNtfs({ mode, scheme: partitionScheme, target: targetSystem, fileSystem }) &&
+      !uefiNtfs
+    ) {
+      throw new Error(
+        'UEFI boot from NTFS or exFAT needs the UEFI:NTFS boot partition. Enable UEFI:NTFS, choose FAT32, or use the BIOS target.'
+      )
+    }
+    throw new Error('The selected partition scheme, target system, and file system cannot be combined.')
+  }
+
+  let persistenceMb = 0
+  if (input.persistenceMb !== undefined && input.persistenceMb !== null) {
+    const value = Number(input.persistenceMb)
+    if (!Number.isInteger(value) || value < 0 || value > USB_PERSISTENCE_MAX_MB) {
+      throw new Error('Choose a valid persistence size.')
+    }
+    if (value > 0 && value < USB_PERSISTENCE_MIN_MB) {
+      throw new Error(`Persistence must be at least ${USB_PERSISTENCE_MIN_MB} MB.`)
+    }
+    persistenceMb = value
+  }
+
+  let imageIndex: number | undefined
+  if (input.imageIndex !== undefined && input.imageIndex !== null) {
+    const value = Number(input.imageIndex)
+    if (!Number.isInteger(value) || value < 1) throw new Error('Choose a valid Windows edition.')
+    imageIndex = value
   }
 
   const rawCluster = Number(input.clusterSize) || 0
@@ -792,7 +1495,10 @@ function prepareLayoutOptions(
     volumeLabel,
     quickFormat: input.quickFormat !== false,
     checkBadBlocks,
-    createExtras: input.createExtras === true
+    createExtras: input.createExtras === true,
+    uefiNtfs,
+    persistenceMb,
+    imageIndex
   }
 }
 
@@ -804,7 +1510,7 @@ async function prepareJob(input: UsbCreateInput): Promise<PreparedJob> {
   }
   const requested = pickEnum<'auto' | UsbWriteMode>(
     input.mode ?? 'auto',
-    ['auto', 'raw', 'windows', 'extract', 'format'],
+    ['auto', 'raw', 'windows', 'extract', 'wtg', 'format'],
     'auto',
     'write mode'
   )
@@ -819,12 +1525,25 @@ async function prepareJob(input: UsbCreateInput): Promise<PreparedJob> {
   }
 
   if (requested === 'format') {
+    const options = prepareLayoutOptions(input, 'format')
+    const layout = computeUsbLayout({
+      scheme: options.partitionScheme!,
+      target: options.targetSystem!,
+      fileSystem: options.fileSystem!,
+      mode: 'format',
+      driveSize: drive.size,
+      requiredBytes: 0
+    })
+    if (!layout || !layout.fits || layout.mainBytes <= 0) {
+      throw new Error('The USB drive is too small to format.')
+    }
+    options.layout = layout
     return {
       mode: 'format',
       drive,
       requiredBytes: 0,
       totalBytes: 0,
-      options: prepareLayoutOptions(input, 'format')
+      options
     }
   }
 
@@ -853,28 +1572,88 @@ async function prepareJob(input: UsbCreateInput): Promise<PreparedJob> {
     }
   }
 
-  const options = prepareLayoutOptions(input, mode)
-  const requiredBytes = usbRequiredBytes(iso, mode)
-  if (drive.size < requiredBytes) {
-    throw new Error('The USB drive is too small for this image.')
+  let wtgImageSize: number | undefined
+  let wtgImageIndex: number | undefined
+  if (mode === 'wtg') {
+    if (iso.mediaKind !== 'iso' || !iso.isWindows) {
+      throw new Error('Windows To Go mode is only for Windows installation ISOs.')
+    }
+    if (!iso.installImage) {
+      throw new Error('Windows To Go needs a Windows installation ISO with sources\\install.wim or sources\\install.esd.')
+    }
+    const images = await listWindowsImages(isoPath)
+    const wantedIndex = input.imageIndex === undefined ? 1 : Number(input.imageIndex)
+    if (!Number.isInteger(wantedIndex) || wantedIndex < 1) {
+      throw new Error('Choose a valid Windows edition for Windows To Go.')
+    }
+    const selected = images.find((image) => image.index === wantedIndex)
+    if (!selected) throw new Error('Choose a valid Windows edition for Windows To Go.')
+    wtgImageIndex = wantedIndex
+    wtgImageSize = selected.size
   }
-  if (mode !== 'raw') {
-    const partitionBytes = usbPartitionMaxBytes(options.fileSystem!, options.partitionScheme!, drive.size)
-    if (partitionBytes < requiredBytes) {
-      if (options.fileSystem === 'fat32' && requiredBytes > USB_FAT32_MAX_BYTES) {
-        throw new Error(
-          'This image needs more than the 32 GB FAT32 limit. Choose NTFS or exFAT with the BIOS target, or use DD mode.'
-        )
-      }
-      throw new Error('The USB drive is too small for this image.')
+
+  const options = prepareLayoutOptions(input, mode)
+  if (mode === 'wtg') {
+    options.imageIndex = wtgImageIndex
+    // Match Rufus: bcdboot writes both BIOS and UEFI boot files when the image
+    // supports both, regardless of the selected target system.
+    options.wtgFirmware = iso.isBios && iso.isUefi ? 'ALL' : iso.isUefi ? 'UEFI' : 'BIOS'
+  }
+
+  if (options.persistenceMb > 0) {
+    if (mode !== 'extract' || !iso.persistence) {
+      throw new Error('Persistence is only available for supported Linux live ISOs in Copy ISO mode.')
+    }
+    options.persistenceKind = iso.persistence
+    options.persistenceLabel = iso.persistence === 'casper' ? 'casper-rw' : 'persistence'
+  }
+
+  const payloadBytes = usbRequiredBytes(iso, mode, wtgImageSize)
+  if (mode === 'raw') {
+    if (drive.size < payloadBytes) throw new Error('The USB drive is too small for this image.')
+    return {
+      iso,
+      mode,
+      drive,
+      requiredBytes: payloadBytes,
+      totalBytes: iso.size,
+      options
     }
   }
+
+  const layoutInput = {
+    scheme: options.partitionScheme!,
+    target: options.targetSystem!,
+    fileSystem: options.fileSystem!,
+    mode,
+    uefiNtfs: options.uefiNtfs,
+    persistenceMb: options.persistenceMb,
+    persistenceKind: options.persistenceKind
+  }
+  const layout = computeUsbLayout({
+    ...layoutInput,
+    driveSize: drive.size,
+    requiredBytes: payloadBytes
+  })
+  const requiredBytes = usbMinimumDriveBytes({
+    ...layoutInput,
+    requiredBytes: payloadBytes
+  })
+  if (!layout || !layout.fits || layout.mainBytes < payloadBytes || drive.size < requiredBytes) {
+    if (options.fileSystem === 'fat32' && payloadBytes > USB_FAT32_MAX_BYTES) {
+      throw new Error(
+        'This image needs more than the 32 GB FAT32 limit. Choose NTFS or exFAT with the UEFI:NTFS boot partition, or use DD mode.'
+      )
+    }
+    throw new Error('The USB drive is too small for this image and the selected options.')
+  }
+  options.layout = layout
   return {
     iso,
     mode,
     drive,
     requiredBytes,
-    totalBytes: iso.size,
+    totalBytes: mode === 'wtg' && wtgImageSize ? wtgImageSize : iso.size,
     options
   }
 }
@@ -905,6 +1684,20 @@ export async function startUsbJob(input: UsbCreateInput): Promise<UsbJobState> {
   const dir = join(app.getPath('userData'), 'usb-jobs', id)
   await fs.mkdir(dir, { recursive: true })
   const extrasIconPath = prepared.options.createExtras ? await findExtrasIcon() : undefined
+  const layout = prepared.options.layout || null
+  const needsUefiNtfs =
+    prepared.mode !== 'raw' &&
+    (layout?.partitions.some((partition) => partition.role === 'uefi-ntfs') ?? false)
+  const uefiNtfsPath = needsUefiNtfs
+    ? await resolveBundledAsset('uefi-ntfs', 'uefi-ntfs.img')
+    : ''
+  const persistenceOn =
+    prepared.mode === 'extract' &&
+    Boolean(prepared.options.persistenceKind) &&
+    (prepared.options.persistenceMb || 0) > 0
+  const e2fsPath = persistenceOn
+    ? await resolveBundledAsset('e2fs', 'e2fsprogs.exe')
+    : ''
   const jobFile = {
     id,
     isoPath: prepared.iso?.path || '',
@@ -922,13 +1715,22 @@ export async function startUsbJob(input: UsbCreateInput): Promise<UsbJobState> {
     quickFormat: prepared.options.quickFormat,
     checkBadBlocks: prepared.options.checkBadBlocks,
     createExtras: prepared.options.createExtras,
-    extrasIconPath: extrasIconPath || ''
+    extrasIconPath: extrasIconPath || '',
+    layout: prepared.mode === 'raw' ? [] : layout?.partitions || [],
+    uefiNtfsPath,
+    e2fsPath,
+    persistenceKind: persistenceOn ? prepared.options.persistenceKind : '',
+    persistenceMb: persistenceOn ? prepared.options.persistenceMb : 0,
+    persistenceLabel: persistenceOn ? prepared.options.persistenceLabel : '',
+    imageIndex: prepared.options.imageIndex || 1,
+    wtgFirmware: prepared.mode === 'wtg' ? prepared.options.wtgFirmware || '' : '',
+    isoLabel: prepared.iso?.volumeLabel || '',
+    rh8Derivative: prepared.iso?.rh8Derivative === true
   }
   await fs.writeFile(join(dir, 'job.json'), JSON.stringify(jobFile), 'utf8')
   await fs.writeFile(join(dir, 'wrapper.ps1'), `\ufeff${WRAPPER_SCRIPT}`, 'utf8')
   await fs.writeFile(join(dir, 'write.ps1'), `\ufeff${WRITE_SCRIPT}`, 'utf8')
 
-  const layout = prepared.mode === 'raw' ? undefined : prepared.options
   const job: UsbJobState = {
     id,
     phase: 'waiting',
@@ -942,10 +1744,13 @@ export async function startUsbJob(input: UsbCreateInput): Promise<UsbJobState> {
     total: prepared.totalBytes,
     speed: 0,
     startedAt: Date.now(),
-    partitionScheme: layout?.partitionScheme,
-    targetSystem: layout?.targetSystem,
+    partitionScheme: layout?.scheme,
+    targetSystem: layout?.target,
     fileSystem: layout?.fileSystem,
-    volumeLabel: layout?.volumeLabel,
+    volumeLabel: layout?.fileSystem ? prepared.options.volumeLabel : undefined,
+    uefiNtfs: needsUefiNtfs,
+    persistenceMb: persistenceOn ? prepared.options.persistenceMb : undefined,
+    imageIndex: prepared.mode === 'wtg' ? prepared.options.imageIndex : undefined,
     badBlocks: 0
   }
   jobs.set(id, job)

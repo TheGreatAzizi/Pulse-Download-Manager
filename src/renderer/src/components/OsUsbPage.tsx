@@ -32,17 +32,29 @@ import type {
   UsbPartitionScheme,
   UsbSupport,
   UsbTargetSystem,
+  UsbWindowsImage,
+  UsbWindowsLookupInput,
   UsbWriteMode
 } from '@shared/types'
 import {
+  computeUsbLayout,
+  isUsbTargetCombinationValid,
   normalizeVolumeLabel,
+  requiresUefiNtfs,
+  supportsUefiNtfs,
   resolveUsbWriteMode,
   sanitizeVolumeLabel,
   USB_CLUSTER_SIZES,
   USB_DEFAULT_LABEL,
   USB_FAT32_MAX_BYTES,
   USB_LABEL_LIMITS,
-  usbPartitionMaxBytes,
+  USB_PERSISTENCE_MAX_MB,
+  USB_PERSISTENCE_MIN_MB,
+  WINDOWS_LOOKUP_ARCHES,
+  WINDOWS_LOOKUP_EDITIONS_BY_VERSION,
+  WINDOWS_LOOKUP_LANGUAGES,
+  WINDOWS_LOOKUP_VERSIONS,
+  usbMinimumDriveBytes,
   usbRequiredBytes,
   type UsbRequestedMode
 } from '@shared/usb'
@@ -98,6 +110,19 @@ export function OsUsbPage(): React.JSX.Element {
   const [quickFormat, setQuickFormat] = useState(true)
   const [checkBadBlocks, setCheckBadBlocks] = useState<0 | 1 | 2>(0)
   const [createExtras, setCreateExtras] = useState(false)
+  const [uefiNtfs, setUefiNtfs] = useState(true)
+  const [persistenceMb, setPersistenceMb] = useState(0)
+  const [windowsImages, setWindowsImages] = useState<UsbWindowsImage[]>([])
+  const [windowsImagesLoading, setWindowsImagesLoading] = useState(false)
+  const [windowsImagesError, setWindowsImagesError] = useState<string | null>(null)
+  const [windowsImagesReload, setWindowsImagesReload] = useState(0)
+  const [imageIndex, setImageIndex] = useState<number | null>(null)
+  const [winVersion, setWinVersion] = useState<UsbWindowsLookupInput['version']>('windows11')
+  const [winEdition, setWinEdition] = useState('Home/Pro/Edu')
+  const [winLanguage, setWinLanguage] = useState('English')
+  const [winArch, setWinArch] = useState<UsbWindowsLookupInput['arch']>('x64')
+  const [winLookupBusy, setWinLookupBusy] = useState(false)
+  const [winLookupError, setWinLookupError] = useState<string | null>(null)
   const [showHdd, setShowHdd] = useState(false)
   const [checksumAlgorithm, setChecksumAlgorithm] = useState<UsbChecksumAlgorithm>('sha256')
   const [checksumBusy, setChecksumBusy] = useState(false)
@@ -208,39 +233,133 @@ export function OsUsbPage(): React.JSX.Element {
   const confirmWord = t.os.usbConfirmWord
   const effectiveMode = resolveUsbWriteMode(isoInfo, requestedMode)
   useEffect(() => {
-    if (
-      (effectiveMode === 'windows' || effectiveMode === 'extract') &&
-      fileSystem !== 'fat32'
-    ) {
-      setTargetSystem('bios')
-      setPartitionScheme('mbr')
+    if (effectiveMode !== 'wtg') return
+    if (fileSystem !== 'ntfs') {
+      setFileSystem('ntfs')
+      setClusterSize(0)
+      setVolumeLabel(
+        (current) => sanitizeVolumeLabel(current).slice(0, USB_LABEL_LIMITS.ntfs) || USB_DEFAULT_LABEL
+      )
     }
-  }, [effectiveMode, fileSystem])
-  const requiredBytes = usbRequiredBytes(isoInfo, effectiveMode)
-  const partitionBytes = selectedDrive
-    ? usbPartitionMaxBytes(fileSystem, partitionScheme, selectedDrive.size)
-    : 0
-  const driveTooSmall = Boolean(
-    selectedDrive &&
-      requiredBytes > 0 &&
-      (effectiveMode === 'raw'
-        ? selectedDrive.size < requiredBytes
-        : (effectiveMode === 'windows' || effectiveMode === 'extract') &&
-          partitionBytes < requiredBytes)
-  )
-  const fat32LimitHit = Boolean(
-    (effectiveMode === 'windows' || effectiveMode === 'extract') &&
-      fileSystem === 'fat32' &&
-      requiredBytes > USB_FAT32_MAX_BYTES
-  )
+    if (partitionScheme === 'gpt') setTargetSystem('uefi')
+    setUefiNtfs(true)
+  }, [effectiveMode, fileSystem, partitionScheme])
+
+  const wtgIsoPath =
+    effectiveMode === 'wtg' && isoInfo?.isWindows && isoInfo.installImage ? isoInfo.path : ''
+
+  useEffect(() => {
+    setWindowsImages([])
+    setWindowsImagesError(null)
+    setImageIndex(null)
+    if (!wtgIsoPath) {
+      setWindowsImagesLoading(false)
+      return
+    }
+    let cancelled = false
+    setWindowsImagesLoading(true)
+    window.pulse
+      .usbWindowsImages(wtgIsoPath)
+      .then((list) => {
+        if (cancelled) return
+        setWindowsImages(list)
+        setImageIndex((previous) =>
+          previous && list.some((image) => image.index === previous) ? previous : (list[0]?.index ?? null)
+        )
+      })
+      .catch((err) => {
+        if (!cancelled) setWindowsImagesError(cleanIpcError(err, t.os.usbWtgImagesError))
+      })
+      .finally(() => {
+        if (!cancelled) setWindowsImagesLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [wtgIsoPath, windowsImagesReload, t.os.usbWtgImagesError])
+
   const canUseWindowsMode = Boolean(isoInfo?.isWindows && isoInfo.mediaKind === 'iso')
   const canUseExtractMode = Boolean(isoInfo && isoInfo.mediaKind === 'iso' && !isoInfo.isWindows)
+  const canUseWtgMode = Boolean(canUseWindowsMode && isoInfo?.installImage)
+  const selectedWindowsImage =
+    effectiveMode === 'wtg'
+      ? windowsImages.find((image) => image.index === imageIndex) || null
+      : null
+  const payloadBytes = usbRequiredBytes(isoInfo, effectiveMode, selectedWindowsImage?.size)
+  const persistenceActive = Boolean(
+    effectiveMode === 'extract' && isoInfo?.persistence && persistenceMb >= USB_PERSISTENCE_MIN_MB
+  )
+  const persistenceInvalid = Boolean(
+    effectiveMode === 'extract' &&
+      isoInfo?.persistence &&
+      persistenceMb > 0 &&
+      (persistenceMb < USB_PERSISTENCE_MIN_MB || persistenceMb > USB_PERSISTENCE_MAX_MB)
+  )
+  const layoutOptions =
+    effectiveMode && effectiveMode !== 'raw' && effectiveMode !== 'format'
+      ? {
+          scheme: partitionScheme,
+          target: targetSystem,
+          fileSystem,
+          mode: effectiveMode,
+          uefiNtfs,
+          persistenceMb: persistenceActive ? persistenceMb : 0,
+          persistenceKind: isoInfo?.persistence
+        }
+      : null
+  const requiredBytes =
+    effectiveMode === 'raw'
+      ? payloadBytes
+      : layoutOptions
+        ? usbMinimumDriveBytes({ ...layoutOptions, requiredBytes: payloadBytes })
+        : 0
+  const targetComboValid =
+    effectiveMode && effectiveMode !== 'raw'
+      ? isUsbTargetCombinationValid(partitionScheme, targetSystem, fileSystem, effectiveMode, { uefiNtfs })
+      : true
+  const showUefiNtfsOption = Boolean(
+    effectiveMode &&
+      effectiveMode !== 'raw' &&
+      effectiveMode !== 'format' &&
+      supportsUefiNtfs({ mode: effectiveMode, scheme: partitionScheme, target: targetSystem, fileSystem })
+  )
+  const uefiNtfsActive = Boolean(layoutOptions?.uefiNtfs && showUefiNtfsOption)
+  const uefiNtfsRequired = Boolean(
+    effectiveMode &&
+      effectiveMode !== 'raw' &&
+      requiresUefiNtfs({ mode: effectiveMode, scheme: partitionScheme, target: targetSystem, fileSystem })
+  )
+  const payloadReady = effectiveMode !== 'wtg' || selectedWindowsImage !== null
+  const driveFitsLayout = (drive: UsbDrive): boolean => {
+    if (!effectiveMode || effectiveMode === 'format') return true
+    if (effectiveMode === 'raw') return drive.size >= payloadBytes
+    if (!layoutOptions) return true
+    if (drive.size < requiredBytes) return false
+    const layout = computeUsbLayout({
+      ...layoutOptions,
+      driveSize: drive.size,
+      requiredBytes: payloadBytes
+    })
+    return Boolean(layout && layout.fits && layout.mainBytes >= payloadBytes)
+  }
+  const driveTooSmall = Boolean(selectedDrive && payloadReady && !driveFitsLayout(selectedDrive))
+  const fat32LimitHit = Boolean(
+    effectiveMode &&
+      effectiveMode !== 'raw' &&
+      effectiveMode !== 'format' &&
+      fileSystem === 'fat32' &&
+      payloadBytes > USB_FAT32_MAX_BYTES
+  )
   const hasOperation = effectiveMode === 'format' || Boolean(isoInfo)
   const canCreate = Boolean(
     hasOperation &&
       effectiveMode !== null &&
       selectedDrive &&
       !driveTooSmall &&
+      targetComboValid &&
+      payloadReady &&
+      !persistenceInvalid &&
+      !windowsImagesLoading &&
       !starting &&
       !jobActive &&
       confirmText.trim().toUpperCase() === confirmWord.toUpperCase()
@@ -248,6 +367,7 @@ export function OsUsbPage(): React.JSX.Element {
   const modeLabel = (mode: UsbWriteMode): string => {
     if (mode === 'windows') return t.os.usbModeWindowsShort
     if (mode === 'extract') return t.os.usbModeExtractShort
+    if (mode === 'wtg') return t.os.usbModeWtgShort
     if (mode === 'format') return t.os.usbFormatChip
     return t.os.usbModeRawShort
   }
@@ -258,7 +378,9 @@ export function OsUsbPage(): React.JSX.Element {
         ? t.os.usbWindowsNote
         : effectiveMode === 'extract'
           ? t.os.usbExtractNote
-          : t.os.usbFormatNote
+          : effectiveMode === 'wtg'
+            ? t.os.usbWtgNote
+            : t.os.usbFormatNote
 
   const resetChecksum = (): void => {
     setChecksumResult(null)
@@ -273,6 +395,10 @@ export function OsUsbPage(): React.JSX.Element {
     setIsoPath(path)
     setIsoInfo(null)
     setRequestedMode('auto')
+    setPersistenceMb(0)
+    setImageIndex(null)
+    setWindowsImages([])
+    setWindowsImagesError(null)
     resetChecksum()
     try {
       const info = await window.pulse.inspectIso(path)
@@ -291,6 +417,10 @@ export function OsUsbPage(): React.JSX.Element {
     setIsoInfo(null)
     setIsoError(null)
     setRequestedMode('auto')
+    setPersistenceMb(0)
+    setImageIndex(null)
+    setWindowsImages([])
+    setWindowsImagesError(null)
     resetChecksum()
     setConfirmText('')
   }
@@ -325,26 +455,12 @@ export function OsUsbPage(): React.JSX.Element {
     setClusterSize(0)
     const limit = USB_LABEL_LIMITS[next]
     setVolumeLabel((current) => sanitizeVolumeLabel(current).slice(0, limit) || USB_DEFAULT_LABEL)
-    if (
-      next !== 'fat32' &&
-      (effectiveMode === 'windows' || effectiveMode === 'extract')
-    ) {
-      setTargetSystem('bios')
-      setPartitionScheme('mbr')
-    }
+    if (next !== 'fat32') setUefiNtfs(true)
   }
 
   const changePartitionScheme = (next: UsbPartitionScheme): void => {
     setPartitionScheme(next)
-    if (next === 'gpt') {
-      setTargetSystem('uefi')
-      if (
-        (effectiveMode === 'windows' || effectiveMode === 'extract') &&
-        fileSystem !== 'fat32'
-      ) {
-        changeFileSystem('fat32')
-      }
-    }
+    if (next === 'gpt') setTargetSystem('uefi')
   }
 
   const changeTargetSystem = (next: UsbTargetSystem): void => {
@@ -353,7 +469,7 @@ export function OsUsbPage(): React.JSX.Element {
       setPartitionScheme('mbr')
       return
     }
-    if (fileSystem !== 'fat32') changeFileSystem('fat32')
+    if (fileSystem !== 'fat32') setUefiNtfs(true)
   }
 
   const checksumExpectedClean = checksumExpected.trim().toLowerCase().replace(/\s+/g, '')
@@ -391,6 +507,31 @@ export function OsUsbPage(): React.JSX.Element {
     }
   }
 
+  const lookupWindowsDownload = async (): Promise<void> => {
+    if (winLookupBusy) return
+    setWinLookupBusy(true)
+    setWinLookupError(null)
+    try {
+      const result = await window.pulse.usbWindowsLookup({
+        version: winVersion,
+        edition: winEdition,
+        language: winLanguage,
+        arch: winArch
+      })
+      await window.pulse.addDownload({
+        url: result.url,
+        fileName: result.fileName,
+        dir: settings.downloadDir,
+        title: `Windows · ${winEdition} · ${winLanguage} · ${winArch}`
+      })
+      pushToast('success', t.toast.added)
+    } catch (err) {
+      setWinLookupError(cleanIpcError(err, t.os.usbWinFailed))
+    } finally {
+      setWinLookupBusy(false)
+    }
+  }
+
   const startJob = async (): Promise<void> => {
     if (!effectiveMode || !selectedDrive || !canCreate) return
     const mode = effectiveMode
@@ -412,7 +553,10 @@ export function OsUsbPage(): React.JSX.Element {
               clusterSize: clusterSize || undefined,
               volumeLabel: volumeLabel.trim() || USB_DEFAULT_LABEL,
               quickFormat,
-              createExtras
+              createExtras,
+              ...(mode === 'format' ? {} : { uefiNtfs }),
+              ...(mode === 'extract' && persistenceActive ? { persistenceMb } : {}),
+              ...(mode === 'wtg' && imageIndex ? { imageIndex } : {})
             })
       })
       rememberedJobId = created.id
@@ -653,6 +797,106 @@ export function OsUsbPage(): React.JSX.Element {
                     <div className="flex items-start gap-1.5 rounded-lg border border-warn/30 bg-warn/8 px-2.5 py-2 text-[10.5px] text-warn">
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                       <span>{entry.error}</span>
+                    </div>
+                  ) : null}
+                  {entry.id === 'windows' ? (
+                    <div className="rounded-lg border border-brand/25 bg-brand/5 px-2.5 py-2.5">
+                      <div className="text-[11px] font-semibold">{t.os.usbWinDownloadTitle}</div>
+                      <p className="mt-0.5 text-[9.5px] leading-snug text-faint">
+                        {t.os.usbWinDownloadHint}
+                      </p>
+                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                        <select
+                          value={winVersion}
+                          onChange={(event) => {
+                            const next = event.target.value as UsbWindowsLookupInput['version']
+                            setWinVersion(next)
+                            if (
+                              !(
+                                WINDOWS_LOOKUP_EDITIONS_BY_VERSION[next] as readonly string[]
+                              ).includes(winEdition)
+                            ) {
+                              setWinEdition('Home/Pro/Edu')
+                            }
+                          }}
+                          disabled={winLookupBusy || jobActive}
+                          aria-label={t.os.usbWinVersion}
+                          className="field h-8 w-full px-2 text-[10.5px]"
+                        >
+                          {(Object.keys(WINDOWS_LOOKUP_VERSIONS) as UsbWindowsLookupInput['version'][]).map(
+                            (value) => (
+                              <option key={value} value={value}>
+                                {WINDOWS_LOOKUP_VERSIONS[value]}
+                              </option>
+                            )
+                          )}
+                        </select>
+                        <select
+                          value={winEdition}
+                          onChange={(event) => setWinEdition(event.target.value)}
+                          disabled={winLookupBusy || jobActive}
+                          aria-label={t.os.usbWinEdition}
+                          className="field h-8 w-full px-2 text-[10.5px]"
+                        >
+                          {WINDOWS_LOOKUP_EDITIONS_BY_VERSION[winVersion].map((value) => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={winLanguage}
+                          onChange={(event) => setWinLanguage(event.target.value)}
+                          disabled={winLookupBusy || jobActive}
+                          aria-label={t.os.usbWinLanguage}
+                          className="field h-8 w-full px-2 text-[10.5px]"
+                        >
+                          {WINDOWS_LOOKUP_LANGUAGES.map((value) => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={winArch}
+                          onChange={(event) =>
+                            setWinArch(event.target.value as UsbWindowsLookupInput['arch'])
+                          }
+                          disabled={winLookupBusy || jobActive}
+                          aria-label={t.os.usbWinArch}
+                          className="field h-8 w-full px-2 text-[10.5px]"
+                        >
+                          {WINDOWS_LOOKUP_ARCHES.map((value) => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void lookupWindowsDownload()}
+                          disabled={winLookupBusy || jobActive}
+                          className="btn btn-primary h-8 px-2.5 text-[10.5px]"
+                        >
+                          {winLookupBusy ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <ArrowDownToLine size={13} />
+                          )}
+                          {winLookupBusy ? t.os.usbWinLookupBusy : t.os.usbWinDownloadButton}
+                        </button>
+                        <span className="min-w-[180px] flex-1 text-[9.5px] leading-snug text-faint">
+                          {t.os.usbWinDownloadNote}
+                        </span>
+                      </div>
+                      {winLookupError ? (
+                        <div className="mt-1.5 flex items-start gap-1.5 text-[10px] text-bad">
+                          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                          <span>{winLookupError}</span>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -941,12 +1185,7 @@ export function OsUsbPage(): React.JSX.Element {
                     {(usb?.drives || []).map((drive) => {
                       const selected = selectedDriveNumber === drive.number
                       const driveIsHdd = /^(HDD|SSD)$/i.test((drive.mediaType || '').trim())
-                      const driveTooSmallForLayout = Boolean(
-                        requiredBytes > 0 &&
-                          ((effectiveMode === 'raw' && drive.size < requiredBytes) ||
-                            ((effectiveMode === 'windows' || effectiveMode === 'extract') &&
-                              usbPartitionMaxBytes(fileSystem, partitionScheme, drive.size) < requiredBytes))
-                      )
+                      const driveTooSmallForLayout = !driveFitsLayout(drive)
                       return (
                         <button
                           key={drive.number}
@@ -1059,7 +1298,7 @@ export function OsUsbPage(): React.JSX.Element {
                   ) : null}
                 </div>
 
-                <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
                   {(
                     [
                       {
@@ -1085,6 +1324,12 @@ export function OsUsbPage(): React.JSX.Element {
                         label: t.os.usbModeExtract,
                         hint: canUseExtractMode ? t.os.usbModeExtractHint : t.os.usbModeUnavailable,
                         disabled: !canUseExtractMode
+                      },
+                      {
+                        id: 'wtg' as UsbRequestedMode,
+                        label: t.os.usbModeWtg,
+                        hint: canUseWtgMode ? t.os.usbModeWtgHint : t.os.usbModeUnavailable,
+                        disabled: !canUseWtgMode
                       },
                       {
                         id: 'format' as UsbRequestedMode,
@@ -1220,6 +1465,137 @@ export function OsUsbPage(): React.JSX.Element {
                   </div>
                 ) : null}
 
+                {effectiveMode === 'wtg' && isoInfo ? (
+                  <div className="mt-2.5 rounded-lg border border-line/60 bg-elev/40 p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold text-faint">{t.os.usbWtgImage}</span>
+                      <button
+                        type="button"
+                        onClick={() => setWindowsImagesReload((value) => value + 1)}
+                        disabled={windowsImagesLoading || jobActive || starting}
+                        className="btn btn-ghost h-7 px-2 text-[10px]"
+                      >
+                        <RefreshCw size={11} className={windowsImagesLoading ? 'animate-spin' : ''} />
+                        {t.os.usbWtgImageReload}
+                      </button>
+                    </div>
+                    {windowsImagesLoading ? (
+                      <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-muted">
+                        <Loader2 size={12} className="animate-spin" />
+                        {t.os.usbWtgImagesLoading}
+                      </div>
+                    ) : windowsImages.length ? (
+                      <select
+                        value={imageIndex ?? ''}
+                        onChange={(event) => setImageIndex(Number(event.target.value) || null)}
+                        disabled={jobActive || starting}
+                        aria-label={t.os.usbWtgImage}
+                        className="field mt-1.5 h-8 w-full px-2 text-[11px]"
+                      >
+                        {windowsImages.map((image) => (
+                          <option key={image.index} value={image.index}>
+                            {`${image.index}. ${image.name}${image.size ? ` · ${formatBytes(image.size)}` : ''}`}
+                          </option>
+                        ))}
+                      </select>
+                    ) : windowsImagesError ? (
+                      <div className="mt-1.5 flex items-start gap-1.5 text-[10px] text-bad">
+                        <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                        <span>{windowsImagesError}</span>
+                      </div>
+                    ) : (
+                      <div className="mt-1.5 text-[10px] text-faint">{t.os.usbWtgImageEmpty}</div>
+                    )}
+                  </div>
+                ) : null}
+
+                {effectiveMode === 'extract' && isoInfo?.persistence ? (
+                  <div className="mt-2.5 rounded-lg border border-line/60 bg-elev/40 p-2.5">
+                    <div className="flex flex-wrap items-end gap-2.5">
+                      <label className="block min-w-[170px] flex-1">
+                        <span className="mb-1 block text-[10px] text-faint">{t.os.usbPersistence}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={USB_PERSISTENCE_MAX_MB}
+                          step={64}
+                          value={persistenceMb === 0 ? '' : persistenceMb}
+                          onChange={(event) => {
+                            const value = Math.floor(Number(event.target.value) || 0)
+                            setPersistenceMb(Math.max(0, value))
+                          }}
+                          disabled={jobActive || starting}
+                          placeholder="0"
+                          aria-label={t.os.usbPersistence}
+                          className="field h-8 w-full px-2.5 text-[11px]"
+                          dir="ltr"
+                          autoComplete="off"
+                        />
+                      </label>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[0, 1024, 4096, 8192].map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setPersistenceMb(value)}
+                            disabled={jobActive || starting}
+                            className={cn(
+                              'btn h-8 px-2 text-[10px]',
+                              persistenceMb === value ? 'btn-primary' : 'btn-ghost'
+                            )}
+                          >
+                            {value === 0
+                              ? t.os.usbPersistenceOff
+                              : `${value >= 1024 ? `${value / 1024} GB` : `${value} MB`}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-1.5 text-[9.5px] leading-snug text-faint">
+                      {t.os.usbPersistenceHint.replace(
+                        '{label}',
+                        isoInfo.persistence === 'casper' ? 'casper-rw' : 'persistence'
+                      )}
+                    </div>
+                    {persistenceInvalid ? (
+                      <div className="mt-1.5 flex items-start gap-1.5 text-[10px] font-medium text-bad">
+                        <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                        <span>
+                          {t.os.usbPersistenceRange
+                            .replace('{min}', String(USB_PERSISTENCE_MIN_MB))
+                            .replace('{max}', String(USB_PERSISTENCE_MAX_MB))}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {showUefiNtfsOption ? (
+                  <>
+                    <label className="mt-2.5 flex items-start gap-2 rounded-lg border border-line/60 bg-elev/40 px-2.5 py-2 text-[10.5px] text-muted">
+                      <input
+                        type="checkbox"
+                        checked={uefiNtfs}
+                        onChange={(event) => setUefiNtfs(event.target.checked)}
+                        disabled={jobActive || starting}
+                        className="mt-0.5 accent-brand"
+                      />
+                      <span>
+                        <span className="font-semibold text-ink">{t.os.usbUefiNtfs}</span>
+                        <span className="mt-0.5 block text-[9.5px] leading-snug text-faint">
+                          {t.os.usbUefiNtfsHint}
+                        </span>
+                      </span>
+                    </label>
+                    {uefiNtfsRequired && !uefiNtfs ? (
+                      <div className="mt-2 flex items-start gap-1.5 text-[10px] font-medium leading-relaxed text-bad">
+                        <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                        <span>{t.os.usbUefiNtfsRequired}</span>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+
                 {effectiveMode !== null ? (
                   <div
                     className={cn(
@@ -1299,6 +1675,11 @@ export function OsUsbPage(): React.JSX.Element {
                     {t.os.usbExtractNote}
                   </div>
                 ) : null}
+                {effectiveMode === 'wtg' ? (
+                  <div className="mt-2 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
+                    {t.os.usbWtgNote}
+                  </div>
+                ) : null}
                 {effectiveMode === 'format' ? (
                   <div className="mt-2 rounded-lg border border-line/60 bg-elev/40 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
                     {t.os.usbFormatNote}
@@ -1345,6 +1726,21 @@ export function OsUsbPage(): React.JSX.Element {
                           <span className="chip" dir="ltr">
                             {volumeLabel.trim() || USB_DEFAULT_LABEL}
                           </span>
+                          {uefiNtfsActive ? (
+                            <span className="chip" dir="ltr">
+                              UEFI:NTFS
+                            </span>
+                          ) : null}
+                          {persistenceActive ? (
+                            <span className="chip" dir="ltr">
+                              {`persistence ${persistenceMb} MB`}
+                            </span>
+                          ) : null}
+                          {effectiveMode === 'wtg' && selectedWindowsImage ? (
+                            <span className="chip" dir="ltr">
+                              {selectedWindowsImage.name}
+                            </span>
+                          ) : null}
                         </>
                       ) : null}
                     </div>
@@ -1491,6 +1887,21 @@ export function OsUsbPage(): React.JSX.Element {
                           {job.volumeLabel ? (
                             <span className="chip" dir="ltr">
                               {job.volumeLabel}
+                            </span>
+                          ) : null}
+                          {job.uefiNtfs ? (
+                            <span className="chip" dir="ltr">
+                              UEFI:NTFS
+                            </span>
+                          ) : null}
+                          {job.persistenceMb ? (
+                            <span className="chip" dir="ltr">
+                              {`persistence ${job.persistenceMb} MB`}
+                            </span>
+                          ) : null}
+                          {job.imageIndex && job.mode === 'wtg' ? (
+                            <span className="chip" dir="ltr">
+                              {`index ${job.imageIndex}`}
                             </span>
                           ) : null}
                         </div>

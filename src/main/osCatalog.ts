@@ -481,7 +481,7 @@ function resolveWindows(): OsEntry {
     name: 'Windows 11',
     vendor: 'Microsoft',
     description:
-      'Microsoft does not publish direct ISO links. Download the official image from Microsoft, then write it here in Windows mode.',
+      'Microsoft does not publish fixed ISO links. Use the built-in Fido helper to get the official link and download the image with Pulse, or open the Microsoft page, then write it here in Windows or Windows To Go mode.',
     pageUrl,
     editions: [
       edition({
@@ -492,7 +492,7 @@ function resolveWindows(): OsEntry {
         pageUrl,
         version: '11',
         manual: true,
-        note: 'Microsoft requires choosing the edition and language on its download page first.'
+        note: 'Choose the edition, language and architecture in the automatic download panel below to get the official ISO link.'
       })
     ]
   }

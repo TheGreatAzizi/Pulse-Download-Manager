@@ -975,6 +975,10 @@ export interface IsoInfo {
   bootable: boolean
   /** True for ISOHybrid images with a valid MBR partition table. */
   isHybrid: boolean
+  /** Linux live persistence scheme detected from the ISO layout. */
+  persistence?: 'casper' | 'debian'
+  /** True for Red Hat 8+ derivatives whose ISO label needs the inst.repo workaround. */
+  rh8Derivative?: boolean
 }
 
 export type UsbChecksumAlgorithm = 'sha256' | 'sha1' | 'sha512' | 'md5'
@@ -994,10 +998,31 @@ export interface IsoDownload {
   completedAt?: number
 }
 
-export type UsbWriteMode = 'raw' | 'windows' | 'extract' | 'format'
+export type UsbWriteMode = 'raw' | 'windows' | 'extract' | 'wtg' | 'format'
 export type UsbPartitionScheme = 'mbr' | 'gpt'
 export type UsbTargetSystem = 'bios' | 'uefi'
 export type UsbFileSystem = 'fat32' | 'ntfs' | 'exfat'
+
+/** One edition inside a Windows install.wim or install.esd. */
+export interface UsbWindowsImage {
+  index: number
+  name: string
+  description?: string
+  size?: number
+  file: 'wim' | 'esd'
+}
+
+export interface UsbWindowsLookupInput {
+  version: 'windows11' | 'windows10'
+  edition: string
+  language: string
+  arch: 'x64' | 'arm64' | 'x86'
+}
+
+export interface UsbWindowsLookupResult {
+  url: string
+  fileName: string
+}
 
 export type UsbJobPhase =
   | 'waiting'
@@ -1006,6 +1031,7 @@ export type UsbJobPhase =
   | 'writing'
   | 'copying'
   | 'splitting'
+  | 'applying'
   | 'finalizing'
   | 'done'
   | 'error'
@@ -1032,6 +1058,12 @@ export interface UsbJobState {
   fileSystem?: UsbFileSystem
   volumeLabel?: string
   badBlocks?: number
+  /** Selected Windows image index for Windows To Go. */
+  imageIndex?: number
+  /** Persistence partition size in MiB when one was created. */
+  persistenceMb?: number
+  /** True when a UEFI:NTFS boot partition was created. */
+  uefiNtfs?: boolean
 }
 
 export interface UsbCreateInput {
@@ -1047,6 +1079,12 @@ export interface UsbCreateInput {
   quickFormat?: boolean
   checkBadBlocks?: 0 | 1 | 2
   createExtras?: boolean
+  /** Add the UEFI:NTFS boot partition so NTFS and exFAT drives can boot on UEFI. */
+  uefiNtfs?: boolean
+  /** Persistence partition size in MiB for supported Linux live images. */
+  persistenceMb?: number
+  /** Edition index inside install.wim or install.esd for Windows To Go. */
+  imageIndex?: number
 }
 
 export type MainEvent =
@@ -1167,6 +1205,8 @@ export interface PulseAPI {
   inspectIso(path: string): Promise<IsoInfo>
   usbChecksum(path: string, algorithm: UsbChecksumAlgorithm): Promise<ImageChecksumResult>
   usbSupport(includeHdd?: boolean): Promise<UsbSupport>
+  usbWindowsImages(path: string): Promise<UsbWindowsImage[]>
+  usbWindowsLookup(input: UsbWindowsLookupInput): Promise<UsbWindowsLookupResult>
   usbCreate(input: UsbCreateInput): Promise<UsbJobState>
   usbJob(id: string): Promise<UsbJobState | null>
   usbCancel(id: string): Promise<void>
