@@ -24,10 +24,6 @@ connection during a write:
   It is the 1 MiB UEFI:NTFS bootloader image written to the small UEFI:NTFS partition so
   UEFI firmware can boot from NTFS and exFAT drives. SHA-256:
   `72683fa1250eeea772d3399277b434d4e55ba8dd0dc926e52d817e701fc2eb9e`.
-- `fido/Fido.ps1` from the Rufus Fido project (GPL-3.0-or-later, see `fido/LICENSE.txt`).
-  Pulse runs it locally to look up the current official Microsoft Windows ISO download
-  link that the selected edition and language provide. Pulse does not bundle or
-  redistribute Windows.
 - `e2fs/e2fsprogs.exe` from unpins/e2fsprogs (MIT wrapper, e2fsprogs tools under GPL-2.0;
   see `e2fs/LICENSE.txt` and `e2fs/GPL-2.0.txt`). Pulse uses its bundled `mke2fs` to create
   the ext4 persistence image (`casper-rw` or `persistence`). SHA-256:

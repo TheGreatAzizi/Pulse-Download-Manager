@@ -481,7 +481,7 @@ function resolveWindows(): OsEntry {
     name: 'Windows 11',
     vendor: 'Microsoft',
     description:
-      'Microsoft does not publish fixed ISO links. Use the built-in Fido helper to get the official link and download the image with Pulse, or open the Microsoft page, then write it here in Windows or Windows To Go mode.',
+      'Microsoft does not publish fixed ISO links. Open the official Microsoft download page to get the Windows image, then add it here to write it in Windows or Windows To Go mode.',
     pageUrl,
     editions: [
       edition({
@@ -492,7 +492,7 @@ function resolveWindows(): OsEntry {
         pageUrl,
         version: '11',
         manual: true,
-        note: 'Choose the edition, language and architecture in the automatic download panel below to get the official ISO link.'
+        note: 'Download the Windows ISO from Microsoft, then choose it in the USB writer below.'
       })
     ]
   }

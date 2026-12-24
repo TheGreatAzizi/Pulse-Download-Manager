@@ -33,7 +33,6 @@ import type {
   UsbSupport,
   UsbTargetSystem,
   UsbWindowsImage,
-  UsbWindowsLookupInput,
   UsbWriteMode
 } from '@shared/types'
 import {
@@ -50,10 +49,6 @@ import {
   USB_LABEL_LIMITS,
   USB_PERSISTENCE_MAX_MB,
   USB_PERSISTENCE_MIN_MB,
-  WINDOWS_LOOKUP_ARCHES,
-  WINDOWS_LOOKUP_EDITIONS_BY_VERSION,
-  WINDOWS_LOOKUP_LANGUAGES,
-  WINDOWS_LOOKUP_VERSIONS,
   usbMinimumDriveBytes,
   usbRequiredBytes,
   type UsbRequestedMode
@@ -117,12 +112,6 @@ export function OsUsbPage(): React.JSX.Element {
   const [windowsImagesError, setWindowsImagesError] = useState<string | null>(null)
   const [windowsImagesReload, setWindowsImagesReload] = useState(0)
   const [imageIndex, setImageIndex] = useState<number | null>(null)
-  const [winVersion, setWinVersion] = useState<UsbWindowsLookupInput['version']>('windows11')
-  const [winEdition, setWinEdition] = useState('Home/Pro/Edu')
-  const [winLanguage, setWinLanguage] = useState('English')
-  const [winArch, setWinArch] = useState<UsbWindowsLookupInput['arch']>('x64')
-  const [winLookupBusy, setWinLookupBusy] = useState(false)
-  const [winLookupError, setWinLookupError] = useState<string | null>(null)
   const [showHdd, setShowHdd] = useState(false)
   const [checksumAlgorithm, setChecksumAlgorithm] = useState<UsbChecksumAlgorithm>('sha256')
   const [checksumBusy, setChecksumBusy] = useState(false)
@@ -507,31 +496,6 @@ export function OsUsbPage(): React.JSX.Element {
     }
   }
 
-  const lookupWindowsDownload = async (): Promise<void> => {
-    if (winLookupBusy) return
-    setWinLookupBusy(true)
-    setWinLookupError(null)
-    try {
-      const result = await window.pulse.usbWindowsLookup({
-        version: winVersion,
-        edition: winEdition,
-        language: winLanguage,
-        arch: winArch
-      })
-      await window.pulse.addDownload({
-        url: result.url,
-        fileName: result.fileName,
-        dir: settings.downloadDir,
-        title: `Windows · ${winEdition} · ${winLanguage} · ${winArch}`
-      })
-      pushToast('success', t.toast.added)
-    } catch (err) {
-      setWinLookupError(cleanIpcError(err, t.os.usbWinFailed))
-    } finally {
-      setWinLookupBusy(false)
-    }
-  }
-
   const startJob = async (): Promise<void> => {
     if (!effectiveMode || !selectedDrive || !canCreate) return
     const mode = effectiveMode
@@ -797,106 +761,6 @@ export function OsUsbPage(): React.JSX.Element {
                     <div className="flex items-start gap-1.5 rounded-lg border border-warn/30 bg-warn/8 px-2.5 py-2 text-[10.5px] text-warn">
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                       <span>{entry.error}</span>
-                    </div>
-                  ) : null}
-                  {entry.id === 'windows' ? (
-                    <div className="rounded-lg border border-brand/25 bg-brand/5 px-2.5 py-2.5">
-                      <div className="text-[11px] font-semibold">{t.os.usbWinDownloadTitle}</div>
-                      <p className="mt-0.5 text-[9.5px] leading-snug text-faint">
-                        {t.os.usbWinDownloadHint}
-                      </p>
-                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                        <select
-                          value={winVersion}
-                          onChange={(event) => {
-                            const next = event.target.value as UsbWindowsLookupInput['version']
-                            setWinVersion(next)
-                            if (
-                              !(
-                                WINDOWS_LOOKUP_EDITIONS_BY_VERSION[next] as readonly string[]
-                              ).includes(winEdition)
-                            ) {
-                              setWinEdition('Home/Pro/Edu')
-                            }
-                          }}
-                          disabled={winLookupBusy || jobActive}
-                          aria-label={t.os.usbWinVersion}
-                          className="field h-8 w-full px-2 text-[10.5px]"
-                        >
-                          {(Object.keys(WINDOWS_LOOKUP_VERSIONS) as UsbWindowsLookupInput['version'][]).map(
-                            (value) => (
-                              <option key={value} value={value}>
-                                {WINDOWS_LOOKUP_VERSIONS[value]}
-                              </option>
-                            )
-                          )}
-                        </select>
-                        <select
-                          value={winEdition}
-                          onChange={(event) => setWinEdition(event.target.value)}
-                          disabled={winLookupBusy || jobActive}
-                          aria-label={t.os.usbWinEdition}
-                          className="field h-8 w-full px-2 text-[10.5px]"
-                        >
-                          {WINDOWS_LOOKUP_EDITIONS_BY_VERSION[winVersion].map((value) => (
-                            <option key={value} value={value}>
-                              {value}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={winLanguage}
-                          onChange={(event) => setWinLanguage(event.target.value)}
-                          disabled={winLookupBusy || jobActive}
-                          aria-label={t.os.usbWinLanguage}
-                          className="field h-8 w-full px-2 text-[10.5px]"
-                        >
-                          {WINDOWS_LOOKUP_LANGUAGES.map((value) => (
-                            <option key={value} value={value}>
-                              {value}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={winArch}
-                          onChange={(event) =>
-                            setWinArch(event.target.value as UsbWindowsLookupInput['arch'])
-                          }
-                          disabled={winLookupBusy || jobActive}
-                          aria-label={t.os.usbWinArch}
-                          className="field h-8 w-full px-2 text-[10.5px]"
-                        >
-                          {WINDOWS_LOOKUP_ARCHES.map((value) => (
-                            <option key={value} value={value}>
-                              {value}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void lookupWindowsDownload()}
-                          disabled={winLookupBusy || jobActive}
-                          className="btn btn-primary h-8 px-2.5 text-[10.5px]"
-                        >
-                          {winLookupBusy ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <ArrowDownToLine size={13} />
-                          )}
-                          {winLookupBusy ? t.os.usbWinLookupBusy : t.os.usbWinDownloadButton}
-                        </button>
-                        <span className="min-w-[180px] flex-1 text-[9.5px] leading-snug text-faint">
-                          {t.os.usbWinDownloadNote}
-                        </span>
-                      </div>
-                      {winLookupError ? (
-                        <div className="mt-1.5 flex items-start gap-1.5 text-[10px] text-bad">
-                          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-                          <span>{winLookupError}</span>
-                        </div>
-                      ) : null}
                     </div>
                   ) : null}
                 </div>

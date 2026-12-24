@@ -101,7 +101,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light, dark and system themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
-| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads with automatic official Windows 11/10 link lookup, checksum verification and a bootable USB writer on Windows (Automatic, DD, Windows install, Copy ISO with optional ext4 persistence, Windows To Go and Format only modes with MBR/GPT, FAT32/NTFS/exFAT, UEFI:NTFS boot partition, cluster size, label, bad-block check and autorun extras) |
+| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads, a Windows 11 link to Microsoft's official download page, checksum verification and a bootable USB writer on Windows (Automatic, DD, Windows install, Copy ISO with optional ext4 persistence, Windows To Go and Format only modes with MBR/GPT, FAT32/NTFS/exFAT, UEFI:NTFS boot partition, cluster size, label, bad-block check and autorun extras) |
 | Shutdown after download | Optional one-shot shutdown after all active downloads finish, with a 60 second cancellable countdown and automatic cancel when a new download is added |
 | Android app | Native Kotlin app for direct downloads, video and audio, torrents, FTP/FTPS, Manhwa, podcasts, Nyaa RSS and Pulse Share; detects and adds multiple links from shared text or the clipboard |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
@@ -258,7 +258,7 @@ Open **Operating systems** in the sidebar to download an installation image and 
 - **Debian:** GNOME (recommended), KDE Plasma and XFCE live images with the installer included.
 - **Arch Linux:** rolling release with a minimal live environment and installer.
 - **Kali Linux:** installer image.
-- **Windows 11:** automatic official link lookup through the bundled Fido helper, or manual download from Microsoft. The Windows card lets you pick Windows 11 or Windows 10, an edition (Home/Pro/Edu or the China editions Microsoft lists), a language and an architecture. Pulse retrieves the current official Microsoft ISO link, retries up to three times when Microsoft temporarily blocks the request, and adds the ISO to the download queue. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.
+- **Windows 11:** download the ISO directly from Microsoft's official download page, then choose it in the USB writer below. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.
 
 Use **Download** on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under **Downloaded ISOs** on the same page, and **Choose image file** accepts `.iso`, `.img`, `.raw`, `.dd` and `.bin` files already on disk. Pulse inspects ISO 9660, El Torito, hybrid MBR and raw boot signatures, labels name-based detections as such, and flags images with no boot records. For Windows ISOs, Windows To Go mode also lists the editions inside `sources/install.wim` or `sources/install.esd` with the bundled wimlib reader, without requiring administrator rights. You can also calculate a SHA-256, SHA-1, SHA-512 or MD5 checksum in the image card and compare it with the published value.
 
@@ -288,7 +288,7 @@ Layout and format options:
 - **Bad-block check** can run one or two read passes before formatting or writing. Any unreadable area stops the job.
 - **Autorun extras** writes an `autorun.inf` label and copies `pulse.ico` when available, in Windows install, Copy ISO and Format only modes.
 
-**Platform support:** USB writing, automatic Windows link lookup and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the **Operating systems** page still loads the catalog and can download ISO images with Pulse, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.
+**Platform support:** USB writing and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the **Operating systems** page still loads the catalog and can download ISO images with Pulse, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.
 
 A job can be canceled, but the drive may be left partially written or formatted. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it. For options Pulse does not provide, such as extra post-write customization or USB writing on macOS and Linux, use Rufus or the distribution's installer.
 

@@ -156,7 +156,7 @@
         <div class="card reveal" data-new-os>
           <div class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="14" rx="2.5"/><path d="M9 7V3h6v4M12 12v4m-2-2h4"/></svg></div>
           <h3>OS とブート可能 USB</h3>
-          <p>Linux ディストリビューションと Windows 11/10 のライブカタログを閲覧できます。Arch ベースの Parch Linux がおすすめです。Windows の公式 ISO リンクを自動取得（再試行付き）して Pulse で ISO をダウンロードできます。Windows ではイメージの検査、チェックサム検証、DD、Windows インストール、任意の ext4 永続化付き ISO コピー、Windows To Go、フォーマットのみの各モードと UEFI:NTFS ブート対応でブート可能 USB を作成できます。macOS と Linux でもイメージのダウンロードはできますが、USB 書き込みは今のところ Windows のみです。</p>
+          <p>Linux ディストリビューションと Microsoft 公式の Windows 11 ダウンロードページへのリンクのライブカタログを閲覧できます。Arch ベースの Parch Linux がおすすめです。Pulse で ISO をダウンロードするか、Windows は Microsoft から直接入手して USB 書き込みセクションで選択できます。Windows ではイメージの検査、チェックサム検証、DD、Windows インストール、任意の ext4 永続化付き ISO コピー、Windows To Go、フォーマットのみの各モードと UEFI:NTFS ブート対応でブート可能 USB を作成できます。macOS と Linux でもイメージのダウンロードはできますが、USB 書き込みは今のところ Windows のみです。</p>
         </div>
         <div class="card reveal" data-new-os>
           <div class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></div>
@@ -229,7 +229,7 @@
               </tr>
               <tr>
                 <th scope="row">OS カタログと起動可能 USB</th>
-                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>Linux ディストリビューション（Arch ベースで推奨の Parch Linux。KDE Plasma が推奨で、GNOME、XFCE、Hyprland も用意）と Windows 11/10 のカタログを搭載。同梱の Fido 検索が公式 Windows ISO リンクを再試行付きで取得し、同梱の wimlib が管理者権限なしで ISO 内の Windows エディションを一覧表示し、同梱の e2fsprogs が対応 Linux ライブ ISO に ext4 永続化を追加し、同梱の UEFI:NTFS が NTFS や exFAT からの UEFI 起動を可能にします。起動可能 USB は Windows のみで、リムーバブルドライブ限定チェック、ERASE 確認、Windows インストール、Windows To Go、UEFI:NTFS の各モード付きで書き込みます。macOS と Linux は ISO のダウンロードのみです。</p></td>
+                <td class="cmp-pulse"><span class="cmp-state yes">標準搭載</span><p>Linux ディストリビューション（Arch ベースで推奨の Parch Linux。KDE Plasma が推奨で、GNOME、XFCE、Hyprland も用意）と Microsoft 公式の Windows 11 ダウンロードページへのリンクを搭載。同梱の wimlib が管理者権限なしで ISO 内の Windows エディションを一覧表示し、同梱の e2fsprogs が対応 Linux ライブ ISO に ext4 永続化を追加し、同梱の UEFI:NTFS が NTFS や exFAT からの UEFI 起動を可能にします。起動可能 USB は Windows のみで、リムーバブルドライブ限定チェック、ERASE 確認、Windows インストール、Windows To Go、UEFI:NTFS の各モード付きで書き込みます。macOS と Linux は ISO のダウンロードのみです。</p></td>
                 <td><span class="cmp-state no">記載なし</span><p>HTTP(S) とブラウザ取得のダウンロードマネージャーで、OS カタログや起動可能 USB 作成機能は文書化された機能に含まれていません。</p></td>
                 <td><span class="cmp-state no">記載なし</span><p>BitTorrent とメディアツールを備えたダウンロードマネージャーで、OS カタログや起動可能 USB 作成機能は文書化された機能に含まれていません。</p></td>
               </tr>
@@ -341,7 +341,7 @@
         <div class="card reveal"><h3><a href="docs/#extension">ブラウザ拡張機能</a></h3><p>Chrome、Edge、Firefox からダウンロードを Pulse に送り、ストリームをワンクリックでキャプチャします。</p><p style="margin-top:14px"><a class="more" href="docs/#extension">ガイドを開く →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#multi-network">マルチネットワーク</a></h3><p>ダウンロードをアダプタ間で分散し、接続に適したプロキシを選びます。</p><p style="margin-top:14px"><a class="more" href="docs/#multi-network">ガイドを開く →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#troubleshooting">トラブルシューティング</a></h3><p>YouTube のボット確認、拡張機能のオフライン、Gatekeeper のブロック、低速などを解決します。</p><p style="margin-top:14px"><a class="more" href="docs/#troubleshooting">ガイドを開く →</a></p></div>
-        <div class="card reveal"><h3><a href="docs/#os-usb">オペレーティングシステムと USB</a></h3><p>ISO を選ぶか公式 Windows イメージを取得し、Pulse でダウンロードして、Windows で永続化、Windows To Go、UEFI:NTFS 対応のブート可能 USB を作成します。正確な制限も確認できます。</p><p style="margin-top:14px"><a class="more" href="docs/#os-usb">ガイドを開く →</a></p></div>
+        <div class="card reveal"><h3><a href="docs/#os-usb">オペレーティングシステムと USB</a></h3><p>Linux ISO を選ぶか、Windows は Microsoft 公式のダウンロードページから入手し、Pulse でダウンロードして、Windows で永続化、Windows To Go、UEFI:NTFS 対応のブート可能 USB を作成します。正確な制限も確認できます。</p><p style="margin-top:14px"><a class="more" href="docs/#os-usb">ガイドを開く →</a></p></div>
         <div class="card reveal"><h3><a href="docs/#shutdown">ダウンロード完了後のシャットダウン</a></h3><p>1 回限りのシャットダウンを有効にし、カウントダウンとキャンセル条件を確認します。</p><p style="margin-top:14px"><a class="more" href="docs/#shutdown">ガイドを開く →</a></p></div>
       </div>
     </div>

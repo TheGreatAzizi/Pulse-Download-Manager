@@ -3,7 +3,6 @@ import type {
   UsbFileSystem,
   UsbPartitionScheme,
   UsbTargetSystem,
-  UsbWindowsLookupInput,
   UsbWriteMode
 } from './types'
 
@@ -33,64 +32,6 @@ export const USB_GPT_ESP = 'c12a7328-f81f-11d2-ba4b-00a0c93ec93b'
 export const USB_GPT_MSR = 'e3c9e316-0b5c-4db8-817d-f92df00215ae'
 export const USB_GPT_LINUX_DATA = '0fc63daf-8483-4772-8e79-3d69d8477de4'
 export const USB_GPT_BASIC_DATA = 'ebd0a0a2-b9e5-4433-87c0-68b6b72699c7'
-
-/** Fixed allowlists for the bundled Fido lookup and the renderer selects. */
-export const WINDOWS_LOOKUP_VERSIONS: Record<UsbWindowsLookupInput['version'], string> = {
-  windows11: 'Windows 11',
-  windows10: 'Windows 10'
-}
-
-export const WINDOWS_LOOKUP_EDITIONS = ['Home/Pro/Edu', 'Home China', 'Pro China'] as const
-
-/** Editions Fido can list for each Windows version on a non-Chinese host locale. */
-export const WINDOWS_LOOKUP_EDITIONS_BY_VERSION: Record<
-  UsbWindowsLookupInput['version'],
-  readonly (typeof WINDOWS_LOOKUP_EDITIONS)[number][]
-> = {
-  windows11: WINDOWS_LOOKUP_EDITIONS,
-  windows10: ['Home/Pro/Edu', 'Home China']
-}
-export const WINDOWS_LOOKUP_ARCHES = ['x64', 'arm64', 'x86'] as const
-export const WINDOWS_LOOKUP_LANGUAGES = [
-  'Arabic',
-  'Brazilian Portuguese',
-  'Bulgarian',
-  'Chinese (Simplified)',
-  'Chinese (Traditional)',
-  'Croatian',
-  'Czech',
-  'Danish',
-  'Dutch',
-  'English',
-  'English (United Kingdom)',
-  'Estonian',
-  'Finnish',
-  'French',
-  'French Canadian',
-  'German',
-  'Greek',
-  'Hebrew',
-  'Hungarian',
-  'Italian',
-  'Japanese',
-  'Korean',
-  'Latvian',
-  'Lithuanian',
-  'Norwegian',
-  'Polish',
-  'Portuguese',
-  'Romanian',
-  'Russian',
-  'Serbian Latin',
-  'Slovak',
-  'Slovenian',
-  'Spanish',
-  'Spanish (Mexico)',
-  'Swedish',
-  'Thai',
-  'Turkish',
-  'Ukrainian'
-] as const
 
 /** Cluster sizes offered for each file system. Zero in the UI means the Windows default. */
 export const USB_CLUSTER_SIZES: Record<UsbFileSystem, number[]> = {

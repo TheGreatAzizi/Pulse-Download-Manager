@@ -18,8 +18,6 @@ import type {
   UsbSupport,
   UsbTargetSystem,
   UsbWindowsImage,
-  UsbWindowsLookupInput,
-  UsbWindowsLookupResult,
   UsbWriteMode
 } from '@shared/types'
 import {
@@ -37,10 +35,6 @@ import {
   USB_PERSISTENCE_MIN_MB,
   USB_UEFI_NTFS_SHA256,
   USB_UEFI_NTFS_SIZE,
-  WINDOWS_LOOKUP_ARCHES,
-  WINDOWS_LOOKUP_EDITIONS_BY_VERSION,
-  WINDOWS_LOOKUP_LANGUAGES,
-  WINDOWS_LOOKUP_VERSIONS,
   usbMinimumDriveBytes,
   usbRequiredBytes,
   type UsbLayout
@@ -54,8 +48,6 @@ const isTerminal = (phase: UsbJobPhase): boolean => TERMINAL.includes(phase)
 const CHECKSUM_ALGORITHMS: UsbChecksumAlgorithm[] = ['sha256', 'sha1', 'sha512', 'md5']
 const WINDOWS_IMAGE_CACHE_TTL = 5 * 60 * 1000
 const WIMLIB_READ_TIMEOUT = 120000
-const FIDO_LOOKUP_TIMEOUT = 50000
-const FIDO_LOOKUP_ATTEMPTS = 3
 
 const jobs = new Map<string, UsbJobState>()
 let activeJobId: string | null = null
@@ -110,13 +102,26 @@ if (Test-Path -LiteralPath $cancelPath) {
 }
 try {
   $arguments = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $scriptPath + '"'), '-JobDir', ('"' + $JobDir + '"'))
-  $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -Verb RunAs -WindowStyle Hidden -PassThru -Wait
+  $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop
+  if ($null -eq $proc) { throw 'Windows did not start the elevated writer process.' }
+  $elevatedId = [int]$proc.Id
+  while ($true) {
+    $alive = $false
+    try { $alive = -not $proc.HasExited } catch { }
+    if (-not $alive) {
+      try { $alive = $null -ne (Get-Process -Id $elevatedId -ErrorAction SilentlyContinue) } catch { $alive = $false }
+    }
+    if (-not $alive) { break }
+    Start-Sleep -Milliseconds 250
+  }
   if (-not (Test-Path -LiteralPath $statusPath)) {
     if (Test-Path -LiteralPath $cancelPath) {
       Write-Status 'canceled' ''
       exit 2
     }
-    Write-Status 'error' ("The elevated writer stopped with code " + $proc.ExitCode + ".")
+    $code = 'unknown'
+    try { $code = [string]$proc.ExitCode } catch { }
+    Write-Status 'error' ("The elevated writer stopped with code " + $code + ".")
   }
 } catch {
   Write-Status 'error' ("Administrator permission was not granted or the writer could not start: " + $_.Exception.Message)
@@ -154,10 +159,42 @@ function Format-FsName([string]$fs) {
   throw ('Unsupported file system: ' + $fs)
 }
 function Clear-UsbDisk {
-  Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Remove-Partition -Confirm:$false -ErrorAction SilentlyContinue
-  Clear-Disk -Number $disk.Number -RemoveData -RemoveOEM -Confirm:$false -ErrorAction SilentlyContinue
+  try {
+    Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Remove-Partition -Confirm:$false -ErrorAction SilentlyContinue
+  } catch { }
+  try {
+    Clear-Disk -Number $disk.Number -RemoveData -RemoveOEM -Confirm:$false -ErrorAction SilentlyContinue
+  } catch { }
   Update-HostStorageCache
   Start-Sleep -Milliseconds 350
+  $cleanScript = Join-Path $JobDir 'diskpart-clean.txt'
+  $diskpart = Join-Path $env:SystemRoot 'System32\diskpart.exe'
+  $crlf = [string][char]13 + [string][char]10
+  $cleanText = 'select disk ' + [int]$disk.Number + $crlf + 'clean' + $crlf + 'exit' + $crlf
+  $cleared = $false
+  $detail = ''
+  for ($attempt = 0; $attempt -lt 3 -and -not $cleared; $attempt += 1) {
+    Stop-Canceled
+    [IO.File]::WriteAllText($cleanScript, $cleanText, [Text.Encoding]::ASCII)
+    $dpOut = & $diskpart /s $cleanScript 2>&1 | Out-String
+    $detail = ($dpOut -replace '\s+', ' ').Trim()
+    Update-HostStorageCache
+    Start-Sleep -Milliseconds 600
+    $state = Get-Disk -Number $disk.Number -ErrorAction SilentlyContinue
+    if ($state -and [string]$state.PartitionStyle -eq 'RAW') {
+      $cleared = $true
+    } else {
+      try {
+        Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Remove-Partition -Confirm:$false -ErrorAction SilentlyContinue
+      } catch { }
+      Start-Sleep -Milliseconds 300
+    }
+  }
+  if (-not $cleared) {
+    $suffix = ''
+    if ($detail) { $suffix = ' ' + $detail }
+    throw ('Windows could not clear the USB drive partition table. Close any app using the drive and try again.' + $suffix)
+  }
   Stop-Canceled
 }
 function Test-BadBlocks([int]$passes) {
@@ -456,10 +493,13 @@ try {
   $layout = @($job.layout)
   if ($layout.Count -eq 0) { Fail 'The partition layout is missing.' }
   Write-Status 'preparing' 0 $script:total ("Initializing " + $scheme.ToUpper() + " partition table") ''
-  if ($scheme -eq 'gpt') {
-    Initialize-Disk -Number $disk.Number -PartitionStyle GPT -Confirm:$false | Out-Null
-  } else {
-    Initialize-Disk -Number $disk.Number -PartitionStyle MBR -Confirm:$false | Out-Null
+  $wantStyle = 'MBR'
+  if ($scheme -eq 'gpt') { $wantStyle = 'GPT' }
+  $current = Get-Disk -Number $disk.Number -ErrorAction Stop
+  if ([string]$current.PartitionStyle -eq 'RAW') {
+    Initialize-Disk -Number $disk.Number -PartitionStyle $wantStyle -Confirm:$false | Out-Null
+  } elseif ([string]$current.PartitionStyle -ne $wantStyle) {
+    Set-Disk -Number $disk.Number -PartitionStyle $wantStyle | Out-Null
   }
   $letters = @{}
   foreach ($spec in $layout) {
@@ -807,10 +847,6 @@ function runPowerShell(script: string, timeoutMs: number): Promise<string> {
   })
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 async function resolveBundledAsset(...parts: string[]): Promise<string> {
   const resourcesPath = typeof process.resourcesPath === 'string' ? process.resourcesPath : ''
   const appPath =
@@ -1043,104 +1079,12 @@ function runProcess(
   })
 }
 
-function isoFileNameFromUrl(url: string, input: UsbWindowsLookupInput): string {
-  try {
-    const parsed = new URL(url)
-    const base = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).pop() || '')
-    if (/\.iso$/i.test(base)) return base
-  } catch {
-    // fall through to a generated name
-  }
-  const label = input.version === 'windows10' ? 'Windows10' : 'Windows11'
-  const language = input.language.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  return `${label}_${language || 'ISO'}_${input.arch}.iso`
-}
-
 function lastMeaningfulLine(value: string): string {
   const lines = value
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
   return lines.length ? lines[lines.length - 1] : ''
-}
-
-/**
- * Ask the bundled Fido helper for the current official Microsoft Windows ISO
- * download link. Inputs are checked against fixed allowlists and passed as an
- * argument array so no shell interpolation takes place.
- */
-export async function lookupWindowsIso(input: UsbWindowsLookupInput): Promise<UsbWindowsLookupResult> {
-  if (!input || typeof input !== 'object') {
-    throw new Error('Choose the Windows version, edition, language, and architecture.')
-  }
-  if (!Object.prototype.hasOwnProperty.call(WINDOWS_LOOKUP_VERSIONS, input.version)) {
-    throw new Error('Choose Windows 11 or Windows 10.')
-  }
-  if (!(WINDOWS_LOOKUP_EDITIONS_BY_VERSION[input.version] as readonly string[]).includes(input.edition)) {
-    throw new Error('Choose a supported Windows edition.')
-  }
-  if (!(WINDOWS_LOOKUP_ARCHES as readonly string[]).includes(input.arch)) {
-    throw new Error('Choose a supported Windows architecture.')
-  }
-  if (!(WINDOWS_LOOKUP_LANGUAGES as readonly string[]).includes(input.language)) {
-    throw new Error('Choose a supported Windows language.')
-  }
-  if (process.platform !== 'win32') {
-    throw new Error('Automatic Windows download lookup is currently available on Windows only.')
-  }
-  const fidoPath = await resolveBundledAsset('fido', 'Fido.ps1')
-  const args = [
-    '-NoProfile',
-    '-NonInteractive',
-    '-ExecutionPolicy',
-    'Bypass',
-    '-File',
-    fidoPath,
-    '-Win',
-    WINDOWS_LOOKUP_VERSIONS[input.version],
-    // Fido only lists the China editions when the UI locale is Chinese.
-    '-Locale',
-    input.edition.includes('China') ? 'zh-CN' : 'en-US',
-    '-Rel',
-    'Latest',
-    '-Ed',
-    input.edition,
-    '-Lang',
-    input.language,
-    '-Arch',
-    input.arch,
-    '-GetUrl'
-  ]
-  let lastError = 'No download link was returned.'
-  for (let attempt = 0; attempt < FIDO_LOOKUP_ATTEMPTS; attempt += 1) {
-    try {
-      const result = await runProcess(
-        'powershell.exe',
-        args,
-        FIDO_LOOKUP_TIMEOUT,
-        'The Windows download lookup'
-      )
-      const lines = result.stdout
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-      const urls = lines.filter((line) => /^https:\/\//i.test(line))
-      const url = urls.find((line) => /\.iso(\?|$)/i.test(line)) || urls[urls.length - 1]
-      if (url) {
-        return { url, fileName: isoFileNameFromUrl(url, input) }
-      }
-      lastError =
-        lastMeaningfulLine(result.stderr) ||
-        lastMeaningfulLine(result.stdout) ||
-        (result.code !== 0 ? `The Windows download lookup exited with code ${result.code}.` : lastError)
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err)
-    }
-    if (attempt < FIDO_LOOKUP_ATTEMPTS - 1) await delay(900 + attempt * 900)
-  }
-  throw new Error(
-    `Could not get the Windows download link from Microsoft. Microsoft may be temporarily blocking the request or the network is unavailable. ${lastError}`
-  )
 }
 
 function isUsbHdd(drive: UsbDrive): boolean {

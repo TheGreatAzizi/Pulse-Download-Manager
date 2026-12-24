@@ -89,7 +89,6 @@ export const IP = {
   usbChecksum: 'pulse:usb-checksum',
   usbSupport: 'pulse:usb-support',
   usbWindowsImages: 'pulse:usb-windows-images',
-  usbWindowsLookup: 'pulse:usb-windows-lookup',
   usbCreate: 'pulse:usb-create',
   usbJob: 'pulse:usb-job',
   usbCancel: 'pulse:usb-cancel',

@@ -1012,18 +1012,6 @@ export interface UsbWindowsImage {
   file: 'wim' | 'esd'
 }
 
-export interface UsbWindowsLookupInput {
-  version: 'windows11' | 'windows10'
-  edition: string
-  language: string
-  arch: 'x64' | 'arm64' | 'x86'
-}
-
-export interface UsbWindowsLookupResult {
-  url: string
-  fileName: string
-}
-
 export type UsbJobPhase =
   | 'waiting'
   | 'checking'
@@ -1206,7 +1194,6 @@ export interface PulseAPI {
   usbChecksum(path: string, algorithm: UsbChecksumAlgorithm): Promise<ImageChecksumResult>
   usbSupport(includeHdd?: boolean): Promise<UsbSupport>
   usbWindowsImages(path: string): Promise<UsbWindowsImage[]>
-  usbWindowsLookup(input: UsbWindowsLookupInput): Promise<UsbWindowsLookupResult>
   usbCreate(input: UsbCreateInput): Promise<UsbJobState>
   usbJob(id: string): Promise<UsbJobState | null>
   usbCancel(id: string): Promise<void>

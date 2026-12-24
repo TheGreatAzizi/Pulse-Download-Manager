@@ -16,8 +16,7 @@ import type {
   Settings,
   UpdateInfo,
   UsbChecksumAlgorithm,
-  UsbCreateInput,
-  UsbWindowsLookupInput
+  UsbCreateInput
 } from '@shared/types'
 import { IP } from '@shared/ipc'
 import type { DownloadManager } from './manager'
@@ -45,7 +44,6 @@ import {
   getUsbJob,
   getUsbSupport,
   listWindowsImages,
-  lookupWindowsIso,
   setUsbEmitter,
   startUsbJob
 } from './usb'
@@ -434,13 +432,6 @@ export function registerIpc(
   handleQuiet(IP.usbWindowsImages, (path: unknown) => {
     if (typeof path !== 'string' || !path.trim()) throw new Error('Choose a Windows ISO file first.')
     return listWindowsImages(path)
-  })
-
-  handleQuiet(IP.usbWindowsLookup, (input: unknown) => {
-    if (!input || typeof input !== 'object') {
-      throw new Error('Choose the Windows version, edition, language, and architecture.')
-    }
-    return lookupWindowsIso(input as UsbWindowsLookupInput)
   })
 
   handle(IP.usbCreate, (input: unknown) => {

@@ -71,30 +71,6 @@ test('parseWindowsImageXml skips invalid entries and rejects empty or unreadable
   assert.throws(() => mod.parseWindowsImageXml('<WIM></WIM>', 'wim'), /did not report any editions/)
 })
 
-test('lookupWindowsIso validates every input before running the helper', async () => {
-  await assert.rejects(() => mod.lookupWindowsIso(null), /Choose the Windows version/)
-  await assert.rejects(
-    () => mod.lookupWindowsIso({ version: 'windows7', edition: 'Home/Pro/Edu', language: 'English', arch: 'x64' }),
-    /Choose Windows 11 or Windows 10/
-  )
-  await assert.rejects(
-    () => mod.lookupWindowsIso({ version: 'windows11', edition: 'Pro', language: 'English', arch: 'x64' }),
-    /Choose a supported Windows edition/
-  )
-  await assert.rejects(
-    () => mod.lookupWindowsIso({ version: 'windows10', edition: 'Pro China', language: 'English', arch: 'x64' }),
-    /Choose a supported Windows edition/
-  )
-  await assert.rejects(
-    () => mod.lookupWindowsIso({ version: 'windows11', edition: 'Home/Pro/Edu', language: 'English', arch: 'ia64' }),
-    /Choose a supported Windows architecture/
-  )
-  await assert.rejects(
-    () => mod.lookupWindowsIso({ version: 'windows11', edition: 'Home/Pro/Edu', language: 'Klingon', arch: 'x64' }),
-    /Choose a supported Windows language/
-  )
-})
-
 test('listWindowsImages rejects empty and missing paths', async () => {
   await assert.rejects(() => mod.listWindowsImages(''), /Choose a Windows ISO file first/)
   await assert.rejects(() => mod.listWindowsImages(join(work, 'missing.iso')), /could not be found/)
@@ -173,6 +149,46 @@ test(
     assert.deepEqual(images, [
       { index: 1, name: 'Windows 11 Home', file: 'esd', description: 'Windows 11 Home', size: 40016 }
     ])
+  }
+)
+
+test(
+  'USB writer scripts parse and clear removable disks before initializing',
+  { skip: !isWindows ? 'Windows only' : false },
+  () => {
+    const source = readFileSync(join(repo, 'src', 'main', 'usb.ts'), 'utf8')
+    const wrapperMatch = /const WRAPPER_SCRIPT = `([\s\S]*?)\n`/.exec(source)
+    const writeMatch = /const WRITE_SCRIPT = String\.raw`([\s\S]*?)\n`/.exec(source)
+    assert.ok(wrapperMatch, 'wrapper script was not found')
+    assert.ok(writeMatch, 'write script was not found')
+    const wrapper = wrapperMatch[1]
+    const write = writeMatch[1]
+    assert.match(wrapper, /Get-Process -Id \$elevatedId/)
+    assert.match(write, /diskpart/)
+    assert.match(write, /PartitionStyle -eq 'RAW'/)
+    const dir = mkdtempSync(join(tmpdir(), 'pulse-ps-scripts-'))
+    try {
+      const wrapperPath = join(dir, 'wrapper.ps1')
+      const writePath = join(dir, 'write.ps1')
+      writeFileSync(wrapperPath, `\ufeff${wrapper}`, 'utf8')
+      writeFileSync(writePath, `\ufeff${write}`, 'utf8')
+      const quote = (value) => value.replace(/'/g, "''")
+      const script = [
+        '$t = $null; $e = $null',
+        `foreach ($p in @('${quote(wrapperPath)}', '${quote(writePath)}')) {`,
+        '  [void][System.Management.Automation.Language.Parser]::ParseFile($p, [ref]$t, [ref]$e)',
+        '  if ($e.Count -gt 0) { $e | ForEach-Object { Write-Output $_.Message }; exit 1 }',
+        '}'
+      ].join('; ')
+      const parsed = spawnSync(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+        { encoding: 'utf8' }
+      )
+      assert.equal(parsed.status, 0, parsed.stderr || parsed.stdout)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   }
 )
 

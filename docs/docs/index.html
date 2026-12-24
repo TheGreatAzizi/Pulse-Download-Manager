@@ -217,7 +217,7 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Debian:</strong> GNOME (recommended), KDE Plasma and XFCE live images including the installer.</li>
 <li><strong>Arch Linux:</strong> rolling release with a minimal live environment and installer.</li>
 <li><strong>Kali Linux:</strong> installer image.</li>
-<li><strong>Windows 11:</strong> automatic official link lookup through the bundled Fido helper, or a manual download from Microsoft. The Windows card lets you pick Windows 11 or Windows 10, an edition such as Home/Pro/Edu or the China editions Microsoft lists, a language and an architecture. Pulse asks Fido for the current official Microsoft ISO link, retries up to three times if Microsoft temporarily blocks the request, and adds the ISO to the download queue. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.</li>
+<li><strong>Windows 11:</strong> download the ISO directly from Microsoft's official download page, then choose it in the USB writer below. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.</li>
 </ul>
 <h3>Download and inspect images</h3>
 <p>Choose <strong>Download</strong> on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under <strong>Downloaded ISOs</strong> on the same page. <strong>Choose image file</strong> accepts <code>.iso</code>, <code>.img</code>, <code>.raw</code>, <code>.dd</code> and <code>.bin</code> files already on disk.</p>
@@ -250,7 +250,7 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Bad-block check:</strong> run one or two read passes over the device before formatting or writing. This can take several minutes; any unreadable area stops the job so you can use another drive.</li>
 <li><strong>Autorun extras:</strong> optionally write an <code>autorun.inf</code> label and copy <code>pulse.ico</code> when the icon is available, in Windows install, Copy ISO and Format only modes.</li>
 </ul>
-<div class="doc-note"><strong>Platform support:</strong> USB writing, automatic Windows link lookup and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the <strong>Operating systems</strong> page still loads the catalog and downloads ISO images, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.</div>
+<div class="doc-note"><strong>Platform support:</strong> USB writing and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the <strong>Operating systems</strong> page still loads the catalog and downloads ISO images, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.</div>
 <p>A running job can be canceled, but the drive may be left partially written or formatted. If a job finishes successfully, keep the drive connected until you are ready to boot from the firmware boot menu. For options Pulse does not provide, such as extra post-write customization or USB writing on macOS and Linux, use a tool like Rufus or the distribution's installer.</p>
     </section>
 

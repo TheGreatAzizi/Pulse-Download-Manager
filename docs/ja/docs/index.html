@@ -280,7 +280,7 @@
 <li><strong>Debian：</strong> インストーラーを含む GNOME（おすすめ）、KDE Plasma、XFCE のライブイメージ。</li>
 <li><strong>Arch Linux：</strong> 最小限のライブ環境とインストーラーを備えたローリングリリース。</li>
 <li><strong>Kali Linux：</strong> インストーラーイメージ。</li>
-<li><strong>Windows 11：</strong> 同梱の Fido ヘルパーによる公式リンクの自動取得、または Microsoft からの手動ダウンロード。Windows カードでは Windows 11 または Windows 10、エディション（Home/Pro/Edu や Microsoft が一覧に出す China エディション）、言語、アーキテクチャを選べます。Pulse は Fido に現在の公式 Microsoft ISO リンクを問い合わせ、Microsoft が一時的にリクエストをブロックした場合は最大 3 回再試行してから、ISO をダウンロードキューに追加します。Microsoft は固定の ISO リンクを公開しておらず、Pulse は Windows を同梱しません。</li>
+<li><strong>Windows 11：</strong> ISO は Microsoft の公式ダウンロードページから直接入手し、下の USB 書き込みセクションで選択してください。Microsoft は固定の ISO リンクを公開しておらず、Pulse は Windows を同梱しません。</li>
 </ul>
 <h3>イメージのダウンロードと検査</h3>
 <p>エディションの <strong>Download</strong> を押すと、ISO が通常の Pulse のダウンロードキューに追加されます。ダウンロード済みのイメージは同じページの <strong>Downloaded ISOs</strong> に表示され、<strong>Choose image file</strong> ではディスク上にある <code>.iso</code>、<code>.img</code>、<code>.raw</code>、<code>.dd</code>、<code>.bin</code> ファイルを選べます。</p>
@@ -313,7 +313,7 @@
 <li><strong>不良ブロック検査：</strong> フォーマットや書き込みの前にデバイス全体を 1 回または 2 回読み取ります。数分かかることがあり、読み取れない領域があるとジョブは停止します。</li>
 <li><strong>autorun 追加：</strong> Windows インストール、ISO コピー、フォーマットのみの各モードで、必要に応じて <code>autorun.inf</code> のラベルを書き込み、利用可能な場合は <code>pulse.ico</code> をコピーします。</li>
 </ul>
-<div class="doc-note"><strong>プラットフォーム対応：</strong> USB 書き込み、Windows リンクの自動取得、ISO からの Windows エディション一覧表示は現在 Windows でのみ利用できます。macOS と Linux でも <strong>Operating systems</strong> ページはカタログを読み込み、ISO イメージをダウンロードできますが、ブート可能 USB のセクションには USB 書き込みを利用できない旨が表示されます。今のところ USB の作成には Windows PC を使用してください。</div>
+<div class="doc-note"><strong>プラットフォーム対応：</strong> USB 書き込みと ISO からの Windows エディション一覧表示は現在 Windows でのみ利用できます。macOS と Linux でも <strong>Operating systems</strong> ページはカタログを読み込み、ISO イメージをダウンロードできますが、ブート可能 USB のセクションには USB 書き込みを利用できない旨が表示されます。今のところ USB の作成には Windows PC を使用してください。</div>
 <p>実行中のジョブはキャンセルできますが、ドライブが不完全な状態で残る場合があります。ジョブが正常に完了したら、ファームウェアのブートメニューから起動する準備ができるまでドライブを接続したままにしてください。追加の書き込み後のカスタマイズや macOS と Linux での USB 書き込みなど、Pulse が提供しないオプションには、Rufus やディストリビューションのインストーラーを使用してください。</p>
     </section>
 
