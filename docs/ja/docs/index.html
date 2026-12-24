@@ -73,7 +73,7 @@
       <nav>
         <a href="#getting-started">はじめに</a>
         <a href="#install-macos">macOS へのインストールと Gatekeeper の承認</a>
-        <a href="#os-usb">オペレーティングシステムとブート可能 USB</a>
+        <a href="#operating-systems">オペレーティングシステム</a>
         <a href="#downloads">直接ダウンロード、キュー、スケジュール</a>
         <a href="#video">動画と音声 (yt-dlp)</a>
         <a href="#streams">HLS と DASH ストリーム</a>
@@ -111,7 +111,7 @@
 <li><strong>FTP/FTPS:</strong> <strong>FTP</strong> タブを開き、サーバーに接続して両側のファイルを選択します。</li>
 <li><strong>Nyaa、Manhwa、ポッドキャスト:</strong> サイドバーのページから RSS フィード、Asura Scans、番組検索を利用します。</li>
 <li><strong>ブラウザから:</strong> 拡張機能をインストール（<a href="#extension">ブラウザ拡張機能</a>セクションを参照）し、Pulse にブラウザのダウンロードを引き継がせます。</li>
-<li><strong>OS イメージ：</strong> サイドバーの <strong>Operating systems</strong> を開き、エディションを選んで ISO をダウンロードし、Windows で USB ドライブに書き込みます。</li>
+<li><strong>OS イメージ：</strong> サイドバーの <strong>Operating systems</strong> を開き、エディションを選んで公式イメージを Pulse でダウンロードします。</li>
 </ul>
 <p>サイドバーでステータス、ソース、カテゴリ別にタスクを絞り込めます。各タスク行から一時停止、再開、再試行、フォルダーを開く、リンクをコピー、タスクの削除ができます。</p>
 <div class="doc-note">動画ダウンロードが初めての方は、最初の YouTube ダウンロードの前に<a href="#video">動画と音声</a>セクション、特にサインイン確認の部分を読んでください。<a href="#troubleshooting">トラブルシューティング</a>も手元に置くと便利です。</div><h3>仕組み</h3>
@@ -269,52 +269,23 @@
 
     </section>
 
-    <section class="doc-section reveal" id="os-usb"><h2>オペレーティングシステムとブート可能 USB</h2>
-<p>サイドバーの <strong>Operating systems</strong> を開くと、インストールイメージのライブカタログを閲覧し、Pulse で ISO をダウンロードし、取り外し可能な USB ドライブにブート可能なインストールメディアを作成できます。</p>
-<p>このページは公式ソースから現在のリリースリンクを取得し、各ディストリビューションのデスクトップエディションを一覧表示します：</p>
+    <section class="doc-section reveal" id="operating-systems"><h2>オペレーティングシステム</h2>
+<p>サイドバーの <strong>Operating systems</strong> を開くと、公式ソースから取得したインストールイメージの最新カタログを閲覧し、Pulse でダウンロードできます。</p>
+<p>このページは現在のリリースリンクを取得し、各ディストリビューションで利用可能なデスクトップエディションを一覧表示します：</p>
 <ul>
 <li><strong>Parch Linux（おすすめ）：</strong> すぐに使える公式デスクトップエディションを備えた Arch ベースの Linux ディストリビューション。KDE Plasma（おすすめ）、GNOME、XFCE、Hyprland があります。</li>
 <li><strong>Ubuntu：</strong> Ubuntu LTS（おすすめ）と最新リリース。デスクトップは GNOME です。</li>
 <li><strong>Fedora Workstation：</strong> GNOME のワークステーションイメージ。</li>
 <li><strong>Linux Mint：</strong> Cinnamon（おすすめ）、MATE、XFCE の各エディション。</li>
-<li><strong>Debian：</strong> インストーラーを含む GNOME（おすすめ）、KDE Plasma、XFCE のライブイメージ。</li>
+<li><strong>Debian：</strong> GNOME（おすすめ）、KDE Plasma、XFCE のライブイメージ。インストーラーも含まれます。</li>
 <li><strong>Arch Linux：</strong> 最小限のライブ環境とインストーラーを備えたローリングリリース。</li>
 <li><strong>Kali Linux：</strong> インストーラーイメージ。</li>
-<li><strong>Windows 11：</strong> ISO は Microsoft の公式ダウンロードページから直接入手し、下の USB 書き込みセクションで選択してください。Microsoft は固定の ISO リンクを公開しておらず、Pulse は Windows を同梱しません。</li>
+<li><strong>Windows 11：</strong> Microsoft は固定の ISO リンクを公開していないため、カードは Microsoft 公式の Windows 11 ダウンロードページへのリンクになります。</li>
 </ul>
-<h3>イメージのダウンロードと検査</h3>
-<p>エディションの <strong>Download</strong> を押すと、ISO が通常の Pulse のダウンロードキューに追加されます。ダウンロード済みのイメージは同じページの <strong>Downloaded ISOs</strong> に表示され、<strong>Choose image file</strong> ではディスク上にある <code>.iso</code>、<code>.img</code>、<code>.raw</code>、<code>.dd</code>、<code>.bin</code> ファイルを選べます。</p>
-<p>Pulse は書き込む前にイメージを検査して結果を表示します。ISO 9660 と El Torito のブートレコード、ハイブリッド MBR パーティション、raw ディスクのブート署名、<code>sources/install.wim</code> などの Windows インストーラーファイルを検出します。ファイル名だけに基づく検出にはその旨が表示され、ブートレコードのないイメージにはブートできない可能性があるという警告が付きます。Windows ISO では、Windows To Go モードが <code>sources/install.wim</code> または <code>sources/install.esd</code> 内のエディション一覧も同梱の wimlib リーダーで表示し、管理者権限は必要ありません。</p>
-<h3>イメージのチェックサム検証</h3>
-<p>イメージカードで <strong>SHA-256</strong>、<strong>SHA-1</strong>、<strong>SHA-512</strong>、<strong>MD5</strong> を選び、<strong>Calculate checksum</strong> を押します。ディストリビューションが公開しているチェックサムを期待値欄に貼り付けると一致または不一致の結果が表示され、<strong>Copy</strong> で計算したダイジェストをコピーできます。</p>
-<h3>ブート可能 USB を作成する</h3>
-<ol>
-<li><strong>Step 1 · Choose the image</strong> でイメージを選択します。</li>
-<li>USB ドライブを接続し、<strong>Step 2 · Choose the USB drive</strong> で一覧を更新します。内蔵ディスクとシステムディスクは決して表示されません。USB ハードドライブと SSD は既定で非表示です。<strong>Show USB hard drives</strong> を有効にすると表示されますが、フラッシュドライブではなく実際のディスクなので、型番と容量をよく確認してください。</li>
-<li><strong>Step 3 · Write options</strong> で書き込みモードとオプションを選択します。</li>
-<li><strong>Step 4 · Confirm</strong> で <code>ERASE</code> と入力し、<strong>Create bootable USB</strong> または <strong>Format drive</strong> を選択します。選択したドライブの内容はすべて消去されるため、必要なデータは先にバックアップしてください。</li>
-<li>Windows では管理者権限の確認を承認し、書き込みまたはフォーマットが終わるまでドライブを接続したままにしてください。ジョブの実行中はドライブを外さないでください。</li>
-</ol>
-<h3>書き込みモード</h3>
-<ul>
-<li><strong>自動：</strong> Windows ISO には Windows インストールモード、それ以外には DD イメージモードを使用します。</li>
-<li><strong>DD イメージモード：</strong> イメージをそのままセクター単位で書き込みます。ハイブリッド Linux ISO や raw ディスクイメージに適しています。パーティション方式、ファイルシステム、クラスターサイズ、ラベル、autorun ファイルは DD モードでは適用されません。</li>
-<li><strong>Windows インストールモード：</strong> ドライブを消去し、1 つのパーティションを作成してフォーマットし、ISO のファイルをコピーします。FAT32 では <code>install.wim</code> が 4 GB を超える場合に DISM で 4 GB 未満のパーツに分割します。NTFS または exFAT では <code>install.wim</code> をそのままコピーし、ターゲットを BIOS、パーティション方式を MBR にします。4 GB 以上の <code>install.esd</code> を使う Windows イメージは Windows が分割できないため FAT32 ではブロックされます。NTFS または exFAT を選択してください。</li>
-<li><strong>Windows To Go：</strong> <code>sources/install.wim</code> または <code>sources/install.esd</code> を含む Windows ISO で利用できます。選択した Windows エディションを DISM でポータブルシステムとして NTFS ドライブに適用し、<code>bcdboot</code> で起動可能にします。ISO のファイルはコピーされません。このモードを選ぶとファイルシステムが NTFS に切り替わり、GPT では UEFI ターゲットを使用します。GPT と UEFI の組み合わせでは、Pulse がメインパーティションの前に EFI System Partition と Microsoft Reserved Partition を作成します。その他の Windows To Go レイアウトではメインパーティションを 1 つ使い、UEFI 起動に必要な場合は UEFI:NTFS ブートパーティションを追加します。</li>
-<li><strong>ISO ファイルをコピー：</strong> ブートローダーをインストールせずに ISO の内容を選択したファイルシステムへ展開します。コピーしたファイルから起動できると分かっている場合を除き、ブート可能な Linux イメージには DD モードを使用してください。対応する Linux ライブ ISO（casper または Debian ライブ構成）では、<strong>永続ストレージ (MB)</strong> を設定すると、<code>casper-rw</code> または <code>persistence</code> というラベルの ext4 永続パーティションを別に追加し、再起動をまたいで変更を保持できます。最小 64 MB、最大 1 TB です。永続化は DD モードと Windows モードでは提供されません。</li>
-<li><strong>フォーマットのみ：</strong> イメージやブートファイルを書き込まず、選択したレイアウトでドライブをフォーマットします。</li>
-</ul>
-<h3>レイアウトとフォーマットのオプション</h3>
-<ul>
-<li><strong>パーティション方式とターゲット：</strong> MBR または GPT、BIOS（レガシー）または UEFI。GPT には UEFI ターゲットが必要で、BIOS ターゲットには MBR が必要です。UEFI での Windows インストールと ISO コピーには FAT32 が必要ですが、UEFI:NTFS ブートパーティションを含める場合は例外です。</li>
-<li><strong>ファイルシステム：</strong> FAT32、NTFS、exFAT。FAT32 ボリュームは 32 GB までで、4 GB を超える単一ファイルは FAT32 では拒否されます。Windows インストール、ISO コピー、Windows To Go の各モードでメインパーティションが NTFS または exFAT の場合、<strong>UEFI:NTFS ブートパーティションを追加</strong>を有効にすると、同梱の 1 MB UEFI:NTFS ブートローダーを別のパーティションに書き込み、UEFI システムが NTFS や exFAT から起動できるようにします。UEFI ターゲットでは必須、BIOS ターゲットの ISO コピーと Windows To Go では任意で、FAT32、BIOS ターゲットの Windows インストール、DD、フォーマットのみでは提供されません。GPT と UEFI の Windows To Go には FAT32 の EFI System Partition がすでにあるため、UEFI:NTFS は使用しません。</li>
-<li><strong>クラスターサイズとボリュームラベル：</strong> Windows の既定値または対応するクラスターサイズを選び、ラベルはファイルシステムの制限内（FAT32 と exFAT は 11 文字、NTFS は 32 文字）で設定します。</li>
-<li><strong>クイックフォーマット：</strong> 全面フォーマットを省略します。完全なフォーマットにはオフにしてください。</li>
-<li><strong>不良ブロック検査：</strong> フォーマットや書き込みの前にデバイス全体を 1 回または 2 回読み取ります。数分かかることがあり、読み取れない領域があるとジョブは停止します。</li>
-<li><strong>autorun 追加：</strong> Windows インストール、ISO コピー、フォーマットのみの各モードで、必要に応じて <code>autorun.inf</code> のラベルを書き込み、利用可能な場合は <code>pulse.ico</code> をコピーします。</li>
-</ul>
-<div class="doc-note"><strong>プラットフォーム対応：</strong> USB 書き込みと ISO からの Windows エディション一覧表示は現在 Windows でのみ利用できます。macOS と Linux でも <strong>Operating systems</strong> ページはカタログを読み込み、ISO イメージをダウンロードできますが、ブート可能 USB のセクションには USB 書き込みを利用できない旨が表示されます。今のところ USB の作成には Windows PC を使用してください。</div>
-<p>実行中のジョブはキャンセルできますが、ドライブが不完全な状態で残る場合があります。ジョブが正常に完了したら、ファームウェアのブートメニューから起動する準備ができるまでドライブを接続したままにしてください。追加の書き込み後のカスタマイズや macOS と Linux での USB 書き込みなど、Pulse が提供しないオプションには、Rufus やディストリビューションのインストーラーを使用してください。</p>
+<h3>公式イメージをダウンロードする</h3>
+<p>エディションの <strong>Download</strong> を押すと、イメージが通常の Pulse のダウンロードキューに追加されます。ダウンロードが待機中または実行中の間、エディションにはステータスとタスクを開く <strong>View download</strong> ボタンが表示されます。完了後は <strong>Downloaded</strong> と表示され、同じボタンで完了したタスクを開けます。</p>
+<p>ページヘッダーの更新ボタンで最新のリリースリンクを再取得できます。各カードの外部リンクボタンは、リリースノート、公開チェックサム、手動ダウンロード用にベンダー公式のダウンロードページを開きます。Windows 11 は <strong>Official download page</strong> から Microsoft のページを開いて直接入手してください。</p>
+<p>OS カタログは 4 つのインターフェース言語すべてに含まれています。カタログは 30 分間キャッシュされ、更新ボタンで最新のリリースリンクをすぐに取得できます。このページは Windows、macOS、Linux で動作します。</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>直接ダウンロード、キュー、スケジュール</h2>

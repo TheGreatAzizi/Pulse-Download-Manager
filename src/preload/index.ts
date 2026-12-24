@@ -13,9 +13,6 @@ import type {
   FtpProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
-  IsoDownload,
-  IsoInfo,
-  ImageChecksumResult,
   MangaDetails,
   MangaSearchResult,
   OsCatalog,
@@ -39,11 +36,6 @@ import type {
   UsageSnapshot,
   TorrentRssFeed,
   NyaaWatch,
-  UsbCreateInput,
-  UsbChecksumAlgorithm,
-  UsbJobState,
-  UsbSupport,
-  UsbWindowsImage,
   YtdlpUpdateInfo,
   YoutubeProbe
 } from '../shared/types'
@@ -173,19 +165,6 @@ const api: PulseAPI = {
   openFirefoxExtensionFolder: () =>
     ipcRenderer.invoke(IP.openFirefoxExtensionFolder) as Promise<void>,
   osCatalog: (force?: boolean) => ipcRenderer.invoke(IP.osCatalog, force) as Promise<OsCatalog>,
-  isoDownloads: () => ipcRenderer.invoke(IP.isoDownloads) as Promise<IsoDownload[]>,
-  chooseIsoFile: () => ipcRenderer.invoke(IP.chooseIsoFile) as Promise<string | null>,
-  inspectIso: (path: string) => ipcRenderer.invoke(IP.inspectIso, path) as Promise<IsoInfo>,
-  usbChecksum: (path: string, algorithm: UsbChecksumAlgorithm) =>
-    ipcRenderer.invoke(IP.usbChecksum, path, algorithm) as Promise<ImageChecksumResult>,
-  usbSupport: (includeHdd?: boolean) =>
-    ipcRenderer.invoke(IP.usbSupport, includeHdd === true) as Promise<UsbSupport>,
-  usbWindowsImages: (path: string) =>
-    ipcRenderer.invoke(IP.usbWindowsImages, path) as Promise<UsbWindowsImage[]>,
-  usbCreate: (input: UsbCreateInput) =>
-    ipcRenderer.invoke(IP.usbCreate, input) as Promise<UsbJobState>,
-  usbJob: (id: string) => ipcRenderer.invoke(IP.usbJob, id) as Promise<UsbJobState | null>,
-  usbCancel: (id: string) => ipcRenderer.invoke(IP.usbCancel, id) as Promise<void>,
   subscribe: (cb: (event: MainEvent) => void) => {
     const listener = (_event: unknown, payload: MainEvent): void => cb(payload)
     ipcRenderer.on(IP.event, listener)

@@ -272,7 +272,7 @@ async function resolveDebian(): Promise<OsEntry> {
     name: 'Debian',
     vendor: 'Debian Project',
     description:
-      'Rock-solid and entirely community-run. The live images include a desktop and an easy installer on the same USB stick.',
+      'Rock-solid and entirely community-run. The live images include a desktop and an easy installer in the same download.',
     pageUrl: 'https://www.debian.org/CD/live/',
     version,
     editions
@@ -481,7 +481,7 @@ function resolveWindows(): OsEntry {
     name: 'Windows 11',
     vendor: 'Microsoft',
     description:
-      'Microsoft does not publish fixed ISO links. Open the official Microsoft download page to get the Windows image, then add it here to write it in Windows or Windows To Go mode.',
+      'Microsoft does not publish fixed ISO links. Open the official Microsoft download page to get the Windows 11 image directly from Microsoft.',
     pageUrl,
     editions: [
       edition({
@@ -492,7 +492,7 @@ function resolveWindows(): OsEntry {
         pageUrl,
         version: '11',
         manual: true,
-        note: 'Download the Windows ISO from Microsoft, then choose it in the USB writer below.'
+        note: 'Download the Windows 11 image from the official Microsoft page.'
       })
     ]
   }
@@ -560,7 +560,7 @@ const FALLBACKS: Record<string, Pick<OsEntry, 'name' | 'vendor' | 'description' 
   windows: {
     name: 'Windows 11',
     vendor: 'Microsoft',
-    description: 'Download the official Windows 11 image from Microsoft, then write it in Windows mode.',
+    description: 'Download the official Windows 11 image from Microsoft.',
     pageUrl: 'https://www.microsoft.com/software-download/windows11'
   }
 }

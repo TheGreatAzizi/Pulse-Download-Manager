@@ -83,15 +83,6 @@ export const IP = {
   openExtensionFolder: 'pulse:open-extension-folder',
   openFirefoxExtensionFolder: 'pulse:open-firefox-extension-folder',
   osCatalog: 'pulse:os-catalog',
-  isoDownloads: 'pulse:iso-downloads',
-  chooseIsoFile: 'pulse:choose-iso',
-  inspectIso: 'pulse:inspect-iso',
-  usbChecksum: 'pulse:usb-checksum',
-  usbSupport: 'pulse:usb-support',
-  usbWindowsImages: 'pulse:usb-windows-images',
-  usbCreate: 'pulse:usb-create',
-  usbJob: 'pulse:usb-job',
-  usbCancel: 'pulse:usb-cancel',
   resumeWithUrl: 'pulse:resume-with-url',
   event: 'pulse:event'
 } as const

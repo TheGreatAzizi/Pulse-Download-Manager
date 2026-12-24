@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   ListChecks,
   Magnet,
+  MonitorDown,
   BookOpen,
   Radio,
   Music,
@@ -25,7 +26,6 @@ import {
   Share2,
   Settings,
   SlidersHorizontal,
-  Usb,
   Video as Youtube
 } from 'lucide-react'
 import type { DownloadTask } from '@shared/types'
@@ -150,7 +150,7 @@ export function Sidebar(): React.JSX.Element {
           <Item icon={<BookOpen size={16} />} label={t.nav.manga} count={0} active={view === 'manga'} onClick={() => selectView('manga')} />
           <Item icon={<Radio size={16} />} label={t.nav.nyaa} count={0} active={view === 'nyaa'} onClick={() => selectView('nyaa')} />
           <Item icon={<Share2 size={16} />} label={t.nav.share} count={0} active={view === 'share'} onClick={() => selectView('share')} />
-          <Item icon={<Usb size={16} />} label={t.nav.os} count={0} active={view === 'os'} onClick={() => selectView('os')} />
+          <Item icon={<MonitorDown size={16} />} label={t.nav.os} count={0} active={view === 'os'} onClick={() => selectView('os')} />
         </Section>
 
         <Section title={t.nav.files}>

@@ -19,7 +19,7 @@ import { NyaaBrowser } from './components/NyaaBrowser'
 import { PodcastBrowser } from './components/PodcastBrowser'
 import { ShareBrowser, ShareIncomingModal } from './components/ShareBrowser'
 import { UsagePage } from './components/UsagePage'
-import { OsUsbPage } from './components/OsUsbPage'
+import { OsPage } from './components/OsPage'
 import { SupportPrompt } from './components/SupportPrompt'
 import { ShutdownBanner } from './components/ShutdownBanner'
 import { Toasts } from './components/Toasts'
@@ -152,7 +152,7 @@ export function App(): React.JSX.Element {
           ) : view === 'usage' ? (
             <UsagePage />
           ) : view === 'os' ? (
-            <OsUsbPage />
+            <OsPage />
           ) : (
             <>
               {!settings.focusMode ? <StatsStrip /> : null}

@@ -927,154 +927,6 @@ export interface OsCatalog {
   fetchedAt: number
 }
 
-export interface UsbDriveVolume {
-  letter: string
-  label: string
-  fileSystem: string
-  size: number
-}
-
-export interface UsbDrive {
-  number: number
-  model: string
-  size: number
-  serial: string
-  partitionStyle: string
-  volumes: UsbDriveVolume[]
-  /** Physical media type reported by Windows, for example HDD, SSD or Unspecified. */
-  mediaType?: string
-  /** Bus type reported by Windows. Always USB for listed drives. */
-  busType?: string
-}
-
-export interface UsbSupport {
-  supported: boolean
-  platform: NodeJS.Platform
-  reason?: string
-  error?: string
-  drives: UsbDrive[]
-  /** USB hard drives and SSDs hidden while "Show USB hard drives" is off. */
-  hiddenHdd?: number
-}
-
-/** Result of reading an ISO, disk image or boot sector metadata. */
-export interface IsoInfo {
-  path: string
-  name: string
-  size: number
-  volumeLabel?: string
-  isWindows: boolean
-  isUefi: boolean
-  isBios: boolean
-  installImage?: 'wim' | 'esd'
-  installSize?: number
-  detection: 'contents' | 'name' | 'signature'
-  /** ISO 9660 image or a raw sector disk image. */
-  mediaKind: 'iso' | 'raw'
-  /** True when ISO 9660 / El Torito, a hybrid MBR or a raw boot signature is present. */
-  bootable: boolean
-  /** True for ISOHybrid images with a valid MBR partition table. */
-  isHybrid: boolean
-  /** Linux live persistence scheme detected from the ISO layout. */
-  persistence?: 'casper' | 'debian'
-  /** True for Red Hat 8+ derivatives whose ISO label needs the inst.repo workaround. */
-  rh8Derivative?: boolean
-}
-
-export type UsbChecksumAlgorithm = 'sha256' | 'sha1' | 'sha512' | 'md5'
-
-export interface ImageChecksumResult {
-  algorithm: UsbChecksumAlgorithm
-  digest: string
-  size: number
-  elapsedMs: number
-}
-
-export interface IsoDownload {
-  id: string
-  name: string
-  path: string
-  size: number
-  completedAt?: number
-}
-
-export type UsbWriteMode = 'raw' | 'windows' | 'extract' | 'wtg' | 'format'
-export type UsbPartitionScheme = 'mbr' | 'gpt'
-export type UsbTargetSystem = 'bios' | 'uefi'
-export type UsbFileSystem = 'fat32' | 'ntfs' | 'exfat'
-
-/** One edition inside a Windows install.wim or install.esd. */
-export interface UsbWindowsImage {
-  index: number
-  name: string
-  description?: string
-  size?: number
-  file: 'wim' | 'esd'
-}
-
-export type UsbJobPhase =
-  | 'waiting'
-  | 'checking'
-  | 'preparing'
-  | 'writing'
-  | 'copying'
-  | 'splitting'
-  | 'applying'
-  | 'finalizing'
-  | 'done'
-  | 'error'
-  | 'canceled'
-
-export interface UsbJobState {
-  id: string
-  phase: UsbJobPhase
-  mode: UsbWriteMode
-  isoPath: string
-  isoName: string
-  isoSize: number
-  diskNumber: number
-  driveLabel: string
-  written: number
-  total: number
-  speed: number
-  message?: string
-  error?: string
-  startedAt: number
-  finishedAt?: number
-  partitionScheme?: UsbPartitionScheme
-  targetSystem?: UsbTargetSystem
-  fileSystem?: UsbFileSystem
-  volumeLabel?: string
-  badBlocks?: number
-  /** Selected Windows image index for Windows To Go. */
-  imageIndex?: number
-  /** Persistence partition size in MiB when one was created. */
-  persistenceMb?: number
-  /** True when a UEFI:NTFS boot partition was created. */
-  uefiNtfs?: boolean
-}
-
-export interface UsbCreateInput {
-  isoPath?: string
-  diskNumber: number
-  serial?: string
-  mode?: 'auto' | UsbWriteMode
-  partitionScheme?: UsbPartitionScheme
-  targetSystem?: UsbTargetSystem
-  fileSystem?: UsbFileSystem
-  clusterSize?: number
-  volumeLabel?: string
-  quickFormat?: boolean
-  checkBadBlocks?: 0 | 1 | 2
-  createExtras?: boolean
-  /** Add the UEFI:NTFS boot partition so NTFS and exFAT drives can boot on UEFI. */
-  uefiNtfs?: boolean
-  /** Persistence partition size in MiB for supported Linux live images. */
-  persistenceMb?: number
-  /** Edition index inside install.wim or install.esd for Windows To Go. */
-  imageIndex?: number
-}
-
 export type MainEvent =
   | { type: 'task:update'; task: DownloadTask }
   | { type: 'update:progress'; received: number; total: number }
@@ -1093,7 +945,6 @@ export type MainEvent =
   | { type: 'browser:status'; status: BrowserStatus }
   | { type: 'browser:prompt'; tasks: DownloadTask[] }
   | { type: 'share:state'; state: ShareState }
-  | { type: 'usb:job'; job: UsbJobState }
 
 export interface PulseAPI {
   diagnostics(): Promise<{ appVersion: string; platform: string; electron: string; node: string; statePath: string; downloadDir: string; freeDisk: number; tasks: number; active: number; queued: number; errors: Array<{ name: string; error: string; updatedAt: number }>; torrentEngine: GlobalStats['torrentEngine']; ytdlp: GlobalStats['ytdlp']; ffmpeg: GlobalStats['ffmpeg']; proxyConfigured: boolean }>
@@ -1185,18 +1036,8 @@ export interface PulseAPI {
   usage(): Promise<UsageSnapshot>
   /** Permanently erase the recorded usage history. */
   clearUsage(): Promise<UsageSnapshot>
-  /** Bootable USB: list the curated operating system catalog. */
+  /** List the curated operating system catalog. */
   osCatalog(force?: boolean): Promise<OsCatalog>
-  /** Completed ISO downloads that can be written to a USB drive. */
-  isoDownloads(): Promise<IsoDownload[]>
-  chooseIsoFile(): Promise<string | null>
-  inspectIso(path: string): Promise<IsoInfo>
-  usbChecksum(path: string, algorithm: UsbChecksumAlgorithm): Promise<ImageChecksumResult>
-  usbSupport(includeHdd?: boolean): Promise<UsbSupport>
-  usbWindowsImages(path: string): Promise<UsbWindowsImage[]>
-  usbCreate(input: UsbCreateInput): Promise<UsbJobState>
-  usbJob(id: string): Promise<UsbJobState | null>
-  usbCancel(id: string): Promise<void>
   openExtensionFolder(): Promise<void>
   openFirefoxExtensionFolder(): Promise<void>
   subscribe(cb: (event: MainEvent) => void): () => void

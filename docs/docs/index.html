@@ -73,7 +73,7 @@
       <nav>
         <a href="#getting-started">Getting started</a>
         <a href="#install-macos">Installing Pulse on macOS</a>
-        <a href="#os-usb">Operating systems and bootable USB</a>
+        <a href="#operating-systems">Operating systems</a>
         <a href="#downloads">Direct downloads, queues and schedules</a>
         <a href="#video">Video and audio (yt-dlp)</a>
         <a href="#streams">HLS and DASH streams</a>
@@ -111,7 +111,7 @@
 <li><strong>FTP or FTPS:</strong> open the <strong>FTP</strong> tab, connect to the server, and pick files on both sides.</li>
 <li><strong>Nyaa, Manhwa and podcasts:</strong> use the sidebar pages for the RSS feed, Asura Scans and show search.</li>
 <li><strong>From your browser:</strong> install the extension (see the <a href="#extension">Browser extension</a> section) and let Pulse take over browser downloads.</li>
-<li><strong>Operating system image:</strong> open <strong>Operating systems</strong> in the sidebar, pick an edition, download the ISO, then write it to a USB drive on Windows.</li>
+<li><strong>Operating system image:</strong> open <strong>Operating systems</strong> in the sidebar, pick an edition and download the official image with Pulse.</li>
 </ul>
 <p>Use the sidebar to filter tasks by status, source or category. From each task row you can pause, resume, retry, open the containing folder, copy the link or remove the task.</p>
 <div class="doc-note">New to video downloads? Read the <a href="#video">Video and audio</a> section before your first YouTube download, especially the sign-in checks part, and keep the <a href="#troubleshooting">Troubleshooting</a> section handy.</div>
@@ -206,9 +206,9 @@ open /Applications/Pulse.app</code></pre>
 <div class="doc-note">The one-sentence summary: download the universal DMG, drag Pulse to Applications, launch once, approve the unsigned build in Privacy &amp; Security (or remove quarantine in Terminal), and macOS will treat it like any other app from then on.</div>
     </section>
 
-    <section class="doc-section reveal" id="os-usb"><h2>Operating systems and bootable USB</h2>
-<p>Open <strong>Operating systems</strong> in the sidebar to browse a live catalog of installation images, download an ISO with Pulse, and create bootable installation media on a removable USB drive.</p>
-<p>The page resolves current release links from official sources and lists desktop editions for each distribution:</p>
+    <section class="doc-section reveal" id="operating-systems"><h2>Operating systems</h2>
+<p>Open <strong>Operating systems</strong> in the sidebar to browse a live catalog of installation images from official sources and download them with Pulse.</p>
+<p>The page resolves current release links and lists the available desktop editions for each distribution:</p>
 <ul>
 <li><strong>Parch Linux (recommended):</strong> an Arch-based Linux distribution with ready-to-use official desktop editions: KDE Plasma (recommended), GNOME, XFCE and Hyprland.</li>
 <li><strong>Ubuntu:</strong> Ubuntu LTS (recommended) and the latest release, GNOME desktop.</li>
@@ -217,41 +217,12 @@ open /Applications/Pulse.app</code></pre>
 <li><strong>Debian:</strong> GNOME (recommended), KDE Plasma and XFCE live images including the installer.</li>
 <li><strong>Arch Linux:</strong> rolling release with a minimal live environment and installer.</li>
 <li><strong>Kali Linux:</strong> installer image.</li>
-<li><strong>Windows 11:</strong> download the ISO directly from Microsoft's official download page, then choose it in the USB writer below. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.</li>
+<li><strong>Windows 11:</strong> Microsoft does not publish fixed ISO links, so the card links to Microsoft's official Windows 11 download page instead.</li>
 </ul>
-<h3>Download and inspect images</h3>
-<p>Choose <strong>Download</strong> on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under <strong>Downloaded ISOs</strong> on the same page. <strong>Choose image file</strong> accepts <code>.iso</code>, <code>.img</code>, <code>.raw</code>, <code>.dd</code> and <code>.bin</code> files already on disk.</p>
-<p>Pulse inspects the image before writing and reports what it finds: ISO 9660 and El Torito boot records, hybrid MBR partitions, raw disk boot signatures, and Windows installer files such as <code>sources/install.wim</code>. Detections that rely only on the file name are labeled as name based, and images with no boot records are flagged as possibly non-bootable. For Windows ISOs, Windows To Go mode also lists the editions inside <code>sources/install.wim</code> or <code>sources/install.esd</code> with the bundled wimlib reader, without requiring administrator rights.</p>
-<h3>Verify the image checksum</h3>
-<p>In the image card, choose <strong>SHA-256</strong>, <strong>SHA-1</strong>, <strong>SHA-512</strong> or <strong>MD5</strong> and select <strong>Calculate checksum</strong>. Paste the checksum published by the distribution into the expected checksum box to see a match or mismatch result, and use <strong>Copy</strong> to copy the calculated digest.</p>
-<h3>Create a bootable USB</h3>
-<ol>
-<li>Select an image in <strong>Step 1 · Choose the image</strong>.</li>
-<li>Connect a USB drive and refresh the list in <strong>Step 2 · Choose the USB drive</strong>. Internal disks and system disks are never listed. USB hard drives and SSDs are hidden by default; turn on <strong>Show USB hard drives</strong> to list them, and check the model and capacity carefully because they are real disks, not flash drives.</li>
-<li>Pick the write mode and options in <strong>Step 3 · Write options</strong>.</li>
-<li>Type <code>ERASE</code> in <strong>Step 4 · Confirm</strong> and select <strong>Create bootable USB</strong> or <strong>Format drive</strong>. Everything on the selected drive is erased, so back up anything you need first.</li>
-<li>On Windows, approve the administrator permission prompt and keep the drive connected until the job finishes. Do not unplug the drive while it is being written or formatted.</li>
-</ol>
-<h3>Write modes</h3>
-<ul>
-<li><strong>Automatic:</strong> uses Windows install mode for Windows ISOs and DD image mode for everything else.</li>
-<li><strong>DD image mode:</strong> writes the image sector by sector exactly as provided. This is the right mode for hybrid Linux ISOs and raw disk images. Partition scheme, file system, cluster size, label and autorun files do not apply in DD mode.</li>
-<li><strong>Windows install mode:</strong> clears the drive, creates one partition, formats it and copies the ISO files. On FAT32 it splits <code>install.wim</code> into parts under 4 GB with DISM. On NTFS or exFAT it copies <code>install.wim</code> whole and uses the BIOS target with MBR. A Windows image with an <code>install.esd</code> of 4 GB or more is blocked on FAT32 because Windows cannot split it; choose NTFS or exFAT for that image.</li>
-<li><strong>Windows To Go:</strong> available for Windows ISOs that contain <code>sources/install.wim</code> or <code>sources/install.esd</code>. It applies the selected Windows edition to an NTFS drive as a portable system using DISM, then makes it bootable with <code>bcdboot</code>; ISO files are not copied. Choosing this mode switches the file system to NTFS, and GPT uses the UEFI target. With GPT and UEFI, Pulse creates an EFI System Partition and a Microsoft Reserved Partition in front of the main partition; other Windows To Go layouts use one main partition, plus the UEFI:NTFS boot partition when UEFI boot needs it.</li>
-<li><strong>Copy ISO files:</strong> extracts the ISO contents to the chosen file system without installing a boot loader. Use DD mode for bootable Linux images unless you know the image boots from copied files. On supported Linux live ISOs (casper or Debian live layouts), set <strong>Persistent storage (MB)</strong> to add a separate ext4 persistence partition labeled <code>casper-rw</code> or <code>persistence</code> so changes survive reboots; 64 MB is the minimum and 1 TB is the maximum. Persistence is not offered in DD or Windows modes.</li>
-<li><strong>Format only:</strong> formats the selected drive with the chosen layout without writing an image or boot files.</li>
-</ul>
-<h3>Layout and format options</h3>
-<ul>
-<li><strong>Partition scheme and target:</strong> MBR or GPT, and BIOS (legacy) or UEFI. GPT requires the UEFI target, and a BIOS target requires MBR. Windows install and Copy ISO modes on UEFI require FAT32 unless the UEFI:NTFS boot partition is included.</li>
-<li><strong>File system:</strong> FAT32, NTFS or exFAT. FAT32 volumes are limited to 32 GB, and any single file larger than 4 GB is rejected on FAT32. In Windows install, Copy ISO and Windows To Go modes with an NTFS or exFAT main partition, <strong>Add UEFI:NTFS boot partition</strong> writes the bundled 1 MB UEFI:NTFS bootloader to a separate partition so UEFI systems can boot from NTFS or exFAT. It is required when the target is UEFI, optional for Copy ISO and Windows To Go with a BIOS target, and not offered for FAT32, Windows install with a BIOS target, DD or Format only. Windows To Go on GPT with UEFI already has a FAT32 EFI System Partition and does not use UEFI:NTFS.</li>
-<li><strong>Cluster size and volume label:</strong> use the Windows default or pick a supported cluster size, and set a label within the file system limits (11 characters for FAT32 and exFAT, 32 for NTFS).</li>
-<li><strong>Quick format:</strong> skips the full surface format. Turn it off for a full format.</li>
-<li><strong>Bad-block check:</strong> run one or two read passes over the device before formatting or writing. This can take several minutes; any unreadable area stops the job so you can use another drive.</li>
-<li><strong>Autorun extras:</strong> optionally write an <code>autorun.inf</code> label and copy <code>pulse.ico</code> when the icon is available, in Windows install, Copy ISO and Format only modes.</li>
-</ul>
-<div class="doc-note"><strong>Platform support:</strong> USB writing and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the <strong>Operating systems</strong> page still loads the catalog and downloads ISO images, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.</div>
-<p>A running job can be canceled, but the drive may be left partially written or formatted. If a job finishes successfully, keep the drive connected until you are ready to boot from the firmware boot menu. For options Pulse does not provide, such as extra post-write customization or USB writing on macOS and Linux, use a tool like Rufus or the distribution's installer.</p>
+<h3>Download official images</h3>
+<p>Choose <strong>Download</strong> on an edition to add the image to Pulse's normal download queue. While a download is queued or running, the edition shows its status and a <strong>View download</strong> button that takes you to the task. After it finishes, the edition shows <strong>Downloaded</strong>, and the same button opens the completed task.</p>
+<p>Use the refresh button in the page header to fetch the latest release links again. The external-link button on each card opens the vendor's official download page for release notes, published checksums or manual downloads. For Windows 11, use <strong>Official download page</strong> to get the image directly from Microsoft.</p>
+<p>The catalog is available in all four interface languages. It is cached for 30 minutes, and the refresh button fetches fresh release links immediately. The page works on Windows, macOS and Linux.</p>
     </section>
 
     <section class="doc-section reveal" id="downloads"><h2>Direct downloads, queues and schedules</h2>
@@ -756,7 +727,7 @@ open /Applications/Pulse.app</code></pre>
 <li>Optional <code>yt-dlp</code> and <code>ffmpeg</code> binaries can be placed in <code>resources/bin/</code> to bundle them with the app. Otherwise Pulse discovers them from system paths or your user data folder, and can install yt-dlp from <strong>Settings → Tools</strong>.</li>
 </ul>
 <h3>What an export actually contains</h3>
-<p><strong>Export settings</strong> writes a single JSON file to a location you choose. It captures preferences (folders, language, theme, limits), queue definitions, RSS feeds, watch rules, subscriptions and similar bookkeeping: everything needed to recreate your working setup on a new machine. It deliberately leaves out secrets: cookies, passwords and GitHub tokens never enter the file, by design, so an exported backup is safe to move around in the ways backups usually move (cloud drives, USB sticks, email to yourself).</p>
+<p><strong>Export settings</strong> writes a single JSON file to a location you choose. It captures preferences (folders, language, theme, limits), queue definitions, RSS feeds, watch rules, subscriptions and similar bookkeeping: everything needed to recreate your working setup on a new machine. It deliberately leaves out secrets: cookies, passwords and GitHub tokens never enter the file, by design, so an exported backup is safe to move around in the ways backups usually move (cloud drives, external drives, email to yourself).</p>
 <p>The corollary matters on a fresh install: after importing, re-add the GitHub token and re-provide any cookies your workflows depend on. Import itself is a merge-minded restore of the exported state, not an installer; your downloaded files are untouched either way, because files live in your download folders, not inside the settings file.</p>
 <h3>Walkthrough: move to a new machine without losing your setup</h3>
 <ol>

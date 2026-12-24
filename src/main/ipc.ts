@@ -1,5 +1,5 @@
 import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from 'electron'
-import { statfs, stat, readFile, writeFile } from 'node:fs/promises'
+import { statfs, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
   AddDownloadInput,
@@ -11,12 +11,9 @@ import type {
   BrowserStatus,
   DownloadTask,
   FtpConnectInput,
-  IsoDownload,
   MainEvent,
   Settings,
-  UpdateInfo,
-  UsbChecksumAlgorithm,
-  UsbCreateInput
+  UpdateInfo
 } from '@shared/types'
 import { IP } from '@shared/ipc'
 import type { DownloadManager } from './manager'
@@ -37,16 +34,6 @@ import {
 import * as updater from './updater'
 import { PulseShare, statPickedFiles } from './share'
 import { getOsCatalog } from './osCatalog'
-import { inspectIso } from './iso'
-import {
-  cancelUsbJob,
-  computeImageChecksum,
-  getUsbJob,
-  getUsbSupport,
-  listWindowsImages,
-  setUsbEmitter,
-  startUsbJob
-} from './usb'
 
 interface BrowserIpc {
   status: () => BrowserStatus
@@ -95,25 +82,6 @@ export function registerIpc(
 
   const send = (event: MainEvent): void => {
     getWindow()?.webContents.send(IP.event, event)
-  }
-  setUsbEmitter(send)
-
-  const listIsoDownloads = async (): Promise<IsoDownload[]> => {
-    const out: IsoDownload[] = []
-    for (const task of manager.list()) {
-      if (task.status !== 'completed' || !/\.iso$/i.test(task.fileName)) continue
-      const path = task.filePath || join(task.dir, task.fileName)
-      const info = await stat(path).catch(() => null)
-      if (!info?.isFile()) continue
-      out.push({
-        id: task.id,
-        name: task.fileName,
-        path,
-        size: info.size,
-        completedAt: task.completedAt
-      })
-    }
-    return out.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))
   }
 
   handle(IP.snapshot, async (): Promise<AppSnapshot> => {
@@ -400,50 +368,8 @@ export function registerIpc(
 
   handleQuiet(IP.networkAdapters, () => listNetworkAdapters())
 
-  // Operating system catalog and bootable USB writing.
+  // Operating system catalog.
   handleQuiet(IP.osCatalog, (force: unknown) => getOsCatalog(force === true))
-
-  handleQuiet(IP.isoDownloads, () => listIsoDownloads())
-
-  handle(IP.chooseIsoFile, async () => {
-    const win = getWindow()
-    const result = await dialog.showOpenDialog(win!, {
-      title: 'Choose a disk image',
-      properties: ['openFile'],
-      filters: [{ name: 'Disk images', extensions: ['iso', 'img', 'raw', 'dd', 'bin'] }]
-    })
-    if (result.canceled || !result.filePaths.length) return null
-    return result.filePaths[0]
-  })
-
-  handle(IP.inspectIso, (path: unknown) => {
-    if (typeof path !== 'string' || !path.trim()) throw new Error('Choose an ISO file first.')
-    return inspectIso(path)
-  })
-
-  handleQuiet(IP.usbChecksum, (path: unknown, algorithm: unknown) => {
-    if (typeof path !== 'string' || !path.trim()) throw new Error('Choose an image file first.')
-    if (typeof algorithm !== 'string') throw new Error('Choose a supported checksum algorithm.')
-    return computeImageChecksum(path, algorithm as UsbChecksumAlgorithm)
-  })
-
-  handleQuiet(IP.usbSupport, (includeHdd: unknown) => getUsbSupport(includeHdd === true))
-
-  handleQuiet(IP.usbWindowsImages, (path: unknown) => {
-    if (typeof path !== 'string' || !path.trim()) throw new Error('Choose a Windows ISO file first.')
-    return listWindowsImages(path)
-  })
-
-  handle(IP.usbCreate, (input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('Choose an ISO and a USB drive.')
-    return startUsbJob(input as UsbCreateInput)
-  })
-
-  handleQuiet(IP.usbJob, (id: unknown) => (typeof id === 'string' ? getUsbJob(id) : null))
-
-  handleQuiet(IP.usbCancel, (id: unknown) =>
-    typeof id === 'string' ? cancelUsbJob(id) : Promise.resolve()
-  )
 
   handle(IP.openExtensionFolder, () => browser.openFolder())
 

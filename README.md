@@ -34,7 +34,7 @@
   <a href="#screenshots">Screenshots</a> |
   <a href="#getting-started">Getting started</a> |
   <a href="#download">Download</a> |
-  <a href="#operating-systems-and-bootable-usb">OS &amp; USB</a> |
+  <a href="#operating-systems">Operating systems</a> |
   <a href="#browser-extension">Browser extension</a> |
   <a href="#multi-network-downloads">Multi-network</a> |
   <a href="#hls-and-dash-streams">HLS/DASH</a> |
@@ -101,7 +101,7 @@ Donations are optional. Starring the repository, reporting bugs and sharing Puls
 | Automatic retry and folders | Retries failed network downloads up to 5 times with growing delays; organizes completed files into video, audio, image, archive, document, app and other folders |
 | Usage tracking | Shows what your internet data was spent on, by hour, day, category, source and host, with 12 months of local history |
 | Desktop experience | Four languages, Persian RTL, Vazirmatn, light, dark and system themes, notifications, tray, start minimized, pause all, bulk actions, in-app updates |
-| Operating systems and USB | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads, a Windows 11 link to Microsoft's official download page, checksum verification and a bootable USB writer on Windows (Automatic, DD, Windows install, Copy ISO with optional ext4 persistence, Windows To Go and Format only modes with MBR/GPT, FAT32/NTFS/exFAT, UEFI:NTFS boot partition, cluster size, label, bad-block check and autorun extras) |
+| Operating systems | Curated OS catalog with live official release links, Parch Linux recommended (Arch-based), ISO downloads and a Windows 11 link to Microsoft's official download page |
 | Shutdown after download | Optional one-shot shutdown after all active downloads finish, with a 60 second cancellable countdown and automatic cancel when a new download is added |
 | Android app | Native Kotlin app for direct downloads, video and audio, torrents, FTP/FTPS, Manhwa, podcasts, Nyaa RSS and Pulse Share; detects and adds multiple links from shared text or the clipboard |
 | Privacy | Local WebSocket bridge on `127.0.0.1`, pinned extension origin, no account required |
@@ -244,12 +244,12 @@ The Windows installer lets you choose the install directory, creates desktop and
    - **Podcasts:** open **Podcasts**, search for a show, expand its episode list and play or download an episode. The details button opens chapters, transcripts, people and support links when the publisher provides them.
    - **FTP or FTPS:** open the **FTP** tab, connect to the server, browse its folders and select a file to download or upload.
    - **Browser:** enable browser integration and install the extension, then let Pulse take over downloads.
-   - **Operating system:** open **Operating systems**, pick a distribution such as the recommended Parch Linux, download the official ISO, then write it to a USB drive.
+   - **Operating system:** open **Operating systems**, pick a distribution such as the recommended Parch Linux, and download the official image with Pulse.
 4. Use the sidebar to filter by status, source or category. Pause, resume, retry, open the folder, copy the link or remove tasks from the task row.
 
-## Operating systems and bootable USB
+## Operating systems
 
-Open **Operating systems** in the sidebar to download an installation image and turn a removable USB drive into bootable installation media. The page resolves current release links from official sources and lists each distribution with its desktop editions:
+Open **Operating systems** in the sidebar to browse a live catalog of installation images from official sources and download them with Pulse. Each entry shows its current release and available desktop editions:
 
 - **Parch Linux (recommended):** an Arch-based Linux distribution with ready-to-use official desktop editions: KDE Plasma (recommended), GNOME, XFCE and Hyprland.
 - **Ubuntu:** Ubuntu LTS (recommended) and the latest release, GNOME desktop.
@@ -258,39 +258,9 @@ Open **Operating systems** in the sidebar to download an installation image and 
 - **Debian:** GNOME (recommended), KDE Plasma and XFCE live images with the installer included.
 - **Arch Linux:** rolling release with a minimal live environment and installer.
 - **Kali Linux:** installer image.
-- **Windows 11:** download the ISO directly from Microsoft's official download page, then choose it in the USB writer below. Microsoft does not publish fixed ISO links, and Pulse does not bundle Windows.
+- **Windows 11:** Microsoft does not publish fixed ISO links, so this entry links to Microsoft's official Windows 11 download page instead.
 
-Use **Download** on an edition to queue the ISO in Pulse's normal download queue. Downloaded images appear under **Downloaded ISOs** on the same page, and **Choose image file** accepts `.iso`, `.img`, `.raw`, `.dd` and `.bin` files already on disk. Pulse inspects ISO 9660, El Torito, hybrid MBR and raw boot signatures, labels name-based detections as such, and flags images with no boot records. For Windows ISOs, Windows To Go mode also lists the editions inside `sources/install.wim` or `sources/install.esd` with the bundled wimlib reader, without requiring administrator rights. You can also calculate a SHA-256, SHA-1, SHA-512 or MD5 checksum in the image card and compare it with the published value.
-
-To create a bootable USB:
-
-1. Choose an image under **Step 1 · Choose the image**.
-2. Connect a USB drive and refresh the list under **Step 2 · Choose the USB drive**. Internal and system disks are never listed. USB hard drives and SSDs are hidden until you enable **Show USB hard drives**; check the model and capacity carefully before selecting one. The drive must have enough capacity for the image and layout.
-3. Pick the mode and options under **Step 3 · Write options**.
-4. Type `ERASE` under **Step 4 · Confirm** and choose **Create bootable USB** or **Format drive**. Everything on the selected drive will be erased, so back up anything you need first.
-5. On Windows, approve the administrator permission prompt and keep the drive plugged in until writing or formatting finishes. Do not unplug the drive while the job runs.
-
-Write modes:
-
-- **Automatic** uses Windows install mode for Windows ISOs and DD image mode for everything else.
-- **DD image mode** writes the image sector by sector, like Rufus in DD mode. Layout options and autorun files do not apply in DD mode.
-- **Windows install mode** clears the drive, creates one partition, formats it and copies the ISO files. On FAT32 it splits `install.wim` with DISM when it is larger than 4 GB. On NTFS or exFAT it copies `install.wim` whole, uses the BIOS target and switches the partition scheme to MBR. A Windows image with an `install.esd` of 4 GB or more is blocked on FAT32; choose NTFS or exFAT for it.
-- **Windows To Go** applies the selected Windows edition from an ISO that contains `sources/install.wim` or `sources/install.esd` to an NTFS drive as a portable system using DISM, then makes it bootable with `bcdboot`; ISO files are not copied. Choosing this mode switches the file system to NTFS, and GPT uses the UEFI target. GPT with UEFI creates an EFI System Partition and a Microsoft Reserved Partition ahead of the main partition; other layouts use one main partition plus the UEFI:NTFS boot partition when UEFI boot needs it.
-- **Copy ISO files** extracts the ISO contents to the selected file system without installing a boot loader. Use DD mode for bootable Linux images unless you know the image boots from copied files. On supported Linux live ISOs (casper or Debian live layouts), **Persistent storage (MB)** adds a separate ext4 persistence partition labeled `casper-rw` or `persistence` (64 MB to 1 TB) so changes survive reboots; persistence is available only in Copy ISO mode.
-- **Format only** formats the drive without writing an image or boot files.
-
-Layout and format options:
-
-- **Partition scheme and target:** MBR or GPT, and BIOS (legacy) or UEFI. GPT requires UEFI, and BIOS requires MBR. Windows install and Copy ISO modes on UEFI require FAT32 unless the UEFI:NTFS boot partition is included.
-- **File system:** FAT32, NTFS or exFAT. FAT32 volumes are limited to 32 GB and cannot store a single file larger than 4 GB. In Windows install, Copy ISO and Windows To Go modes with an NTFS or exFAT main partition, **Add UEFI:NTFS boot partition** writes the bundled 1 MB UEFI:NTFS bootloader to a separate partition so UEFI systems can boot from NTFS or exFAT. It is required for a UEFI target, optional for Copy ISO and Windows To Go with a BIOS target, and not offered for FAT32, Windows install with a BIOS target, DD or Format only. Windows To Go on GPT with UEFI already has a FAT32 EFI System Partition and does not use UEFI:NTFS.
-- **Cluster size and volume label:** Windows default or a supported cluster size, with a label up to 11 characters on FAT32 and exFAT or 32 on NTFS.
-- **Quick format** skips the full surface format. Turn it off for a full format.
-- **Bad-block check** can run one or two read passes before formatting or writing. Any unreadable area stops the job.
-- **Autorun extras** writes an `autorun.inf` label and copies `pulse.ico` when available, in Windows install, Copy ISO and Format only modes.
-
-**Platform support:** USB writing and Windows edition listing from ISOs are currently available on Windows only. On macOS and Linux, the **Operating systems** page still loads the catalog and can download ISO images with Pulse, but the bootable USB section shows that USB writing is not available there. Use a Windows PC to create the USB for now.
-
-A job can be canceled, but the drive may be left partially written or formatted. When the job finishes, keep the drive plugged in until the firmware boot menu appears, then boot from it. For options Pulse does not provide, such as extra post-write customization or USB writing on macOS and Linux, use Rufus or the distribution's installer.
+Choose **Download** on an edition to add the image to Pulse's normal download queue. While a download is queued or running, the edition shows its status and a **View download** button that takes you to the task. After it finishes, the edition shows **Downloaded** and you can open the task from the same button. Use the refresh button in the page header to fetch the latest release links, and the external-link button on each card to open the vendor's official download page for release notes, checksums or manual downloads.
 
 ## FTP and FTPS
 
