@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowDownToLine,
   ArrowUp,
+  Asterisk,
   Check,
   ChevronDown,
   ClipboardPaste,
@@ -14,11 +15,13 @@ import {
   FolderOpen,
   Globe,
   Link2,
+  List,
   ListChecks,
   ListPlus,
   Loader2,
   Magnet,
   Monitor,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -38,13 +41,20 @@ import type {
   YoutubeProbe
 } from '@shared/types'
 import { DEFAULT_QUEUE_ID } from '@shared/queues'
-import { MAX_BATCH_URLS, isDirectBatchUrl, manifestKind } from '@shared/urls'
+import {
+  MAX_BATCH_URLS,
+  expandUrlPattern,
+  isDirectBatchUrl,
+  manifestKind,
+  type UrlPatternKind
+} from '@shared/urls'
 import { useApp } from '../state'
 import { queueCopy } from '../queueI18n'
 import { Modal } from './Modal'
 import { cleanIpcError, cn, formatBytes, formatDuration, hostOf } from '../lib/format'
 
 type Tab = 'link' | 'video' | 'vod' | 'torrent' | 'batch' | 'ftp'
+type BatchMode = 'list' | 'pattern'
 
 interface BatchParsed {
   entered: number
@@ -158,6 +168,13 @@ export function AddDownloadModal(): React.JSX.Element {
   const [sequential, setSequential] = useState(true)
   const [dragOver, setDragOver] = useState(false)
   const [batchText, setBatchText] = useState('')
+  const [batchMode, setBatchMode] = useState<BatchMode>('list')
+  const [patternUrl, setPatternUrl] = useState('')
+  const [patternKind, setPatternKind] = useState<UrlPatternKind>('numbers')
+  const [patternFrom, setPatternFrom] = useState('1')
+  const [patternTo, setPatternTo] = useState('10')
+  const [patternStep, setPatternStep] = useState('1')
+  const [patternDigits, setPatternDigits] = useState('1')
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null)
   const [ftpMode, setFtpMode] = useState<'download' | 'upload'>('download')
   const [ftpHost, setFtpHost] = useState('')
@@ -180,6 +197,27 @@ export function AddDownloadModal(): React.JSX.Element {
   const skipAuto = useRef(false)
 
   const batchParsed = useMemo(() => parseBatch(batchText), [batchText])
+  const patternResult = useMemo(() => {
+    const step = /^\d+$/.test(patternStep.trim()) ? Number.parseInt(patternStep.trim(), 10) : Number.NaN
+    const padding = /^\d+$/.test(patternDigits.trim()) ? Number.parseInt(patternDigits.trim(), 10) : Number.NaN
+    return expandUrlPattern({
+      pattern: patternUrl,
+      kind: patternKind,
+      from: patternFrom,
+      to: patternTo,
+      step,
+      padding,
+      limit: MAX_BATCH_URLS
+    })
+  }, [patternUrl, patternKind, patternFrom, patternTo, patternStep, patternDigits])
+  const activeBatchUrls = batchMode === 'pattern' ? (patternResult.ok ? patternResult.urls : []) : batchParsed.valid
+  const patternErrorText = patternResult.error
+    ? patternResult.error === 'tooMany'
+      ? t.add.batch.patternErrors.tooMany
+          .replace('{count}', String(patternResult.count))
+          .replace('{limit}', String(MAX_BATCH_URLS))
+      : t.add.batch.patternErrors[patternResult.error]
+    : null
 
   const requestClose = (): void => {
     if (busy) return
@@ -205,6 +243,13 @@ export function AddDownloadModal(): React.JSX.Element {
     setTorrentName('')
     setSequential(true)
     setBatchText(addInitial?.batchUrls?.join('\n') || '')
+    setBatchMode('list')
+    setPatternUrl('')
+    setPatternKind('numbers')
+    setPatternFrom('1')
+    setPatternTo('10')
+    setPatternStep('1')
+    setPatternDigits('1')
     setBatchProgress(null)
     setFtpMode('download')
     setFtpHost('')
@@ -486,6 +531,33 @@ export function AddDownloadModal(): React.JSX.Element {
     setBatchText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${text}` : text))
   }
 
+  const pastePattern = async (): Promise<void> => {
+    const text = (await window.pulse.readClipboard()).trim()
+    if (!text) {
+      pushToast('info', t.toast.clipboard)
+      return
+    }
+    setPatternUrl(text.split(/\r?\n/)[0].trim())
+    setError(null)
+  }
+
+  const switchPatternKind = (next: UrlPatternKind): void => {
+    if (next === patternKind) return
+    setPatternKind(next)
+    setPatternFrom(next === 'numbers' ? '1' : 'a')
+    setPatternTo(next === 'numbers' ? '10' : 'f')
+    setPatternStep('1')
+    setPatternDigits('1')
+    setError(null)
+  }
+
+  const sendPatternToList = (): void => {
+    if (!patternResult.ok) return
+    setBatchText(patternResult.urls.join('\n'))
+    setBatchMode('list')
+    setError(null)
+  }
+
   const onTorrentFile = async (file: File): Promise<void> => {
     const name = file.name.replace(/\.torrent$/i, '')
     setTorrentName(name)
@@ -634,7 +706,11 @@ export function AddDownloadModal(): React.JSX.Element {
   }
 
   const submitBatch = async (start = true): Promise<void> => {
-    const { valid } = batchParsed
+    if (batchMode === 'pattern' && !patternResult.ok) {
+      setError(patternErrorText || t.add.batch.emptyError)
+      return
+    }
+    const valid = activeBatchUrls
     if (!valid.length) {
       setError(t.add.batch.emptyError)
       return
@@ -1544,48 +1620,260 @@ export function AddDownloadModal(): React.JSX.Element {
 
         {tab === 'batch' ? (
           <div className="space-y-3.5">
-            <Labeled label={t.add.batch.linksLabel} hint={t.add.batch.linksHint}>
-              <textarea
-                value={batchText}
-                autoFocus
-                onChange={(e) => setBatchText(e.target.value)}
-                placeholder={'https://example.com/file-1.zip\nhttps://example.com/file-2.iso'}
-                aria-label={t.add.batch.linksLabel}
-                className="field min-h-[128px] w-full resize-y px-3 py-2 font-mono text-[11px] leading-relaxed"
-                dir="ltr"
-                disabled={busy}
-              />
-            </Labeled>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-soft h-9 px-3 text-[11px]"
-                onClick={() => void pasteBatch()}
-                disabled={busy}
-              >
-                <ClipboardPaste size={14} />
-                {t.add.batch.paste}
-              </button>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="chip py-0! text-[9px]!">
-                  {t.add.batch.entered.replace('{count}', String(batchParsed.entered))}
-                </span>
-                <span className="chip border-ok/25! py-0! text-[9px]! text-ok!">
-                  {t.add.batch.valid.replace('{count}', String(batchParsed.valid.length))}
-                </span>
-                {batchParsed.invalid ? (
-                  <span className="chip border-bad/25! py-0! text-[9px]! text-bad!">
-                    {t.add.batch.invalid.replace('{count}', String(batchParsed.invalid))}
-                  </span>
-                ) : null}
-                {batchParsed.duplicates ? (
-                  <span className="chip border-warn/25! py-0! text-[9px]! text-warn!">
-                    {t.add.batch.duplicatesRemoved.replace('{count}', String(batchParsed.duplicates))}
-                  </span>
-                ) : null}
-              </div>
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev/40 p-1">
+              {(['list', 'pattern'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={batchMode === mode}
+                  onClick={() => {
+                    setBatchMode(mode)
+                    setError(null)
+                  }}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-lg py-2 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60',
+                    batchMode === mode
+                      ? 'bg-panel text-ink ring-1 ring-line2'
+                      : 'text-muted hover:text-ink'
+                  )}
+                >
+                  {mode === 'list' ? <List size={13} /> : <Asterisk size={13} />}
+                  {mode === 'list' ? t.add.batch.modeList : t.add.batch.modePattern}
+                </button>
+              ))}
             </div>
+
+            {batchMode === 'list' ? (
+              <>
+                <Labeled label={t.add.batch.linksLabel} hint={t.add.batch.linksHint}>
+                  <textarea
+                    value={batchText}
+                    autoFocus
+                    onChange={(e) => setBatchText(e.target.value)}
+                    placeholder={'https://example.com/file-1.zip\nhttps://example.com/file-2.iso'}
+                    aria-label={t.add.batch.linksLabel}
+                    className="field min-h-[128px] w-full resize-y px-3 py-2 font-mono text-[11px] leading-relaxed"
+                    dir="ltr"
+                    disabled={busy}
+                  />
+                </Labeled>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-soft h-9 px-3 text-[11px]"
+                    onClick={() => void pasteBatch()}
+                    disabled={busy}
+                  >
+                    <ClipboardPaste size={14} />
+                    {t.add.batch.paste}
+                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="chip py-0! text-[9px]!">
+                      {t.add.batch.entered.replace('{count}', String(batchParsed.entered))}
+                    </span>
+                    <span className="chip border-ok/25! py-0! text-[9px]! text-ok!">
+                      {t.add.batch.valid.replace('{count}', String(batchParsed.valid.length))}
+                    </span>
+                    {batchParsed.invalid ? (
+                      <span className="chip border-bad/25! py-0! text-[9px]! text-bad!">
+                        {t.add.batch.invalid.replace('{count}', String(batchParsed.invalid))}
+                      </span>
+                    ) : null}
+                    {batchParsed.duplicates ? (
+                      <span className="chip border-warn/25! py-0! text-[9px]! text-warn!">
+                        {t.add.batch.duplicatesRemoved.replace('{count}', String(batchParsed.duplicates))}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <Labeled label={t.add.batch.patternLabel} hint={t.add.batch.patternHint}>
+                  <div className="flex gap-1.5">
+                    <input
+                      value={patternUrl}
+                      autoFocus
+                      onChange={(e) => {
+                        setPatternUrl(e.target.value)
+                        setError(null)
+                      }}
+                      placeholder="https://example.com/files/part-*.zip"
+                      aria-label={t.add.batch.patternLabel}
+                      className="field h-9 min-w-0 flex-1 px-3 font-mono text-[11px]"
+                      dir="ltr"
+                      disabled={busy}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-ghost h-9 shrink-0 px-3 text-[11px]"
+                      onClick={() => void pastePattern()}
+                      aria-label={t.add.pasteClipboard}
+                      title={t.add.pasteClipboard}
+                      disabled={busy}
+                    >
+                      <ClipboardPaste size={14} />
+                    </button>
+                  </div>
+                </Labeled>
+
+                <div className="rounded-xl border border-line bg-elev/30 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-muted">{t.add.batch.patternType}</span>
+                    <div className="inline-grid grid-cols-2 gap-1 rounded-lg border border-line bg-elev/50 p-0.5">
+                      {(['numbers', 'letters'] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          disabled={busy}
+                          aria-pressed={patternKind === kind}
+                          onClick={() => switchPatternKind(kind)}
+                          className={cn(
+                            'rounded-md px-3 py-1 text-[10.5px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60',
+                            patternKind === kind
+                              ? 'bg-panel text-ink ring-1 ring-line2'
+                              : 'text-muted hover:text-ink'
+                          )}
+                        >
+                          {kind === 'numbers' ? t.add.batch.patternNumbers : t.add.batch.patternLetters}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    className={cn(
+                      'mt-3 grid grid-cols-2 gap-2.5',
+                      patternKind === 'numbers' ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+                    )}
+                  >
+                    <Labeled label={t.add.batch.patternFrom}>
+                      <input
+                        value={patternFrom}
+                        onChange={(e) => {
+                          setPatternFrom(e.target.value)
+                          setError(null)
+                        }}
+                        inputMode={patternKind === 'numbers' ? 'numeric' : 'text'}
+                        maxLength={patternKind === 'letters' ? 1 : 12}
+                        aria-label={t.add.batch.patternFrom}
+                        className="field h-9 w-full px-3 text-[11px] tabular"
+                        dir="ltr"
+                        disabled={busy}
+                      />
+                    </Labeled>
+                    <Labeled label={t.add.batch.patternTo}>
+                      <input
+                        value={patternTo}
+                        onChange={(e) => {
+                          setPatternTo(e.target.value)
+                          setError(null)
+                        }}
+                        inputMode={patternKind === 'numbers' ? 'numeric' : 'text'}
+                        maxLength={patternKind === 'letters' ? 1 : 12}
+                        aria-label={t.add.batch.patternTo}
+                        className="field h-9 w-full px-3 text-[11px] tabular"
+                        dir="ltr"
+                        disabled={busy}
+                      />
+                    </Labeled>
+                    <Labeled label={t.add.batch.patternStep}>
+                      <input
+                        value={patternStep}
+                        onChange={(e) => {
+                          setPatternStep(e.target.value)
+                          setError(null)
+                        }}
+                        inputMode="numeric"
+                        maxLength={6}
+                        aria-label={t.add.batch.patternStep}
+                        className="field h-9 w-full px-3 text-[11px] tabular"
+                        dir="ltr"
+                        disabled={busy}
+                      />
+                    </Labeled>
+                    {patternKind === 'numbers' ? (
+                      <Labeled label={t.add.batch.patternDigits}>
+                        <input
+                          value={patternDigits}
+                          onChange={(e) => {
+                            setPatternDigits(e.target.value)
+                            setError(null)
+                          }}
+                          inputMode="numeric"
+                          maxLength={1}
+                          aria-label={t.add.batch.patternDigits}
+                          className="field h-9 w-full px-3 text-[11px] tabular"
+                          dir="ltr"
+                          disabled={busy}
+                        />
+                      </Labeled>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-line bg-elev/25 px-3 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-semibold text-muted">{t.add.batch.patternPreview}</span>
+                      {patternResult.ok ? (
+                        <span className="chip border-ok/25! py-0! text-[9px]! text-ok! tabular">
+                          {t.add.batch.valid.replace('{count}', String(patternResult.urls.length))}
+                        </span>
+                      ) : null}
+                      {patternResult.wildcards > 1 ? (
+                        <span className="text-[9.5px] text-faint">
+                          {t.add.batch.patternMultiHint.replace('{count}', String(patternResult.wildcards))}
+                        </span>
+                      ) : null}
+                    </div>
+                    {patternResult.ok ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost h-7 px-2 text-[10px]"
+                        onClick={sendPatternToList}
+                        disabled={busy}
+                      >
+                        <Pencil size={11} />
+                        {t.add.batch.patternEditList}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {patternResult.ok ? (
+                    <div className="mt-2 space-y-1 font-mono text-[10.5px] leading-snug text-ink" dir="ltr">
+                      {patternResult.urls.slice(0, patternResult.urls.length > 4 ? 2 : 4).map((item) => (
+                        <div key={item} className="truncate">{item}</div>
+                      ))}
+                      {patternResult.urls.length > 4 ? (
+                        <>
+                          <div className="font-sans text-[9.5px] text-faint tabular" dir="auto">
+                            {t.add.batch.patternMore.replace('{count}', String(patternResult.urls.length - 3))}
+                          </div>
+                          <div className="truncate">{patternResult.urls[patternResult.urls.length - 1]}</div>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : patternResult.error === 'empty' ? (
+                    <p className="mt-1.5 text-[10px] leading-relaxed text-faint">{t.add.batch.patternEmpty}</p>
+                  ) : (
+                    <div className="mt-1.5 space-y-1">
+                      <div className="flex items-start gap-1.5 text-[10px] text-bad">
+                        <AlertCircle size={12} className="mt-[2px] shrink-0" />
+                        <span>{patternErrorText}</span>
+                      </div>
+                      {patternResult.sample ? (
+                        <div className="truncate font-mono text-[10px] text-faint" dir="ltr">
+                          {patternResult.sample}
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Labeled label={t.add.saveTo} hint={t.add.batch.saveHint}>
@@ -1638,7 +1926,7 @@ export function AddDownloadModal(): React.JSX.Element {
           {tab === 'batch' ? (
             <>
               <ListPlus size={11} />
-              {t.add.batch.validLinks.replace('{count}', String(batchParsed.valid.length))}
+              {t.add.batch.validLinks.replace('{count}', String(activeBatchUrls.length))}
             </>
           ) : (
             <>
@@ -1676,7 +1964,7 @@ export function AddDownloadModal(): React.JSX.Element {
               (tab === 'video' && (!yt || analyzing || (yt.isPlaylist && !(yt.entries || []).length))) ||
               (tab === 'vod' && (!yt || analyzing)) ||
               (tab === 'torrent' && !magnet.trim() && !torrentPath && !torrentData) ||
-              (tab === 'batch' && !batchParsed.valid.length) ||
+              (tab === 'batch' && !activeBatchUrls.length) ||
               (tab === 'ftp' && ftpInvalid)
             }
             className="btn btn-soft h-9 px-3.5 text-[11.5px]"
@@ -1693,7 +1981,7 @@ export function AddDownloadModal(): React.JSX.Element {
               (tab === 'video' && (!yt || analyzing || (yt.isPlaylist && !(yt.entries || []).length))) ||
               (tab === 'vod' && (!yt || analyzing)) ||
               (tab === 'torrent' && !magnet.trim() && !torrentPath && !torrentData) ||
-              (tab === 'batch' && !batchParsed.valid.length) ||
+              (tab === 'batch' && !activeBatchUrls.length) ||
               (tab === 'ftp' && ftpInvalid)
             }
             className="btn btn-primary h-9 min-w-[132px] px-4 text-[11.5px]"
@@ -1710,7 +1998,7 @@ export function AddDownloadModal(): React.JSX.Element {
                 ? t.add.batch.addingCount
                     .replace('{done}', String(batchProgress.done))
                     .replace('{total}', String(batchProgress.total))
-                : t.add.batch.addCount.replace('{count}', String(batchParsed.valid.length))
+                : t.add.batch.addCount.replace('{count}', String(activeBatchUrls.length))
               : tab === 'torrent'
                 ? t.add.addToQueue
                 : tab === 'ftp'
