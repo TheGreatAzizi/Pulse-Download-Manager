@@ -7,6 +7,8 @@ const read = (relativePath) => readFileSync(join(root, relativePath), 'utf8')
 
 const packageVersion = JSON.parse(read('package.json')).version
 const packageLock = JSON.parse(read('package-lock.json'))
+const releaseNotesVersion =
+  read('RELEASE_NOTES.md').match(/<!--\s*release-version:\s*([^\s]+)\s*-->/)?.[1] ?? '(missing)'
 const versions = [
   ['package.json', packageVersion],
   ['package-lock.json', packageLock.version ?? '(missing)'],
@@ -18,7 +20,8 @@ const versions = [
     read('android/app/build.gradle.kts').match(
       /val\s+appVersionName\s*:\s*String\s*=\s*[^\n]*?\?:\s*"([^"]+)"/
     )?.[1] ?? '(missing)'
-  ]
+  ],
+  ['RELEASE_NOTES.md', releaseNotesVersion]
 ]
 
 const mismatches = versions.filter(([, version]) => version !== packageVersion)

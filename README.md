@@ -191,26 +191,32 @@ Search Asura Scans, open a title to browse its chapters, choose one or select se
 | --- |
 | ![Android downloads library in the dark theme][android-library-dark] |
 
-## Download
+<a id="download"></a>
+## 📥 Download
 
 Direct downloads for release v1.0.80. Newer releases and all files are on the [Releases page](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases).
 
-| Platform | File | Description |
-| --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.80-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-x64.exe) | Installer with Start Menu and desktop shortcuts, optional auto-start |
-| Windows (Arm64) | [Pulse-Setup-1.0.80-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-arm64.exe) | Installer for Windows on Arm with the same features |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.80.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80.exe) | Universal installer for both architectures |
-| Windows (x64) | [Pulse-Portable-1.0.80-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-x64.exe) | Portable build, no installation required |
-| Windows (Arm64) | [Pulse-Portable-1.0.80-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-arm64.exe) | Portable build for Windows on Arm, no installation required |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.80.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80.exe) | Universal portable build for both architectures |
-| Linux (x86_64) | [Pulse-1.0.80-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-x86_64.AppImage) | AppImage for most distributions, including Arch |
-| Linux (x86_64) | [Pulse-1.0.80-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-x86_64.AppImage.zsync) | Update metadata for AppImageUpdate and AppManager |
-| Linux (x86_64) | [Pulse-1.0.80-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-amd64.deb) | Debian and Ubuntu package |
-| macOS (Universal) | [Pulse-1.0.80-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.dmg) | Universal build for Apple Silicon and Intel, drag Pulse to Applications |
-| macOS (Universal) | [Pulse-1.0.80-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.zip) | Universal app archive without the DMG installer |
-| Android | [Pulse-1.0.80-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-android.apk) | Native Android app for direct downloads, sideload to install |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.80.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Chrome-Extension-1.0.80.zip) | Browser extension, load unpacked after extracting |
-| Firefox | [Pulse-Firefox-Extension-1.0.80.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Firefox-Extension-1.0.80.zip) | Browser extension, load temporarily from `about:debugging` |
+<table>
+<thead>
+<tr><th>System</th><th>Download</th></tr>
+</thead>
+<tbody>
+<tr><td>Android</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-android.apk"><img src="https://img.shields.io/badge/APK-1a7f37?logo=android&amp;logoColor=white" alt="Android APK"></a></td></tr>
+<tr><td>Windows</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-x64.exe"><img src="https://img.shields.io/badge/Setup-x64-0550ae?logo=windows&amp;logoColor=white" alt="Setup x64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-arm64.exe"><img src="https://img.shields.io/badge/Setup-Arm64-0550ae?logo=windows&amp;logoColor=white" alt="Setup Arm64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80.exe"><img src="https://img.shields.io/badge/Setup-Universal-1a7f37?logo=windows&amp;logoColor=white" alt="Setup Universal"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-x64.exe"><img src="https://img.shields.io/badge/Portable-x64-0969da?logo=windows&amp;logoColor=white" alt="Portable x64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-arm64.exe"><img src="https://img.shields.io/badge/Portable-Arm64-0969da?logo=windows&amp;logoColor=white" alt="Portable Arm64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80.exe"><img src="https://img.shields.io/badge/Portable-Universal-1a7f37?logo=windows&amp;logoColor=white" alt="Portable Universal"></a></td></tr>
+<tr><td>macOS</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.dmg"><img src="https://img.shields.io/badge/DMG-Universal-24292f?logo=apple&amp;logoColor=white" alt="macOS DMG Universal"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.zip"><img src="https://img.shields.io/badge/ZIP-Universal-24292f?logo=apple&amp;logoColor=white" alt="macOS ZIP Universal"></a></td></tr>
+<tr><td>Linux</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-x86_64.AppImage"><img src="https://img.shields.io/badge/AppImage-x86__64-d1580a?logo=linux&amp;logoColor=white" alt="AppImage x86_64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-amd64.deb"><img src="https://img.shields.io/badge/DEB-amd64-a80030?logo=debian&amp;logoColor=white" alt="DEB amd64"></a></td></tr>
+<tr><td>Chrome / Edge</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Chrome-Extension-1.0.80.zip"><img src="https://img.shields.io/badge/Extension-4285f4?logo=googlechrome&amp;logoColor=white" alt="Chrome / Edge extension"></a></td></tr>
+<tr><td>Firefox</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Firefox-Extension-1.0.80.zip"><img src="https://img.shields.io/badge/Extension-ff7139?logo=firefox&amp;logoColor=white" alt="Firefox extension"></a></td></tr>
+</tbody>
+</table>
+
+**Which file should I download?**
+
+- **Android:** the APK installs the native app for direct downloads, video and audio, torrents and more. Sideload it to install.
+- **Windows:** **Setup** is the installer with optional auto-start and Start Menu and desktop shortcuts; **Portable** runs without installation. **x64** is for Intel and AMD, **Arm64** is for Windows on Arm, and **Universal** works on both (larger file).
+- **macOS:** **DMG** is the installer; **ZIP** is the app archive without the DMG installer. Both are Universal for Apple Silicon and Intel.
+- **Linux:** **AppImage** runs on most distributions, including Arch; make it executable with `chmod +x`. **DEB** is for Debian and Ubuntu.
+- **Chrome / Edge:** extract the ZIP and load it unpacked. **Firefox:** load it temporarily from `about:debugging`.
 
 **Notes**
 
@@ -224,7 +230,7 @@ Direct downloads for release v1.0.80. Newer releases and all files are on the [R
 - On Linux, make the AppImage executable with `chmod +x Pulse-*.AppImage`.
 - Arch and similar distributions: install `fuse2` for AppImage support (`sudo pacman -S fuse2`). If FUSE is unavailable, run `./Pulse-*.AppImage --appimage-extract-and-run`.
 - `.deb` packages can be converted with `debtap`.
-- `.blockmap` files are internal update metadata and are not needed for installation.
+- `.blockmap` and `.zsync` files are internal update metadata and are not needed for installation.
 
 ### Installation and auto-start
 

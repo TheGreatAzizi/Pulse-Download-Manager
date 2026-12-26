@@ -292,6 +292,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build release notes
+        run: node scripts/release-notes.mjs > release-notes.md
+
       - name: Download Windows artifacts
         uses: actions/download-artifact@v4
         with:
@@ -319,11 +330,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: |
             artifacts/win/*
             artifacts/linux/*
             artifacts/mac/*
             artifacts/android/*
-          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
