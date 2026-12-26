@@ -64,11 +64,13 @@ export function SettingsModal(): React.JSX.Element {
   const [diagnosticText, setDiagnosticText] = useState('')
   const [diagnosticsLoading, setDiagnosticsLoading] = useState(false)
   const [rssFeeds, setRssFeeds] = useState<Settings['torrentRssFeeds']>([])
+  const [autoExtDraft, setAutoExtDraft] = useState('')
 
   useEffect(() => {
     if (!settingsOpen) return
     setDraft({})
     setRssFeeds(settings.torrentRssFeeds || [])
+    setAutoExtDraft((settings.browserAutoStartExts ?? ['pdf', 'doc', 'docx', 'zip', 'rar']).join(', '))
     setTab('general')
     setCustomLimit(
       settings.globalSpeedLimit ? String(+(settings.globalSpeedLimit / (1024 * 1024)).toFixed(2)) : ''
@@ -1025,6 +1027,74 @@ export function SettingsModal(): React.JSX.Element {
                 <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
                   {t.settings.tools.browserYoutubeCookiesHint}
                 </p>
+                {merged.browserIntegration ? (
+                  <div className="mt-3 border-t border-line pt-2.5">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={merged.browserAutoStart === true}
+                        onChange={(e) => set('browserAutoStart', e.target.checked)}
+                        className="h-3.5 w-3.5 shrink-0 accent-[var(--c-brand)]"
+                      />
+                      <span className="text-[12px] font-semibold">
+                        {t.settings.tools.browserAutoStart}
+                      </span>
+                    </label>
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                      {t.settings.tools.browserAutoStartHint}
+                    </p>
+                    {merged.browserAutoStart ? (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-[140px_1fr]">
+                        <label className="block">
+                          <span className="mb-1 block text-[10.5px] text-faint">
+                            {t.settings.tools.browserAutoStartMaxMb}
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={10}
+                            value={merged.browserAutoStartMaxMb ?? 100}
+                            onChange={(e) => {
+                              const n = Number(e.target.value)
+                              set(
+                                'browserAutoStartMaxMb',
+                                Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : 0
+                              )
+                            }}
+                            aria-label={t.settings.tools.browserAutoStartMaxMb}
+                            className="field h-8 w-full px-2 text-[11.5px] tabular"
+                            dir="ltr"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1 block text-[10.5px] text-faint">
+                            {t.settings.tools.browserAutoStartExts}
+                          </span>
+                          <input
+                            type="text"
+                            value={autoExtDraft}
+                            onChange={(e) => {
+                              const raw = e.target.value
+                              setAutoExtDraft(raw)
+                              const list = [...new Set(
+                                raw
+                                  .split(/[\s,;]+/)
+                                  .map((x) => x.trim().toLowerCase().replace(/^\.+/, ''))
+                                  .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
+                              )].slice(0, 40)
+                              set('browserAutoStartExts', list)
+                            }}
+                            placeholder={t.settings.tools.browserAutoStartExtsPlaceholder}
+                            aria-label={t.settings.tools.browserAutoStartExts}
+                            className="field h-8 w-full px-2 font-mono text-[11px]"
+                            dir="ltr"
+                            spellCheck={false}
+                          />
+                        </label>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <div className="rounded-xl border border-line bg-elev/25 p-3">
                 <div className="flex items-center gap-2">
@@ -1127,6 +1197,9 @@ export function SettingsModal(): React.JSX.Element {
                         }
                         if (imported.monthlyDownloadLimit !== undefined) {
                           setMonthlyQuota(imported.monthlyDownloadLimit ? String(+(imported.monthlyDownloadLimit / (1024 * 1024 * 1024)).toFixed(2)) : '')
+                        }
+                        if (imported.browserAutoStartExts) {
+                          setAutoExtDraft(imported.browserAutoStartExts.join(', '))
                         }
                         pushToast('info', t.settings.tools.settingsImported)
                       }

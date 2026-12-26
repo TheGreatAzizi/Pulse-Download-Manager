@@ -33,9 +33,30 @@ import { useApp } from '../state'
 import { cleanIpcError, cn, formatBytes, localeOf } from '../lib/format'
 import { Modal } from './Modal'
 
-type RangeId = 'today' | '7d' | '30d' | '12m'
+type RangeId = 'today' | '7d' | '30d' | '12m' | 'custom'
 
-const RANGES: RangeId[] = ['today', '7d', '30d', '12m']
+const RANGES: RangeId[] = ['today', '7d', '30d', '12m', 'custom']
+
+function toDateInput(ts: number): string {
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function parseDateInput(value: string, endOfDay = false): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+  if (!m) return null
+  const y = Number(m[1])
+  const mo = Number(m[2]) - 1
+  const d = Number(m[3])
+  const dt = endOfDay ? new Date(y, mo, d, 23, 59, 59, 999) : new Date(y, mo, d, 0, 0, 0, 0)
+  return Number.isFinite(dt.getTime()) ? dt.getTime() : null
+}
+
+function isHourInWindow(hour: number, start: number, end: number): boolean {
+  if (start === end) return true
+  if (start < end) return hour >= start && hour < end
+  return hour >= start || hour < end
+}
 
 interface UsageInterval {
   key: string
@@ -211,7 +232,9 @@ function buildIntervals(
   hours: UsageHour[],
   range: RangeId,
   lang: Lang,
-  now: number
+  now: number,
+  customFrom: string,
+  customTo: string
 ): UsageInterval[] {
   const nowDate = new Date(now)
   const intervals: UsageInterval[] = []
@@ -274,6 +297,77 @@ function buildIntervals(
     return intervals
   }
 
+  if (range === 'custom') {
+    const fallbackStart = startOfDay(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 29).getTime())
+    const fallbackEnd = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), 23, 59, 59, 999).getTime()
+    let rangeStartTs = parseDateInput(customFrom, false) ?? fallbackStart
+    let rangeEndTs = parseDateInput(customTo, true) ?? fallbackEnd
+    if (rangeEndTs < rangeStartTs) {
+      const tmp = rangeStartTs
+      rangeStartTs = startOfDay(rangeEndTs)
+      rangeEndTs = new Date(tmp).setHours(23, 59, 59, 999)
+    }
+    const dayCount = Math.max(1, Math.min(366, Math.round((startOfDay(rangeEndTs) - startOfDay(rangeStartTs)) / 86_400_000) + 1))
+    if (dayCount > 92) {
+      const byMonth = new Map<string, UsageHour[]>()
+      for (const hour of hours) {
+        if (hour.t < rangeStartTs || hour.t > rangeEndTs) continue
+        const key = localMonthKey(hour.t)
+        const list = byMonth.get(key)
+        if (list) list.push(hour)
+        else byMonth.set(key, [hour])
+      }
+      const startD = new Date(startOfDay(rangeStartTs))
+      const endD = new Date(startOfDay(rangeEndTs))
+      const cursor = new Date(startD.getFullYear(), startD.getMonth(), 1)
+      const endMonth = new Date(endD.getFullYear(), endD.getMonth(), 1)
+      while (cursor.getTime() <= endMonth.getTime()) {
+        const key = localMonthKey(cursor.getTime())
+        const buckets = byMonth.get(key) ?? []
+        const { down, up } = sumBuckets(buckets)
+        intervals.push({
+          key,
+          label: formatMonthLabel(cursor.getTime(), lang, 'short'),
+          fullLabel: formatMonthLabel(cursor.getTime(), lang, 'full'),
+          showLabel: true,
+          down,
+          up,
+          total: down + up,
+          buckets
+        })
+        cursor.setMonth(cursor.getMonth() + 1)
+      }
+      return intervals
+    }
+    const byDay = new Map<string, UsageHour[]>()
+    for (const hour of hours) {
+      if (hour.t < rangeStartTs || hour.t > rangeEndTs) continue
+      const key = localDayKey(hour.t)
+      const list = byDay.get(key)
+      if (list) list.push(hour)
+      else byDay.set(key, [hour])
+    }
+    const labelStride = dayCount <= 10 ? 1 : dayCount <= 31 ? 5 : 15
+    const startDate = new Date(startOfDay(rangeStartTs))
+    for (let i = 0; i < dayCount; i++) {
+      const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
+      const key = localDayKey(date.getTime())
+      const buckets = byDay.get(key) ?? []
+      const { down, up } = sumBuckets(buckets)
+      intervals.push({
+        key,
+        label: formatDayLabel(date.getTime(), lang, dayCount <= 14 ? 'short' : 'numeric'),
+        fullLabel: formatDayLabel(date.getTime(), lang, 'full'),
+        showLabel: i % labelStride === 0 || i === dayCount - 1,
+        down,
+        up,
+        total: down + up,
+        buckets
+      })
+    }
+    return intervals
+  }
+
   const byMonth = new Map<string, UsageHour[]>()
   const startTs = new Date(nowDate.getFullYear(), nowDate.getMonth() - 11, 1).getTime()
   for (const hour of hours) {
@@ -305,6 +399,11 @@ function buildIntervals(
 export function UsagePage(): React.JSX.Element {
   const { t, lang, pushToast } = useApp()
   const [range, setRange] = useState<RangeId>('today')
+  const [customFrom, setCustomFrom] = useState(() => toDateInput(Date.now() - 13 * 86_400_000))
+  const [customTo, setCustomTo] = useState(() => toDateInput(Date.now()))
+  const [hourFilterOn, setHourFilterOn] = useState(false)
+  const [hourStart, setHourStart] = useState(2)
+  const [hourEnd, setHourEnd] = useState(7)
   const [snapshot, setSnapshot] = useState<UsageSnapshot | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -335,11 +434,25 @@ export function UsagePage(): React.JSX.Element {
 
   useEffect(() => {
     setSelectedKey(null)
-  }, [range])
+  }, [range, hourFilterOn, hourStart, hourEnd, customFrom, customTo])
+
+  const filteredHours = useMemo(() => {
+    const raw = snapshot?.hours ?? []
+    if (!hourFilterOn) return raw
+    return raw.filter((bucket) => isHourInWindow(hourOfDay(bucket.t), hourStart, hourEnd))
+  }, [snapshot, hourFilterOn, hourStart, hourEnd])
 
   const intervals = useMemo(
-    () => buildIntervals(snapshot?.hours ?? [], range, lang, snapshot?.generatedAt ?? Date.now()),
-    [snapshot, range, lang]
+    () =>
+      buildIntervals(
+        filteredHours,
+        range,
+        lang,
+        snapshot?.generatedAt ?? Date.now(),
+        customFrom,
+        customTo
+      ),
+    [filteredHours, range, lang, snapshot?.generatedAt, customFrom, customTo]
   )
 
   const allBuckets = useMemo(() => intervals.flatMap((interval) => interval.buckets), [intervals])
@@ -501,7 +614,8 @@ export function UsagePage(): React.JSX.Element {
     today: t.usage.range.today,
     '7d': t.usage.range.week,
     '30d': t.usage.range.month,
-    '12m': t.usage.range.year
+    '12m': t.usage.range.year,
+    custom: t.usage.range.custom
   }
 
   const clearHistory = async (): Promise<void> => {
@@ -635,6 +749,83 @@ export function UsagePage(): React.JSX.Element {
               </button>
             ))}
           </div>
+          {range === 'custom' ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <label className="flex items-center gap-1 text-faint">
+                <span>{t.usage.customFrom}</span>
+                <input
+                  type="date"
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  className="field h-8 px-2 text-[11px] tabular"
+                  dir="ltr"
+                />
+              </label>
+              <label className="flex items-center gap-1 text-faint">
+                <span>{t.usage.customTo}</span>
+                <input
+                  type="date"
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  className="field h-8 px-2 text-[11px] tabular"
+                  dir="ltr"
+                />
+              </label>
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-elev p-0.5 text-[11px]">
+            <button
+              type="button"
+              aria-pressed={!hourFilterOn}
+              onClick={() => setHourFilterOn(false)}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-semibold transition',
+                !hourFilterOn ? 'bg-elev2 text-ink' : 'text-muted hover:text-ink'
+              )}
+            >
+              {t.usage.hours.all}
+            </button>
+            <button
+              type="button"
+              aria-pressed={hourFilterOn}
+              onClick={() => setHourFilterOn(true)}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-semibold transition',
+                hourFilterOn ? 'bg-brand/14 text-brand' : 'text-muted hover:text-ink'
+              )}
+            >
+              {t.usage.hours.filter}
+            </button>
+            {hourFilterOn ? (
+              <span className="flex items-center gap-1 px-1 text-[10.5px] tabular" dir="ltr">
+                <select
+                  aria-label={t.usage.hours.filter}
+                  value={hourStart}
+                  onChange={(e) => setHourStart(Number(e.target.value))}
+                  className="field h-7 rounded-md px-1 text-[10.5px] tabular"
+                >
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}:00
+                    </option>
+                  ))}
+                </select>
+                <span className="text-faint">{t.usage.hours.to}</span>
+                <select
+                  aria-label={t.usage.hours.to}
+                  value={hourEnd}
+                  onChange={(e) => setHourEnd(Number(e.target.value))}
+                  className="field h-7 rounded-md px-1 text-[10.5px] tabular"
+                >
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}:00
+                    </option>
+                  ))}
+                </select>
+              </span>
+            ) : null}
+          </div>
           <div className="ms-auto flex items-center gap-2">
             <button
               type="button"
@@ -683,15 +874,26 @@ export function UsagePage(): React.JSX.Element {
             </div>
             <h2 className="mt-3 text-[13px] font-bold text-ink">{t.usage.emptyRangeTitle}</h2>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{t.usage.emptyRangeDesc}</p>
-            {range !== '12m' ? (
-              <button
-                type="button"
-                onClick={() => setRange('12m')}
-                className="btn btn-ghost mt-4 h-8 px-3 text-[11px]"
-              >
-                {t.usage.showWider}
-              </button>
-            ) : null}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {hourFilterOn ? (
+                <button
+                  type="button"
+                  onClick={() => setHourFilterOn(false)}
+                  className="btn btn-soft h-8 px-3 text-[11px]"
+                >
+                  {t.usage.hours.all}
+                </button>
+              ) : null}
+              {range !== '12m' ? (
+                <button
+                  type="button"
+                  onClick={() => setRange('12m')}
+                  className="btn btn-ghost h-8 px-3 text-[11px]"
+                >
+                  {t.usage.showWider}
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
           <>

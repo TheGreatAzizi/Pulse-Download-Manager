@@ -44,6 +44,9 @@ export function defaultSettings(): Settings {
     cookiesFile: '',
     githubToken: '',
     browserIntegration: true,
+    browserAutoStart: false,
+    browserAutoStartMaxMb: 100,
+    browserAutoStartExts: ['pdf', 'doc', 'docx', 'zip', 'rar'],
     multiNetwork: false,
     networkAdapters: [],
     queues: [makeDefaultQueue()],
@@ -85,6 +88,20 @@ export class Store {
       settings.podcastSubscriptions = Array.isArray(settings.podcastSubscriptions) ? settings.podcastSubscriptions : []
       settings.queues = normalizeQueues(settings.queues)
       settings.defaultQueueId = resolveQueueId(settings.queues, settings.defaultQueueId)
+      settings.browserAutoStart = settings.browserAutoStart === true
+      settings.browserAutoStartMaxMb =
+        typeof settings.browserAutoStartMaxMb === 'number' &&
+        Number.isFinite(settings.browserAutoStartMaxMb) &&
+        settings.browserAutoStartMaxMb >= 0
+          ? Math.min(100_000, Math.round(settings.browserAutoStartMaxMb))
+          : 100
+      settings.browserAutoStartExts = Array.isArray(settings.browserAutoStartExts)
+        ? [...new Set(
+            settings.browserAutoStartExts
+              .map((x) => String(x || '').trim().toLowerCase().replace(/^\.+/, ''))
+              .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
+          )].slice(0, 40)
+        : ['pdf', 'doc', 'docx', 'zip', 'rar']
       const tasks = (Array.isArray(parsed.tasks) ? parsed.tasks : []).map((task) => ({
         ...task,
         queueId: resolveQueueId(settings.queues, task.queueId)

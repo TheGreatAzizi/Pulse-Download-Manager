@@ -5,6 +5,7 @@ const en = {
   tagline: 'Download at the speed of thought',
   nav: {
     library: 'Library',
+    tools: 'Tools',
     sources: 'Sources',
     files: 'Categories',
     all: 'All downloads',
@@ -511,6 +512,11 @@ const en = {
       browserDesc: 'Connect the Pulse extension to take over downloads from Chrome, Edge and Firefox.',
       browserEnabled: 'Enable browser integration',
       browserEnabledHint: 'Listens on 127.0.0.1 for the Pulse extension only. Requests from other origins are rejected.',
+      browserAutoStart: 'Skip popup and download automatically',
+      browserAutoStartHint: 'Starts matching browser downloads right away without asking. Leave both fields empty to skip the popup for every file.',
+      browserAutoStartMaxMb: 'Under size (MB)',
+      browserAutoStartExts: 'Extensions',
+      browserAutoStartExtsPlaceholder: 'pdf, doc, docx, zip, rar',
       browserRunning: 'Listening on port {port}',
       browserStopped: 'Not running',
       browserClients: '{count} connected',
@@ -605,7 +611,15 @@ const en = {
       today: 'Today',
       week: '7 days',
       month: '30 days',
-      year: '12 months'
+      year: '12 months',
+      custom: 'Custom'
+    },
+    customFrom: 'From',
+    customTo: 'To',
+    hours: {
+      all: 'All hours',
+      filter: 'Time window',
+      to: 'to'
     },
     clear: 'Clear history',
     clearTitle: 'Clear usage history?',
@@ -717,7 +731,11 @@ const en = {
     startedBatch: 'Started {count} downloads.',
     canceled: 'Download canceled.',
     canceledBatch: 'Canceled {count} downloads.',
-    actionFailed: 'Could not complete the action.'
+    actionFailed: 'Could not complete the action.',
+    filterAll: 'All',
+    filterOther: 'Other',
+    filterCount: '{count} selected',
+    discardUnselected: 'Discard other {count} links'
   },
   shutdown: {
     title: 'All downloads finished',
@@ -782,6 +800,7 @@ const fa: typeof en = {
   tagline: 'با سرعت فکر دانلود کن',
   nav: {
     library: 'کتابخانه',
+    tools: 'ابزارها',
     sources: 'منابع',
     files: 'دسته‌بندی‌ها',
     all: 'همه دانلودها',
@@ -1287,6 +1306,11 @@ const fa: typeof en = {
       browserDesc: 'افزونه پالس را وصل کنید تا دانلودهای کروم، اج و فایرفاکس به پالس منتقل شوند.',
       browserEnabled: 'فعال‌کردن اتصال مرورگر',
       browserEnabledHint: 'فقط برای افزونه پالس روی 127.0.0.1 گوش می‌دهد. درخواست‌های دیگر رد می‌شوند.',
+      browserAutoStart: 'دانلود مستقیم بدون سوال (رد کردن پنجره تأیید)',
+      browserAutoStartHint: 'فایل‌هایی که با اندازه یا پسوند زیر مطابقت دارند بدون سؤال مستقیم دانلود می‌شوند. اگر هر دو خالی باشند، برای همه فایل‌ها سؤال نمی‌پرسد.',
+      browserAutoStartMaxMb: 'کوچک‌تر از (MB)',
+      browserAutoStartExts: 'پسوندها',
+      browserAutoStartExtsPlaceholder: 'pdf, doc, docx, zip, rar',
       browserRunning: 'در حال شنود روی پورت {port}',
       browserStopped: 'غیرفعال',
       browserClients: '{count} اتصال',
@@ -1381,7 +1405,15 @@ const fa: typeof en = {
       today: 'امروز',
       week: '۷ روز',
       month: '۳۰ روز',
-      year: '۱۲ ماه'
+      year: '۱۲ ماه',
+      custom: 'بازه دلخواه'
+    },
+    customFrom: 'از تاریخ',
+    customTo: 'تا تاریخ',
+    hours: {
+      all: 'همه ساعت‌ها',
+      filter: 'بازه ساعتی',
+      to: 'تا'
     },
     clear: 'پاک کردن تاریخچه',
     clearTitle: 'تاریخچه مصرف پاک شود؟',
@@ -1493,7 +1525,11 @@ const fa: typeof en = {
     startedBatch: '{count} دانلود شروع شد.',
     canceled: 'دانلود لغو شد.',
     canceledBatch: '{count} دانلود لغو شد.',
-    actionFailed: 'انجام این کار ممکن نشد.'
+    actionFailed: 'انجام این کار ممکن نشد.',
+    filterAll: 'همه',
+    filterOther: 'سایر',
+    filterCount: '{count} انتخاب‌شده',
+    discardUnselected: 'حذف {count} لینک دیگر'
   },
   shutdown: {
     title: 'همهٔ دانلودها تمام شد',
@@ -1558,6 +1594,7 @@ const ja: typeof en = {
   tagline: '思考の速さでダウンロード',
   nav: {
     library: 'ライブラリ',
+    tools: 'ツール',
     sources: 'ソース',
     files: 'カテゴリ',
     all: 'すべてのダウンロード',
@@ -2060,6 +2097,11 @@ const ja: typeof en = {
       browserDesc: 'Pulse 拡張機能を接続し、Chrome、Edge、Firefox のダウンロードを引き継ぎます。',
       browserEnabled: 'ブラウザ連携を有効にする',
       browserEnabledHint: 'Pulse 拡張機能専用に 127.0.0.1 で待ち受けます。他のオリジンからの接続は拒否されます。',
+      browserAutoStart: '確認ポップアップなしで自動ダウンロード',
+      browserAutoStartHint: 'サイズまたは拡張子に一致するファイルを確認せずにすぐ開始します。両方空にすると全ファイルで確認を省略します。',
+      browserAutoStartMaxMb: '指定サイズ以下 (MB)',
+      browserAutoStartExts: '拡張子',
+      browserAutoStartExtsPlaceholder: 'pdf, doc, docx, zip, rar',
       browserRunning: 'ポート {port} で待機中',
       browserStopped: '停止中',
       browserClients: '{count} 件接続',
@@ -2154,7 +2196,15 @@ const ja: typeof en = {
       today: '今日',
       week: '7日間',
       month: '30日間',
-      year: '12か月'
+      year: '12か月',
+      custom: 'カスタム'
+    },
+    customFrom: '開始日',
+    customTo: '終了日',
+    hours: {
+      all: '終日',
+      filter: '時間帯',
+      to: '〜'
     },
     clear: '履歴を削除',
     clearTitle: '使用量の履歴を削除しますか？',
@@ -2266,7 +2316,11 @@ const ja: typeof en = {
     startedBatch: '{count}件のダウンロードを開始しました。',
     canceled: 'ダウンロードをキャンセルしました。',
     canceledBatch: '{count}件のダウンロードをキャンセルしました。',
-    actionFailed: '操作を完了できませんでした。'
+    actionFailed: '操作を完了できませんでした。',
+    filterAll: 'すべて',
+    filterOther: 'その他',
+    filterCount: '{count} 件選択',
+    discardUnselected: '他の {count} 件を削除'
   },
   shutdown: {
     title: 'すべてのダウンロードが完了しました',
@@ -2331,6 +2385,7 @@ const ru: typeof en = {
   tagline: 'Скорость мышления при скачивании',
   nav: {
     library: 'Библиотека',
+    tools: 'Инструменты',
     sources: 'Источники',
     files: 'Категории',
     all: 'Все загрузки',
@@ -2834,6 +2889,11 @@ const ru: typeof en = {
       browserDesc: 'Подключите расширение Pulse, чтобы перехватывать загрузки из Chrome, Edge и Firefox.',
       browserEnabled: 'Включить интеграцию с браузером',
       browserEnabledHint: 'Прослушивает 127.0.0.1 только для расширения Pulse. Запросы из других источников отклоняются.',
+      browserAutoStart: 'Скачивать сразу без окна подтверждения',
+      browserAutoStartHint: 'Подходящие файлы начинаются сразу без вопроса. Оставьте оба поля пустыми, чтобы пропускать окно для всех файлов.',
+      browserAutoStartMaxMb: 'Меньше (MB)',
+      browserAutoStartExts: 'Расширения',
+      browserAutoStartExtsPlaceholder: 'pdf, doc, docx, zip, rar',
       browserRunning: 'Прослушивание на порту {port}',
       browserStopped: 'Не запущено',
       browserClients: 'Подключений: {count}',
@@ -2928,7 +2988,15 @@ const ru: typeof en = {
       today: 'Сегодня',
       week: '7 дней',
       month: '30 дней',
-      year: '12 месяцев'
+      year: '12 месяцев',
+      custom: 'Пользовательский'
+    },
+    customFrom: 'С',
+    customTo: 'По',
+    hours: {
+      all: 'Все часы',
+      filter: 'Интервал',
+      to: 'до'
     },
     clear: 'Очистить историю',
     clearTitle: 'Очистить историю трафика?',
@@ -3040,7 +3108,11 @@ const ru: typeof en = {
     startedBatch: 'Начато загрузок: {count}.',
     canceled: 'Загрузка отменена.',
     canceledBatch: 'Отменено загрузок: {count}.',
-    actionFailed: 'Не удалось выполнить действие.'
+    actionFailed: 'Не удалось выполнить действие.',
+    filterAll: 'Все',
+    filterOther: 'Другое',
+    filterCount: 'Выбрано: {count}',
+    discardUnselected: 'Удалить остальные ({count})'
   },
   shutdown: {
     title: 'Все загрузки завершены',
