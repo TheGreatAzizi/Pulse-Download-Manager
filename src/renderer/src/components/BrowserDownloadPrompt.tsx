@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   Check,
@@ -18,6 +18,72 @@ import { cleanIpcError, cn, hostOf } from '../lib/format'
 import { applyTheme } from '../theme'
 import { Logo } from './primitives'
 
+const IGNORED_PAGE_EXTS = new Set([
+  'html',
+  'htm',
+  'php',
+  'aspx',
+  'asp',
+  'jsp',
+  'cgi',
+  'do',
+  'action'
+])
+
+const PRIORITY_EXTS = [
+  'pdf',
+  'zip',
+  'rar',
+  '7z',
+  'doc',
+  'docx',
+  'ppt',
+  'pptx',
+  'xls',
+  'xlsx',
+  'mp4',
+  'mkv',
+  'mp3',
+  'exe',
+  'msi',
+  'iso',
+  'apk',
+  'png',
+  'jpg',
+  'jpeg'
+]
+
+function extFromText(raw: string): string {
+  if (!raw) return ''
+  let target = raw
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      const u = new URL(raw)
+      target = u.pathname
+      // Catch query-parameter file names such as ?file=exam.pdf or ?name=archive.zip
+      for (const value of u.searchParams.values()) {
+        const m = /\.([a-z0-9]{2,6})$/i.exec(value.trim())
+        if (m && !IGNORED_PAGE_EXTS.has(m[1].toLowerCase())) {
+          return m[1].toLowerCase()
+        }
+      }
+    }
+  } catch {
+    /* fallback to raw */
+  }
+  const base = target.split(/[\\/]/).pop() || ''
+  const clean = base.split(/[?#]/)[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot <= 0 || dot >= clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  if (!/^[a-z0-9]{1,8}$/.test(ext) || IGNORED_PAGE_EXTS.has(ext)) return ''
+  return ext
+}
+
+function taskExtOf(task: DownloadTask): string {
+  return extFromText(task.fileName) || extFromText(task.name) || extFromText(task.url) || 'other'
+}
+
 /**
  * Standalone window shown for downloads sent by the browser extension.
  * Tasks arrive paused, so closing the window keeps them for later instead of
@@ -30,6 +96,8 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
   const [error, setError] = useState<string | null>(null)
   const [pickingQueue, setPickingQueue] = useState(false)
   const [queueChoice, setQueueChoice] = useState(DEFAULT_QUEUE_ID)
+  const [selectedExts, setSelectedExts] = useState<Set<string>>(() => new Set())
+  const [discardOthers, setDiscardOthers] = useState(true)
   const contentRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,6 +137,44 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     return applyTheme(settings?.theme ?? 'light')
   }, [lang, dir, settings?.theme])
 
+  const extGroups = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const task of tasks) {
+      const ext = taskExtOf(task)
+      counts.set(ext, (counts.get(ext) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .sort((a, b) => {
+        if (a[0] === 'other') return 1
+        if (b[0] === 'other') return -1
+        const pa = PRIORITY_EXTS.indexOf(a[0])
+        const pb = PRIORITY_EXTS.indexOf(b[0])
+        if (pa >= 0 && pb >= 0) return pa - pb
+        if (pa >= 0) return -1
+        if (pb >= 0) return 1
+        return b[1] - a[1]
+      })
+      .map(([ext, count]) => ({ ext, count }))
+  }, [tasks])
+
+  const hasFilterOptions = tasks.length > 1 && extGroups.length > 1
+
+  // Drop selected extensions that no longer exist in the active batch.
+  useEffect(() => {
+    if (selectedExts.size === 0) return
+    const available = new Set(extGroups.map((g) => g.ext))
+    const next = new Set([...selectedExts].filter((e) => available.has(e)))
+    if (next.size !== selectedExts.size) setSelectedExts(next)
+  }, [extGroups])
+
+  const activeTasks = useMemo(() => {
+    if (!hasFilterOptions || selectedExts.size === 0) return tasks
+    return tasks.filter((task) => selectedExts.has(taskExtOf(task)))
+  }, [tasks, hasFilterOptions, selectedExts])
+
+  const filtering = hasFilterOptions && selectedExts.size > 0
+  const unselectedCount = Math.max(0, tasks.length - activeTasks.length)
+
   useEffect(() => {
     const element = contentRef.current
     if (!element) return
@@ -77,26 +183,43 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     const observer = new ResizeObserver(report)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [tasks.length, lang, error, settings, pickingQueue])
+  }, [tasks.length, activeTasks.length, lang, error, settings, pickingQueue, hasFilterOptions])
 
-  const ids = tasks.map((task) => task.id)
-  const multiple = tasks.length > 1
-  const title = multiple
-    ? t.browserPrompt.batchTitle.replace('{count}', String(tasks.length))
-    : t.browserPrompt.title
-  const hint = multiple ? t.browserPrompt.batchHint : t.browserPrompt.hint
+  const toggleExt = (ext: string): void => {
+    setSelectedExts((prev) => {
+      const next = new Set(prev)
+      if (next.has(ext)) next.delete(ext)
+      else next.add(ext)
+      return next
+    })
+  }
 
   const run = async (action: BrowserPromptAction, queueId?: string): Promise<void> => {
     if (busy) return
+    const targetIds =
+      action === 'later' ? tasks.map((task) => task.id) : activeTasks.map((task) => task.id)
+    if (!targetIds.length) return
+    const targetSet = new Set(targetIds)
+    const discardIds =
+      (action === 'now' || action === 'queue') && filtering && discardOthers
+        ? tasks.filter((task) => !targetSet.has(task.id)).map((task) => task.id)
+        : []
     setBusy(action)
     setError(null)
     try {
       const result = await window.pulse.browserPromptAction(
         action,
-        ids,
+        targetIds,
         action === 'queue' ? queueId : undefined
       )
-      if (!result.ok) setError(result.error || t.browserPrompt.actionFailed)
+      if (!result.ok) {
+        setError(result.error || t.browserPrompt.actionFailed)
+        return
+      }
+      if (discardIds.length > 0) {
+        await window.pulse.browserPromptAction('cancel', discardIds)
+      }
+      setPickingQueue(false)
     } catch (err) {
       setError(cleanIpcError(err, t.browserPrompt.actionFailed))
     } finally {
@@ -120,15 +243,17 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     return () => window.removeEventListener('keydown', onKey)
   }, [pickingQueue])
 
-  if (!settings) {
+  if (!settings || !tasks.length) {
     return <div className="h-screen w-screen bg-panel" />
   }
 
-  if (!tasks.length) {
-    return <div className="h-screen w-screen bg-panel" />
-  }
-
-  const visible = tasks.slice(0, multiple ? 4 : 1)
+  const multiple = activeTasks.length > 1
+  const title =
+    tasks.length > 1
+      ? t.browserPrompt.batchTitle.replace('{count}', String(tasks.length))
+      : t.browserPrompt.title
+  const hint = tasks.length > 1 ? t.browserPrompt.batchHint : t.browserPrompt.hint
+  const visible = activeTasks.slice(0, tasks.length > 1 ? 8 : 1)
 
   return (
     <div ref={contentRef} className="w-screen overflow-hidden bg-panel text-ink" dir={dir}>
@@ -162,35 +287,102 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
           </div>
         </div>
 
-        <div className="mt-3.5 rounded-xl border border-line bg-elev/30 p-2.5">
-          {visible.map((task) => (
-            <div
-              key={task.id}
-              className="flex items-center gap-2.5 py-1.5 first:pt-0 last:pb-0"
+        {hasFilterOptions ? (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedExts(new Set())}
+              aria-pressed={!filtering}
+              className={cn(
+                'chip cursor-pointer py-0.5! text-[10px]! transition',
+                !filtering
+                  ? 'border-brand/45! bg-brand/12! font-semibold text-brand!'
+                  : 'hover:border-line2!'
+              )}
             >
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
-                <ArrowDownToLine size={14} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[11.5px] font-semibold" dir="auto">
-                  {task.fileName || task.name}
+              {t.browserPrompt.filterAll} ({tasks.length})
+            </button>
+            {extGroups.map(({ ext, count }) => {
+              const active = selectedExts.has(ext)
+              const label = ext === 'other' ? t.browserPrompt.filterOther : ext.toUpperCase()
+              return (
+                <button
+                  key={ext}
+                  type="button"
+                  onClick={() => toggleExt(ext)}
+                  aria-pressed={active}
+                  className={cn(
+                    'chip cursor-pointer py-0.5! text-[10px]! tabular transition',
+                    active
+                      ? 'border-brand/45! bg-brand/12! font-semibold text-brand!'
+                      : 'hover:border-line2!'
+                  )}
+                  dir="ltr"
+                >
+                  {label} ({count})
+                </button>
+              )
+            })}
+            {filtering ? (
+              <span className="ms-auto text-[10px] font-medium text-brand tabular">
+                {t.browserPrompt.filterCount.replace('{count}', String(activeTasks.length))}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="mt-2.5 max-h-44 overflow-y-auto rounded-xl border border-line bg-elev/30 p-2.5">
+          {visible.map((task) => {
+            const ext = taskExtOf(task)
+            return (
+              <div
+                key={task.id}
+                className="flex items-center gap-2.5 py-1.5 first:pt-0 last:pb-0"
+              >
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
+                  <ArrowDownToLine size={14} />
                 </div>
-                <div className="truncate text-[9.5px] text-faint" dir="ltr">
-                  {hostOf(task.url)}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[11.5px] font-semibold" dir="auto">
+                    {task.fileName || task.name}
+                  </div>
+                  <div className="truncate text-[9.5px] text-faint" dir="ltr">
+                    {hostOf(task.url)}
+                  </div>
                 </div>
+                {ext !== 'other' ? (
+                  <span className="chip shrink-0 py-0! text-[8.5px]! uppercase" dir="ltr">
+                    {ext}
+                  </span>
+                ) : null}
               </div>
-            </div>
-          ))}
-          {tasks.length > visible.length ? (
+            )
+          })}
+          {activeTasks.length > visible.length ? (
             <div className="pt-1.5 text-[9.5px] text-faint">
-              {t.browserPrompt.more.replace('{count}', String(tasks.length - visible.length))}
+              {t.browserPrompt.more.replace('{count}', String(activeTasks.length - visible.length))}
             </div>
           ) : null}
         </div>
 
-        <div className="mt-2 flex items-center gap-1.5 text-[9.5px] text-faint">
-          <Clock size={11} />
-          {t.browserPrompt.waiting}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[9.5px] text-faint">
+          <span className="flex items-center gap-1.5">
+            <Clock size={11} />
+            {t.browserPrompt.waiting}
+          </span>
+          {filtering && unselectedCount > 0 ? (
+            <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-muted">
+              <input
+                type="checkbox"
+                checked={discardOthers}
+                onChange={(e) => setDiscardOthers(e.target.checked)}
+                className="h-3 w-3 accent-[var(--c-brand)]"
+              />
+              <span>
+                {t.browserPrompt.discardUnselected.replace('{count}', String(unselectedCount))}
+              </span>
+            </label>
+          ) : null}
         </div>
 
         {error ? (
@@ -264,7 +456,11 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
                 ) : (
                   <ListPlus size={13} />
                 )}
-                {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
+                {filtering
+                  ? `${t.browserPrompt.addAllToQueue} (${activeTasks.length})`
+                  : multiple
+                    ? t.browserPrompt.addAllToQueue
+                    : t.browserPrompt.addToQueue}
               </button>
             </div>
           </div>
@@ -277,7 +473,11 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
               className="btn btn-ghost h-8 px-3 text-[10.5px]"
             >
               {busy === 'cancel' ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-              {multiple ? t.browserPrompt.cancelAll : t.browserPrompt.cancel}
+              {filtering
+                ? `${t.browserPrompt.cancel} (${activeTasks.length})`
+                : multiple
+                  ? t.browserPrompt.cancelAll
+                  : t.browserPrompt.cancel}
             </button>
             <button
               type="button"
@@ -298,7 +498,11 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
               className="btn btn-soft h-8 px-3 text-[10.5px]"
             >
               <ListPlus size={13} />
-              {multiple ? t.browserPrompt.addAllToQueue : t.browserPrompt.addToQueue}
+              {filtering
+                ? `${t.browserPrompt.addToQueue} (${activeTasks.length})`
+                : multiple
+                  ? t.browserPrompt.addAllToQueue
+                  : t.browserPrompt.addToQueue}
             </button>
             <button
               type="button"
@@ -311,7 +515,11 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
               ) : (
                 <ArrowDownToLine size={13} />
               )}
-              {multiple ? t.browserPrompt.startAll : t.browserPrompt.startNow}
+              {filtering
+                ? `${t.browserPrompt.startNow} (${activeTasks.length})`
+                : multiple
+                  ? t.browserPrompt.startAll
+                  : t.browserPrompt.startNow}
             </button>
           </div>
         )}

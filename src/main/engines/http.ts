@@ -102,11 +102,17 @@ export class HttpEngine {
   async probe(
     url: string,
     headers: Record<string, string> = {},
-    userAgent?: string
+    userAgent?: string,
+    opts?: { signal?: AbortSignal }
   ): Promise<ProbeOutput> {
     const settings = this.host.settings()
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 30_000)
+    const onExternalAbort = (): void => controller.abort(opts?.signal?.reason)
+    if (opts?.signal) {
+      if (opts.signal.aborted) onExternalAbort()
+      else opts.signal.addEventListener('abort', onExternalAbort, { once: true })
+    }
     try {
       const res = await proxiedFetch(url, {
         headers: {
@@ -158,6 +164,7 @@ export class HttpEngine {
       }
     } finally {
       clearTimeout(timeout)
+      if (opts?.signal) opts.signal.removeEventListener('abort', onExternalAbort)
     }
   }
 
