@@ -182,6 +182,31 @@ function cleanCookieJar(value: unknown): BrowserCookie[] {
   return jar
 }
 
+function extractExt(nameOrUrl: string): string {
+  if (!nameOrUrl) return ''
+  let path = nameOrUrl
+  try {
+    if (/^https?:\/\//i.test(nameOrUrl)) path = new URL(nameOrUrl).pathname
+  } catch {
+    /* fallback to raw text */
+  }
+  const base = path.split(/[\\/]/).pop() || ''
+  const clean = base.split(/[?#]/)[0]
+  const dot = clean.lastIndexOf('.')
+  if (dot <= 0 || dot >= clean.length - 1) return ''
+  const ext = clean.slice(dot + 1).toLowerCase()
+  return /^[a-z0-9]{1,12}$/.test(ext) ? ext : ''
+}
+
+function normalizeAutoStartExts(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return [...new Set(
+    raw
+      .map((x) => String(x || '').trim().toLowerCase().replace(/^\.+/, ''))
+      .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
+  )].slice(0, 40)
+}
+
 function cleanUserAgent(value: unknown): string {
   if (typeof value !== 'string') return ''
   const ua = value.replace(/[\u0000-\u001f\u007f]/g, '').trim()
@@ -620,6 +645,62 @@ export class BrowserBridge {
     }
   }
 
+  private async shouldAutoStart(
+    task: DownloadTask,
+    url: string,
+    headers: Record<string, string>,
+    media: boolean
+  ): Promise<boolean> {
+    const settings = this.manager.settings()
+    if (settings.browserAutoStart !== true) return false
+    const exts = normalizeAutoStartExts(settings.browserAutoStartExts)
+    const maxMb =
+      typeof settings.browserAutoStartMaxMb === 'number' &&
+      Number.isFinite(settings.browserAutoStartMaxMb) &&
+      settings.browserAutoStartMaxMb > 0
+        ? settings.browserAutoStartMaxMb
+        : 0
+    // Both rules empty while toggle is ON => skip confirmation popup for every browser download.
+    if (exts.length === 0 && maxMb === 0) return true
+
+    const knownExt =
+      extractExt(task.fileName) || extractExt(task.name) || extractExt(url)
+    if (knownExt && exts.includes(knownExt)) return true
+
+    if (media || isYoutubeUrl(url)) return false
+
+    // If extension didn't already match, probe headers quickly (max 2.5s) with abort cleanup.
+    const maxBytes = maxMb * 1024 * 1024
+    if (maxBytes > 0 && task.size > 0 && task.size <= maxBytes) return true
+    if (maxBytes > 0 || (exts.length > 0 && !knownExt)) {
+      const probeAc = new AbortController()
+      const timer = setTimeout(() => probeAc.abort(), 2500)
+      try {
+        const probe = await this.manager.http.probe(
+          url,
+          headers,
+          settings.userAgent,
+          { signal: probeAc.signal }
+        )
+        const ctype = (probe.contentType || '').toLowerCase()
+        const isHtmlPage =
+          ctype.includes('text/html') || ctype.includes('application/xhtml+xml')
+        // Never auto-start HTML webpages via size rule (e.g. clicking Send page on a normal site).
+        if (isHtmlPage && !exts.includes('html') && !exts.includes('htm')) {
+          return false
+        }
+        const probeExt = extractExt(probe.fileName)
+        if (probeExt && exts.includes(probeExt)) return true
+        if (maxBytes > 0 && probe.size > 0 && probe.size <= maxBytes) return true
+      } catch {
+        /* fall back to showing the popup on probe errors or timeout */
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    return false
+  }
+
   private async addOne(
     url: string | null,
     fileName: string,
@@ -652,7 +733,13 @@ export class BrowserBridge {
         cookieJar: jar,
         start: false
       })
-      if (notify) {
+      // Batch link grabs ("Download all links with Pulse") always open the filter popup
+      // instead of probing/auto-starting dozens of webpage links.
+      const skipPrompt =
+        notify && (await this.shouldAutoStart(task, url, headers, media))
+      if (skipPrompt) {
+        this.manager.startTasksNow([task.id])
+      } else if (notify) {
         this.onAdded([task])
       } else {
         collected?.push(task)

@@ -65,9 +65,12 @@ export interface QueueCopy {
   selectAll: string
   clearSelection: string
   selected: string
-  bulkPause: string
-  bulkResume: string
-  bulkDelete: string
+    bulkPause: string
+    bulkResume: string
+    bulkRetry: string
+    bulkDelete: string
+    scheduleQueues: string
+    presetNightFree: string
   bulkDeleteTitle: string
   bulkDeleteDesc: string
   deleteFilesToo: string
@@ -143,7 +146,10 @@ export const queueCopy: Record<Lang, QueueCopy> = {
     selected: '{count} selected',
     bulkPause: 'Pause',
     bulkResume: 'Resume',
+    bulkRetry: 'Retry',
     bulkDelete: 'Delete',
+    scheduleQueues: 'Schedule window',
+    presetNightFree: 'Night free (02:00-07:00)',
     bulkDeleteTitle: 'Delete selected downloads',
     bulkDeleteDesc: '{count} downloads will be removed. This cannot be undone.',
     deleteFilesToo: 'Delete files too',
@@ -217,7 +223,10 @@ export const queueCopy: Record<Lang, QueueCopy> = {
     selected: '{count} مورد انتخاب شده',
     bulkPause: 'توقف',
     bulkResume: 'ادامه',
+    bulkRetry: 'تلاش مجدد',
     bulkDelete: 'حذف',
+    scheduleQueues: 'زمان‌بندی ساعت',
+    presetNightFree: 'رایگان شبانه (۰۲:۰۰ تا ۰۷:۰۰)',
     bulkDeleteTitle: 'حذف دانلودهای انتخاب‌شده',
     bulkDeleteDesc: '{count} دانلود حذف خواهد شد. این کار قابل بازگشت نیست.',
     deleteFilesToo: 'فایل‌ها هم حذف شوند',
@@ -291,7 +300,10 @@ export const queueCopy: Record<Lang, QueueCopy> = {
     selected: '{count} 件選択中',
     bulkPause: '一時停止',
     bulkResume: '再開',
+    bulkRetry: '再試行',
     bulkDelete: '削除',
+    scheduleQueues: '時間帯を設定',
+    presetNightFree: '夜間無料 (02:00-07:00)',
     bulkDeleteTitle: '選択したダウンロードを削除',
     bulkDeleteDesc: '{count} 件のダウンロードを削除します。元に戻せません。',
     deleteFilesToo: 'ファイルも削除',
@@ -365,7 +377,10 @@ export const queueCopy: Record<Lang, QueueCopy> = {
     selected: 'Выбрано: {count}',
     bulkPause: 'Приостановить',
     bulkResume: 'Продолжить',
+    bulkRetry: 'Повторить',
     bulkDelete: 'Удалить',
+    scheduleQueues: 'Расписание',
+    presetNightFree: 'Ночь (02:00-07:00)',
     bulkDeleteTitle: 'Удалить выбранные загрузки',
     bulkDeleteDesc: 'Будет удалено загрузок: {count}. Это действие необратимо.',
     deleteFilesToo: 'Удалить файлы',

@@ -25,6 +25,7 @@ export function QueueManagerModal(): React.JSX.Element {
   const [defaultId, setDefaultId] = useState(settings.defaultQueueId)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const presets = [
+    { label: copy.presetNightFree, days: [...ALL_DAYS], start: '02:00', end: '07:00' },
     { label: copy.presetNight, days: [...ALL_DAYS], start: '01:00', end: '06:00' },
     { label: copy.presetWork, days: [1, 2, 3, 4, 5], start: '09:00', end: '18:00' },
     { label: copy.presetWeekend, days: [0, 6], start: '00:00', end: '00:00' }

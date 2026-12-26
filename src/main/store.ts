@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { DownloadTask, Settings } from '@shared/types'
 import { DEFAULT_QUEUE_ID, makeDefaultQueue, normalizeQueues, resolveQueueId } from '@shared/queues'
+import { writeFileAtomic } from './engines/httpValidation'
 import { defaultDownloadDir } from './util'
 
 interface Persisted {
@@ -44,6 +45,9 @@ export function defaultSettings(): Settings {
     cookiesFile: '',
     githubToken: '',
     browserIntegration: true,
+    browserAutoStart: false,
+    browserAutoStartMaxMb: 100,
+    browserAutoStartExts: ['pdf', 'doc', 'docx', 'zip', 'rar'],
     multiNetwork: false,
     networkAdapters: [],
     queues: [makeDefaultQueue()],
@@ -64,8 +68,11 @@ export class Store {
   private file: string
   private data: Persisted
   private timer: NodeJS.Timeout | null = null
-  private flushing: Promise<void> | null = null
+  private writingPromise: Promise<void> | null = null
   private dirty = false
+  private retryCount = 0
+  private disposed = false
+  private static readonly MAX_RETRY = 5
 
   constructor() {
     const dir = app.getPath('userData')
@@ -85,6 +92,20 @@ export class Store {
       settings.podcastSubscriptions = Array.isArray(settings.podcastSubscriptions) ? settings.podcastSubscriptions : []
       settings.queues = normalizeQueues(settings.queues)
       settings.defaultQueueId = resolveQueueId(settings.queues, settings.defaultQueueId)
+      settings.browserAutoStart = settings.browserAutoStart === true
+      settings.browserAutoStartMaxMb =
+        typeof settings.browserAutoStartMaxMb === 'number' &&
+        Number.isFinite(settings.browserAutoStartMaxMb) &&
+        settings.browserAutoStartMaxMb >= 0
+          ? Math.min(100_000, Math.round(settings.browserAutoStartMaxMb))
+          : 100
+      settings.browserAutoStartExts = Array.isArray(settings.browserAutoStartExts)
+        ? [...new Set(
+            settings.browserAutoStartExts
+              .map((x) => String(x || '').trim().toLowerCase().replace(/^\.+/, ''))
+              .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
+          )].slice(0, 40)
+        : ['pdf', 'doc', 'docx', 'zip', 'rar']
       const tasks = (Array.isArray(parsed.tasks) ? parsed.tasks : []).map((task) => ({
         ...task,
         queueId: resolveQueueId(settings.queues, task.queueId)
@@ -119,65 +140,82 @@ export class Store {
     return this.data.settings
   }
 
-  scheduleSave(): void {
+  scheduleSave(delayMs = 700): void {
     this.dirty = true
-    if (this.timer || this.flushing) return
+    if (this.timer || this.writingPromise) return
     this.timer = setTimeout(() => {
       this.timer = null
       void this.flush()
-    }, 700)
+    }, delayMs)
     this.timer.unref?.()
   }
 
-  flush(): Promise<void> {
+  async flush(): Promise<void> {
     if (this.timer) {
       clearTimeout(this.timer)
       this.timer = null
     }
-    this.dirty = true
-    if (this.flushing) return this.flushing
-    this.flushing = (async () => {
+    if (this.writingPromise) {
+      this.dirty = true
+      await this.writingPromise
+      return
+    }
+    if (!this.dirty) return
+    const run = async (): Promise<void> => {
+      let failed = false
       try {
         while (this.dirty) {
           this.dirty = false
           try {
-            const tmp = `${this.file}.tmp`
             const payload = JSON.stringify(
               { version: 1, tasks: this.data.tasks, settings: this.data.settings },
               null,
               0
             )
             await fs.mkdir(dirname(this.file), { recursive: true })
-            await fs.writeFile(tmp, payload, 'utf8')
-            await fs.rename(tmp, this.file)
+            await writeFileAtomic(this.file, payload)
+            this.retryCount = 0
+            failed = false
           } catch (err) {
-            console.error('[store] save failed', err)
+            failed = true
+            // Preserve dirty state so subsequent flushes or retries never silently drop updates.
             this.dirty = true
-            // Keep retrying even when no new change arrives, so a transient
-            // disk error cannot lose the latest tasks and settings.
-            if (!this.timer) {
-              this.timer = setTimeout(() => {
-                this.timer = null
-                void this.flush()
-              }, 1500)
-              this.timer.unref?.()
-            }
+            this.retryCount++
+            console.error('[store] save failed', err)
             break
           }
         }
       } finally {
-        this.flushing = null
-        if (this.dirty && !this.timer) this.scheduleSave()
+        this.writingPromise = null
+        if (this.dirty && !this.disposed) {
+          if (failed && this.retryCount <= Store.MAX_RETRY) {
+            const backoffMs = Math.min(16_000, 1_000 * Math.pow(2, this.retryCount - 1))
+            this.scheduleSave(backoffMs)
+          } else if (!failed && !this.timer) {
+            this.scheduleSave(700)
+          }
+        }
       }
-    })()
-    return this.flushing
+    }
+    this.writingPromise = run()
+    await this.writingPromise
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true
     if (this.timer) {
       clearTimeout(this.timer)
       this.timer = null
     }
-    await this.flush()
+    // Wait for any in-flight write AND perform one final drain for changes made during it.
+    let attempts = 0
+    while (this.writingPromise || (this.dirty && attempts < 2)) {
+      if (this.writingPromise) {
+        await this.writingPromise
+        continue
+      }
+      attempts++
+      await this.flush()
+    }
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDownUp,
+  CalendarClock,
   CheckSquare,
   Copy,
   ExternalLink,
@@ -72,13 +73,15 @@ export function DownloadList(): React.JSX.Element {
     settings,
     lang,
     queueFilter,
-    setQueueFilter
+    setQueueFilter,
+    setQueuesOpen
   } = useApp()
   const copy = queueCopy[lang]
   const [removeState, setRemoveState] = useState<{ ids: string[]; name?: string } | null>(null)
   const [deleteFile, setDeleteFile] = useState(false)
   const [selectMode, setSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [lastAnchorId, setLastAnchorId] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -144,7 +147,21 @@ export function DownloadList(): React.JSX.Element {
     setSelectedIds((prev) => (prev.size ? new Set() : prev))
   }, [view, query, queueFilter])
 
-  const toggleSelected = (id: string): void => {
+  const toggleSelected = (id: string, shiftKey = false): void => {
+    if (shiftKey && lastAnchorId) {
+      const a = filtered.findIndex((t) => t.id === lastAnchorId)
+      const b = filtered.findIndex((t) => t.id === id)
+      if (a !== -1 && b !== -1) {
+        const [lo, hi] = a <= b ? [a, b] : [b, a]
+        setSelectedIds((prev) => {
+          const next = new Set(prev)
+          for (let i = lo; i <= hi; i++) next.add(filtered[i].id)
+          return next
+        })
+        return
+      }
+    }
+    setLastAnchorId(id)
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
@@ -152,6 +169,25 @@ export function DownloadList(): React.JSX.Element {
       return next
     })
   }
+
+  // Keyboard shortcuts: Ctrl/Cmd+A selects all visible downloads; Escape clears selection.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
+      if (document.querySelector('[role="dialog"]')) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && filtered.length > 0) {
+        e.preventDefault()
+        setSelectMode(true)
+        setSelectedIds(new Set(filtered.map((task) => task.id)))
+      } else if (e.key === 'Escape' && (selectMode || selectedIds.size > 0)) {
+        setSelectedIds(new Set())
+        setSelectMode(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [filtered, selectMode, selectedIds.size])
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((task) => selectedIds.has(task.id))
@@ -196,6 +232,17 @@ export function DownloadList(): React.JSX.Element {
     setSelectedIds(new Set())
   }
 
+  const retrySelected = async (): Promise<void> => {
+    const ids = [...selectedIds].filter((id) => {
+      const task = tasks.find((item) => item.id === id)
+      return !!task && (task.status === 'error' || task.status === 'canceled')
+    })
+    if (ids.length === 0) return
+    const count = await window.pulse.resumeTasks(ids)
+    pushToast('info', fillCount(copy.resumedCount, count))
+    setSelectedIds(new Set())
+  }
+
   const moveSelected = async (queueId: string): Promise<void> => {
     if (!queueId || selectedIds.size === 0) return
     const count = await window.pulse.setTasksQueue([...selectedIds], queueId)
@@ -234,6 +281,10 @@ export function DownloadList(): React.JSX.Element {
   const resumeCandidates = [...selectedIds].some((id) => {
     const task = tasks.find((item) => item.id === id)
     return !!task && ['paused', 'error', 'canceled'].includes(task.status)
+  })
+  const retryCandidates = [...selectedIds].some((id) => {
+    const task = tasks.find((item) => item.id === id)
+    return !!task && ['error', 'canceled'].includes(task.status)
   })
   const anyPausable = tasks.some((task) => isActive(task) || task.status === 'queued')
   const visibleSize = filtered.reduce((acc, task) => acc + (task.size || 0), 0)
@@ -362,6 +413,15 @@ export function DownloadList(): React.JSX.Element {
               <Play size={12} />
               {copy.bulkResume}
             </button>
+            <button
+              type="button"
+              disabled={!retryCandidates}
+              onClick={() => void retrySelected()}
+              className="btn btn-ghost h-8 px-2.5 text-[11px] disabled:opacity-40"
+            >
+              <RotateCw size={12} />
+              {copy.bulkRetry}
+            </button>
             <select
               value=""
               disabled={selectedIds.size === 0}
@@ -382,6 +442,15 @@ export function DownloadList(): React.JSX.Element {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setQueuesOpen(true)}
+              className="btn btn-ghost h-8 px-2.5 text-[11px]"
+              title={copy.scheduleQueues}
+            >
+              <CalendarClock size={12} />
+              {copy.scheduleQueues}
+            </button>
             <button
               type="button"
               disabled={selectedIds.size === 0}
@@ -426,8 +495,15 @@ export function DownloadList(): React.JSX.Element {
                 checked={selectedIds.has(task.id)}
                 selectMode={selectMode}
                 queueName={queueNameFor(resolveQueueId(settings.queues, task.queueId))}
-                onSelect={() => setSelectedId(task.id)}
-                onToggle={() => toggleSelected(task.id)}
+                onSelect={(e) => {
+                  if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                    if (!selectMode) setSelectMode(true)
+                    toggleSelected(task.id, e.shiftKey)
+                    return
+                  }
+                  setSelectedId(task.id)
+                }}
+                onToggle={(e) => toggleSelected(task.id, e?.shiftKey === true)}
                 onRemove={() => {
                   setRemoveState({ ids: [task.id], name: task.name })
                   setDeleteFile(false)
@@ -530,8 +606,8 @@ function TaskRow({
   checked: boolean
   selectMode: boolean
   queueName: string
-  onSelect: () => void
-  onToggle: () => void
+  onSelect: (e: React.MouseEvent<HTMLButtonElement>) => void
+  onToggle: (e?: React.MouseEvent<HTMLButtonElement>) => void
   onRemove: () => void
   onToast: (level: 'info' | 'success' | 'error', message: string) => void
 }): React.JSX.Element {
@@ -605,7 +681,7 @@ function TaskRow({
         {selectMode ? (
           <button
             type="button"
-            onClick={onToggle}
+            onClick={(e) => onToggle(e)}
             aria-pressed={checked}
             aria-label={task.name}
             className={cn(
@@ -621,7 +697,7 @@ function TaskRow({
 
         <button
           type="button"
-          onClick={selectMode ? onToggle : onSelect}
+          onClick={(e) => (selectMode ? onToggle(e) : onSelect(e))}
           onDoubleClick={() => {
             if (!selectMode && completed) void window.pulse.openTask(task.id)
           }}

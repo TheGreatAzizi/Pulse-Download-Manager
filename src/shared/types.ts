@@ -87,6 +87,12 @@ export interface Settings {
   githubToken: string
   /** Accept downloads from the Pulse browser extension over a local WebSocket. */
   browserIntegration: boolean
+  /** Skip the browser confirmation popup for matching single downloads. */
+  browserAutoStart: boolean
+  /** Decimal/binary MB ceiling for auto-starting browser downloads (0 = disabled). */
+  browserAutoStartMaxMb: number
+  /** File extensions allowed to auto-start without showing the confirmation popup. */
+  browserAutoStartExts: string[]
   /** Split HTTP connections across the selected physical network adapters. */
   multiNetwork: boolean
   /** Local IPv4 addresses selected for multi-network downloads. Empty means all. */
