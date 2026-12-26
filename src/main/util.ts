@@ -102,16 +102,34 @@ export function extFromMime(mime?: string): string | undefined {
   return map[mime.split(';')[0].trim().toLowerCase()]
 }
 
-/** Returns a path that does not exist yet, appending " (n)" before the extension. */
+const reservedPaths = new Set<string>()
+
+/** Release a path previously reserved by `uniquePath` (case-normalized on Windows). */
+export function releaseReservedPath(filePath: string | undefined): void {
+  if (!filePath) return
+  reservedPaths.delete(process.platform === 'win32' ? filePath.toLowerCase() : filePath)
+}
+
+/**
+ * Returns a path that does not exist yet (and is not currently reserved by another
+ * concurrent download starting in the same tick), appending " (n)" before the extension.
+ */
 export async function uniquePath(dir: string, fileName: string): Promise<string> {
   const ext = extname(fileName)
   const stem = fileName.slice(0, fileName.length - ext.length)
+  const norm = (p: string): string => (process.platform === 'win32' ? p.toLowerCase() : p)
   let candidate = join(dir, fileName)
   let i = 1
-  while (existsSync(candidate)) {
+  while (
+    existsSync(candidate) ||
+    existsSync(`${candidate}.pulse-part`) ||
+    existsSync(`${candidate}.pulse-meta`) ||
+    reservedPaths.has(norm(candidate))
+  ) {
     candidate = join(dir, `${stem} (${i})${ext}`)
     i++
   }
+  reservedPaths.add(norm(candidate))
   return candidate
 }
 

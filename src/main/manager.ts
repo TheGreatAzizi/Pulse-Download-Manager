@@ -39,6 +39,7 @@ import {
   isYoutubeUrl,
   sanitizeFileName,
   moveSafe,
+  releaseReservedPath,
   uniquePath
 } from './util'
 import { HttpEngine, type EngineHost, type TaskHandle } from './engines/http'
@@ -687,7 +688,11 @@ export class DownloadManager implements EngineHost {
     try {
       await ensureDir(destinationDir)
       const destination = await uniquePath(destinationDir, basename(source))
-      await moveSafe(source, destination)
+      try {
+        await moveSafe(source, destination)
+      } finally {
+        releaseReservedPath(destination)
+      }
       this.patch(task, { dir: destinationDir, filePath: destination, fileName: basename(destination) })
       const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
       this.toast('success', copy.movedToCategory.replace('{category}', folder || category))
@@ -1231,6 +1236,31 @@ export class DownloadManager implements EngineHost {
         if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
           this.queueHold.delete(task.id)
           this.patch(task, { heldByQueue: false })
+        }
+        // Flush final download bytes into usage and monthly quota before advancing lastDownloaded
+        // so short or sub-second downloads never drop their final chunk from Usage.
+        const last = this.lastDownloaded.get(task.id) ?? task.downloaded
+        const delta = Math.max(0, task.downloaded - last)
+        const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
+        if (delta > 0) {
+          if (!isFtpUpload) {
+            const settings = this.store.settings
+            this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
+          }
+          const category =
+            task.category && task.category !== 'other'
+              ? task.category
+              : categoryFor(task.fileName || task.name || '')
+          this.usage.record({
+            id: task.id,
+            name: task.name || task.fileName || 'download',
+            kind: task.kind,
+            host: usageHostOf(task),
+            category: category || 'other',
+            down: isFtpUpload ? 0 : delta,
+            up: isFtpUpload ? delta : 0,
+            at: Date.now()
+          })
         }
         this.lastDownloaded.set(task.id, task.downloaded)
         this.emitStats(true)

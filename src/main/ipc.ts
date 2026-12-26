@@ -16,6 +16,7 @@ import type {
   UpdateInfo
 } from '@shared/types'
 import { IP } from '@shared/ipc'
+import { parseProxy } from '@shared/proxy'
 import type { DownloadManager } from './manager'
 import { isAutoStartSupported } from './autostart'
 import { listNetworkAdapters } from './network'
@@ -312,6 +313,14 @@ export function registerIpc(
     const settings = { ...manager.settings() }
     delete (settings as Partial<typeof settings>).cookiesFile
     delete (settings as Partial<typeof settings>).githubToken
+    // Strip embedded proxy credentials before writing an exported settings file.
+    if (settings.proxy) {
+      const parsed = parseProxy(settings.proxy)
+      settings.proxy =
+        parsed.ok && parsed.proxy
+          ? `${parsed.proxy.scheme}://${parsed.proxy.host.includes(':') ? `[${parsed.proxy.host}]` : parsed.proxy.host}:${parsed.proxy.port}`
+          : ''
+    }
     const payload = { format: 'pulse-settings', version: 1, exportedAt: new Date().toISOString(), settings }
     await writeFile(result.filePath, JSON.stringify(payload, null, 2), 'utf8')
     return true
@@ -326,12 +335,52 @@ export function registerIpc(
     })
     if (result.canceled || !result.filePaths[0]) return null
     const parsed = JSON.parse(await readFile(result.filePaths[0], 'utf8')) as { format?: string; settings?: Record<string, unknown> }
-    if (parsed.format !== 'pulse-settings' || !parsed.settings) throw new Error('This is not a valid Pulse settings file.')
-    const current = manager.settings()
-    const safe = { ...parsed.settings }
-    delete safe.cookiesFile
-    delete safe.githubToken
-    return manager.updateSettings({ ...safe, cookiesFile: current.cookiesFile, githubToken: current.githubToken } as Partial<Settings>)
+    if (parsed.format !== 'pulse-settings' || !parsed.settings || typeof parsed.settings !== 'object') {
+      throw new Error('This is not a valid Pulse settings file.')
+    }
+    // Strict allowlist: never import executable paths (ytDlpPath, ffmpegPath), credential files,
+    // GitHub tokens, or destination directories from untrusted JSON.
+    const IMPORTABLE_SETTING_KEYS = new Set([
+      'maxConcurrent',
+      'connections',
+      'globalSpeedLimit',
+      'language',
+      'theme',
+      'clipboardWatch',
+      'notifyOnComplete',
+      'ytdlpAutoCheck',
+      'torrentPort',
+      'seedAfterComplete',
+      'torrentUploadLimit',
+      'torrentSeedRatio',
+      'torrentRssFeeds',
+      'nyaaWatchlist',
+      'podcastSubscriptions',
+      'proxy',
+      'userAgent',
+      'autoResume',
+      'autoRetry',
+      'launchAtStartup',
+      'startMinimized',
+      'browserIntegration',
+      'browserAutoStart',
+      'browserAutoStartMaxMb',
+      'browserAutoStartExts',
+      'multiNetwork',
+      'networkAdapters',
+      'queues',
+      'defaultQueueId',
+      'focusMode',
+      'shutdownWhenDone',
+      'autoOrganize',
+      'organizeRules',
+      'monthlyDownloadLimit'
+    ])
+    const safe: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(parsed.settings)) {
+      if (IMPORTABLE_SETTING_KEYS.has(key)) safe[key] = value
+    }
+    return manager.updateSettings(safe as Partial<Settings>)
   })
 
   handle(IP.revealDir, (dir: string) => manager.revealDir(dir))
