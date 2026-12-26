@@ -19,6 +19,7 @@
   "dependencies": {
     "basic-ftp": "^6.2.6",
     "fast-xml-parser": "^5.12.1",
+    "koffi": "^3.5.1",
     "undici": "^8.14.1",
     "webtorrent": "^3.0.21",
     "ws": "^8.23.1"
@@ -56,6 +57,10 @@
     "files": [
       "out/**/*",
       "resources/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**/*",
+      "node_modules/@koromix/**/*"
     ],
     "extraResources": [
       {

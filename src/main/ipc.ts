@@ -18,7 +18,14 @@ import type {
 import { IP } from '@shared/ipc'
 import type { DownloadManager } from './manager'
 import { isAutoStartSupported } from './autostart'
-import { listNetworkAdapters } from './network'
+import { normalizeBindingMode, normalizeNetworkLanes, normalizeVpnPolicy } from '@shared/network'
+import { parseProxy } from '@shared/proxy'
+import { probeDeviceBinding } from './deviceBinding'
+import {
+  listNetworkAdaptersDetailed,
+  testNetworkLanes
+} from './network'
+import { detectVpnStatus } from './vpnDetector'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
@@ -312,6 +319,24 @@ export function registerIpc(
     const settings = { ...manager.settings() }
     delete (settings as Partial<typeof settings>).cookiesFile
     delete (settings as Partial<typeof settings>).githubToken
+    delete (settings as Partial<typeof settings>).laneUsage
+    // Strip embedded proxy credentials before writing an exported settings file.
+    if (settings.proxy) {
+      const parsed = parseProxy(settings.proxy)
+      settings.proxy =
+        parsed.ok && parsed.proxy
+          ? `${parsed.proxy.scheme}://${parsed.proxy.host.includes(':') ? `[${parsed.proxy.host}]` : parsed.proxy.host}:${parsed.proxy.port}`
+          : ''
+    }
+    if (Array.isArray(settings.networkLanes)) {
+      settings.networkLanes = settings.networkLanes.map((lane) => {
+        if (lane.kind !== 'proxy' || !lane.proxyUrl) return lane
+        const parsed = parseProxy(lane.proxyUrl)
+        if (!parsed.ok || !parsed.proxy) return { ...lane, proxyUrl: '' }
+        const host = parsed.proxy.host.includes(':') ? `[${parsed.proxy.host}]` : parsed.proxy.host
+        return { ...lane, proxyUrl: `${parsed.proxy.scheme}://${host}:${parsed.proxy.port}` }
+      })
+    }
     const payload = { format: 'pulse-settings', version: 1, exportedAt: new Date().toISOString(), settings }
     await writeFile(result.filePath, JSON.stringify(payload, null, 2), 'utf8')
     return true
@@ -326,12 +351,59 @@ export function registerIpc(
     })
     if (result.canceled || !result.filePaths[0]) return null
     const parsed = JSON.parse(await readFile(result.filePaths[0], 'utf8')) as { format?: string; settings?: Record<string, unknown> }
-    if (parsed.format !== 'pulse-settings' || !parsed.settings) throw new Error('This is not a valid Pulse settings file.')
-    const current = manager.settings()
-    const safe = { ...parsed.settings }
-    delete safe.cookiesFile
-    delete safe.githubToken
-    return manager.updateSettings({ ...safe, cookiesFile: current.cookiesFile, githubToken: current.githubToken } as Partial<Settings>)
+    if (parsed.format !== 'pulse-settings' || !parsed.settings || typeof parsed.settings !== 'object') {
+      throw new Error('This is not a valid Pulse settings file.')
+    }
+    // Strict allowlist: never import executable paths (ytDlpPath, ffmpegPath), credential files,
+    // GitHub tokens, destination directories, or persistent quota ledgers from untrusted JSON.
+    const IMPORTABLE_SETTING_KEYS = new Set([
+      'maxConcurrent',
+      'connections',
+      'globalSpeedLimit',
+      'language',
+      'theme',
+      'clipboardWatch',
+      'notifyOnComplete',
+      'ytdlpAutoCheck',
+      'torrentPort',
+      'seedAfterComplete',
+      'torrentUploadLimit',
+      'torrentSeedRatio',
+      'torrentRssFeeds',
+      'nyaaWatchlist',
+      'podcastSubscriptions',
+      'proxy',
+      'userAgent',
+      'autoResume',
+      'autoRetry',
+      'launchAtStartup',
+      'startMinimized',
+      'browserIntegration',
+      'browserAutoStart',
+      'browserAutoStartMaxMb',
+      'browserAutoStartExts',
+      'multiNetwork',
+      'networkAdapters',
+      'networkLanes',
+      'vpnMultiNetworkPolicy',
+      'networkBindingMode',
+      'autoConcurrency',
+      'phoneCooling',
+      'phoneCoolMbps',
+      'showIspNames',
+      'queues',
+      'defaultQueueId',
+      'focusMode',
+      'shutdownWhenDone',
+      'autoOrganize',
+      'organizeRules',
+      'monthlyDownloadLimit'
+    ])
+    const safe: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(parsed.settings)) {
+      if (IMPORTABLE_SETTING_KEYS.has(key)) safe[key] = value
+    }
+    return manager.updateSettings(safe as Partial<Settings>)
   })
 
   handle(IP.revealDir, (dir: string) => manager.revealDir(dir))
@@ -366,7 +438,66 @@ export function registerIpc(
     if (typeof height === 'number' && Number.isFinite(height)) browser.promptResize(height)
   })
 
-  handleQuiet(IP.networkAdapters, () => listNetworkAdapters())
+  handleQuiet(IP.networkAdapters, () => listNetworkAdaptersDetailed())
+  handleQuiet(IP.bindingStatus, () => probeDeviceBinding())
+  handleQuiet(IP.vpnStatus, async (force: unknown) => {
+    const adapters = await listNetworkAdaptersDetailed().catch(() => [])
+    const tunnelSet = new Set(adapters.filter((a) => a.virtualTunnel).map((a) => a.device))
+    const descriptions = new Map<string, string>()
+    for (const a of adapters) {
+      if (a.description) descriptions.set(a.device, a.description)
+    }
+    return detectVpnStatus(manager.settings().vpnMultiNetworkPolicy, {
+      force: force === true,
+      knownTunnelInterfaces: tunnelSet,
+      adapterDescriptions: descriptions
+    })
+  })
+  handle(IP.resetLaneUsage, (laneId: unknown, period?: unknown) => {
+    if (typeof laneId !== 'string' || !laneId.trim()) return manager.settings()
+    const validPeriod =
+      period === 'daily' || period === 'monthly' || period === 'total' ? period : 'total'
+    return manager.resetLaneUsage(laneId.trim(), validPeriod)
+  })
+  handle(IP.testNetworkLanes, (draft: unknown) => {
+    const base = manager.settings()
+    if (!draft || typeof draft !== 'object') return testNetworkLanes(base)
+    const d = draft as Partial<Settings> & { testUrl?: unknown }
+    const parsedProxy = d.proxy !== undefined ? parseProxy(d.proxy) : null
+    const rawTestUrl = typeof d.testUrl === 'string' ? d.testUrl.trim() : ''
+    let testUrl: string | undefined
+    if (rawTestUrl) {
+      try {
+        const parsed = new URL(rawTestUrl)
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          testUrl = parsed.toString()
+        }
+      } catch {
+        /* ignore invalid draft testUrl */
+      }
+    }
+    return testNetworkLanes({
+      multiNetwork: typeof d.multiNetwork === 'boolean' ? d.multiNetwork : base.multiNetwork,
+      networkAdapters: Array.isArray(d.networkAdapters)
+        ? d.networkAdapters.filter((x): x is string => typeof x === 'string')
+        : base.networkAdapters,
+      networkLanes:
+        d.networkLanes !== undefined ? normalizeNetworkLanes(d.networkLanes) : base.networkLanes,
+      vpnMultiNetworkPolicy:
+        d.vpnMultiNetworkPolicy !== undefined
+          ? normalizeVpnPolicy(d.vpnMultiNetworkPolicy)
+          : base.vpnMultiNetworkPolicy,
+      networkBindingMode:
+        d.networkBindingMode !== undefined
+          ? normalizeBindingMode(d.networkBindingMode)
+          : base.networkBindingMode,
+      showIspNames:
+        typeof d.showIspNames === 'boolean' ? d.showIspNames : base.showIspNames,
+      proxy:
+        parsedProxy && parsedProxy.ok ? (parsedProxy.proxy?.url ?? '') : base.proxy,
+      testUrl
+    }, { laneQuota: manager.laneQuotaLedger() })
+  })
 
   // Operating system catalog.
   handleQuiet(IP.osCatalog, (force: unknown) => getOsCatalog(force === true))

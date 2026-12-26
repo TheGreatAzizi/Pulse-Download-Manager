@@ -15,7 +15,9 @@ import {
   Image as ImageIcon,
   Loader2,
   Magnet,
+  Moon,
   Music,
+  Network,
   Podcast,
   Server,
   Trash2,
@@ -25,17 +27,42 @@ import type {
   TaskKind,
   UsageAmount,
   UsageHour,
+  UsageLaneAmount,
   UsageSnapshot,
   UsageTaskRecord
 } from '@shared/types'
 import type { Lang } from '../i18n'
 import { useApp } from '../state'
-import { cleanIpcError, cn, formatBytes, localeOf } from '../lib/format'
+import {
+  allocatePercents,
+  cleanIpcError,
+  cn,
+  formatBytes,
+  formatUnifiedVolumes,
+  localeOf
+} from '../lib/format'
+import { buildLaneToneMap, isLightTheme } from '../lib/laneColors'
 import { Modal } from './Modal'
 
-type RangeId = 'today' | '7d' | '30d' | '12m'
+type RangeId = 'today' | '7d' | '30d' | '12m' | 'custom'
 
-const RANGES: RangeId[] = ['today', '7d', '30d', '12m']
+const RANGES: RangeId[] = ['today', '7d', '30d', '12m', 'custom']
+
+function toDateInput(ts: number): string {
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function parseDateInput(value: string, endOfDay = false): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+  if (!m) return null
+  const y = Number(m[1])
+  const mo = Number(m[2]) - 1
+  const d = Number(m[3])
+  return endOfDay
+    ? new Date(y, mo, d, 23, 59, 59, 999).getTime()
+    : new Date(y, mo, d, 0, 0, 0, 0).getTime()
+}
 
 interface UsageInterval {
   key: string
@@ -211,7 +238,9 @@ function buildIntervals(
   hours: UsageHour[],
   range: RangeId,
   lang: Lang,
-  now: number
+  now: number,
+  customFrom: string,
+  customTo: string
 ): UsageInterval[] {
   const nowDate = new Date(now)
   const intervals: UsageInterval[] = []
@@ -243,28 +272,26 @@ function buildIntervals(
     return intervals
   }
 
-  if (range === '7d' || range === '30d') {
-    const days = range === '7d' ? 7 : 30
-    const byDay = new Map<string, UsageHour[]>()
-    const firstDay = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - (days - 1))
-    const startTs = startOfDay(firstDay.getTime())
+  if (range === '12m') {
+    const byMonth = new Map<string, UsageHour[]>()
+    const startTs = new Date(nowDate.getFullYear(), nowDate.getMonth() - 11, 1).getTime()
     for (const hour of hours) {
       if (hour.t < startTs) continue
-      const key = localDayKey(hour.t)
-      const list = byDay.get(key)
+      const key = localMonthKey(hour.t)
+      const list = byMonth.get(key)
       if (list) list.push(hour)
-      else byDay.set(key, [hour])
+      else byMonth.set(key, [hour])
     }
-    for (let i = 0; i < days; i++) {
-      const date = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - (days - 1) + i)
-      const key = localDayKey(date.getTime())
-      const buckets = byDay.get(key) ?? []
+    for (let i = 11; i >= 0; i--) {
+      const date = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1)
+      const key = localMonthKey(date.getTime())
+      const buckets = byMonth.get(key) ?? []
       const { down, up } = sumBuckets(buckets)
       intervals.push({
         key,
-        label: formatDayLabel(date.getTime(), lang, days === 30 ? 'numeric' : 'short'),
-        fullLabel: formatDayLabel(date.getTime(), lang, 'full'),
-        showLabel: days === 7 ? true : i % 5 === 0 || i === days - 1,
+        label: formatMonthLabel(date.getTime(), lang, 'short'),
+        fullLabel: formatMonthLabel(date.getTime(), lang, 'full'),
+        showLabel: true,
         down,
         up,
         total: down + up,
@@ -274,25 +301,78 @@ function buildIntervals(
     return intervals
   }
 
-  const byMonth = new Map<string, UsageHour[]>()
-  const startTs = new Date(nowDate.getFullYear(), nowDate.getMonth() - 11, 1).getTime()
-  for (const hour of hours) {
-    if (hour.t < startTs) continue
-    const key = localMonthKey(hour.t)
-    const list = byMonth.get(key)
-    if (list) list.push(hour)
-    else byMonth.set(key, [hour])
+  let rangeStartTs: number
+  let rangeEndTs: number
+  if (range === 'custom') {
+    const parsedFrom = parseDateInput(customFrom, false)
+    const parsedTo = parseDateInput(customTo, true)
+    const fallbackStart = startOfDay(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 29).getTime())
+    const fallbackEnd = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), 23, 59, 59, 999).getTime()
+    rangeStartTs = parsedFrom ?? fallbackStart
+    rangeEndTs = parsedTo ?? fallbackEnd
+    if (rangeEndTs < rangeStartTs) {
+      const tmp = rangeStartTs
+      rangeStartTs = startOfDay(rangeEndTs)
+      rangeEndTs = new Date(tmp).setHours(23, 59, 59, 999)
+    }
+  } else {
+    const days = range === '7d' ? 7 : 30
+    rangeStartTs = startOfDay(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - (days - 1)).getTime())
+    rangeEndTs = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), 23, 59, 59, 999).getTime()
   }
-  for (let i = 11; i >= 0; i--) {
-    const date = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1)
-    const key = localMonthKey(date.getTime())
-    const buckets = byMonth.get(key) ?? []
+
+  const dayCount = Math.max(1, Math.min(366, Math.round((startOfDay(rangeEndTs) - startOfDay(rangeStartTs)) / 86_400_000) + 1))
+  if (dayCount > 92) {
+    const byMonth = new Map<string, UsageHour[]>()
+    for (const hour of hours) {
+      if (hour.t < rangeStartTs || hour.t > rangeEndTs) continue
+      const key = localMonthKey(hour.t)
+      const list = byMonth.get(key)
+      if (list) list.push(hour)
+      else byMonth.set(key, [hour])
+    }
+    const startD = new Date(startOfDay(rangeStartTs))
+    const endD = new Date(startOfDay(rangeEndTs))
+    const cursor = new Date(startD.getFullYear(), startD.getMonth(), 1)
+    const endMonth = new Date(endD.getFullYear(), endD.getMonth(), 1)
+    while (cursor.getTime() <= endMonth.getTime()) {
+      const key = localMonthKey(cursor.getTime())
+      const buckets = byMonth.get(key) ?? []
+      const { down, up } = sumBuckets(buckets)
+      intervals.push({
+        key,
+        label: formatMonthLabel(cursor.getTime(), lang, 'short'),
+        fullLabel: formatMonthLabel(cursor.getTime(), lang, 'full'),
+        showLabel: true,
+        down,
+        up,
+        total: down + up,
+        buckets
+      })
+      cursor.setMonth(cursor.getMonth() + 1)
+    }
+    return intervals
+  }
+  const byDay = new Map<string, UsageHour[]>()
+  for (const hour of hours) {
+    if (hour.t < rangeStartTs || hour.t > rangeEndTs) continue
+    const key = localDayKey(hour.t)
+    const list = byDay.get(key)
+    if (list) list.push(hour)
+    else byDay.set(key, [hour])
+  }
+  const labelStride = dayCount <= 10 ? 1 : dayCount <= 31 ? 5 : 15
+  const startDate = new Date(startOfDay(rangeStartTs))
+  for (let i = 0; i < dayCount; i++) {
+    const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
+    const key = localDayKey(date.getTime())
+    const buckets = byDay.get(key) ?? []
     const { down, up } = sumBuckets(buckets)
     intervals.push({
       key,
-      label: formatMonthLabel(date.getTime(), lang, 'short'),
-      fullLabel: formatMonthLabel(date.getTime(), lang, 'full'),
-      showLabel: true,
+      label: formatDayLabel(date.getTime(), lang, dayCount <= 14 ? 'short' : 'numeric'),
+      fullLabel: formatDayLabel(date.getTime(), lang, 'full'),
+      showLabel: i % labelStride === 0 || i === dayCount - 1,
       down,
       up,
       total: down + up,
@@ -302,15 +382,30 @@ function buildIntervals(
   return intervals
 }
 
+function isHourInWindow(hour: number, start: number, end: number): boolean {
+  if (start === end) return true
+  if (start < end) return hour >= start && hour < end
+  return hour >= start || hour < end
+}
+
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => h)
+
 export function UsagePage(): React.JSX.Element {
-  const { t, lang, pushToast } = useApp()
+  const { t, lang, pushToast, settings } = useApp()
   const [range, setRange] = useState<RangeId>('today')
+  const [customFrom, setCustomFrom] = useState(() => toDateInput(Date.now() - 13 * 86_400_000))
+  const [customTo, setCustomTo] = useState(() => toDateInput(Date.now()))
+  const [hourFilterOn, setHourFilterOn] = useState(false)
+  const [hourStart, setHourStart] = useState(2)
+  const [hourEnd, setHourEnd] = useState(7)
   const [snapshot, setSnapshot] = useState<UsageSnapshot | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [clearOpen, setClearOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const minDateStr = toDateInput(Date.now() - 89 * 86_400_000)
+  const maxDateStr = toDateInput(Date.now())
 
   useEffect(() => {
     let cancelled = false
@@ -337,9 +432,23 @@ export function UsagePage(): React.JSX.Element {
     setSelectedKey(null)
   }, [range])
 
+  const filteredHours = useMemo(() => {
+    const raw = snapshot?.hours ?? []
+    if (!hourFilterOn) return raw
+    return raw.filter((bucket) => isHourInWindow(hourOfDay(bucket.t), hourStart, hourEnd))
+  }, [snapshot, hourFilterOn, hourStart, hourEnd])
+
   const intervals = useMemo(
-    () => buildIntervals(snapshot?.hours ?? [], range, lang, snapshot?.generatedAt ?? Date.now()),
-    [snapshot, range, lang]
+    () =>
+      buildIntervals(
+        filteredHours,
+        range,
+        lang,
+        snapshot?.generatedAt ?? Date.now(),
+        customFrom,
+        customTo
+      ),
+    [filteredHours, snapshot?.generatedAt, range, lang, customFrom, customTo]
   )
 
   const allBuckets = useMemo(() => intervals.flatMap((interval) => interval.buckets), [intervals])
@@ -349,22 +458,45 @@ export function UsagePage(): React.JSX.Element {
     const categories: Record<string, UsageAmount> = {}
     const hosts: Record<string, UsageAmount> = {}
     const tasks: Record<string, UsageAmount> = {}
+    const lanes: Record<string, UsageLaneAmount> = {}
     const hourProfile: UsageAmount[] = Array.from({ length: 24 }, () => ({ down: 0, up: 0 }))
     let down = 0
     let up = 0
+    let offPeak = 0
     for (const bucket of allBuckets) {
       down += bucket.down
       up += bucket.up
+      offPeak += bucket.offPeak ?? 0
       mergeAmounts(bucket.kinds, kinds)
       mergeAmounts(bucket.categories, categories)
       mergeAmounts(bucket.hosts, hosts)
       mergeAmounts(bucket.tasks, tasks)
+      if (bucket.lanes) {
+        for (const [laneId, amount] of Object.entries(bucket.lanes)) {
+          let cur = lanes[laneId]
+          if (!cur) {
+            cur = { down: 0, offPeak: 0 }
+            lanes[laneId] = cur
+          }
+          cur.down += amount.down
+          cur.offPeak = (cur.offPeak ?? 0) + (amount.offPeak ?? 0)
+        }
+      }
       const slot = hourOfDay(bucket.t)
       if (slot >= 0 && slot < 24) {
         hourProfile[slot].down += bucket.down
         hourProfile[slot].up += bucket.up
       }
     }
+    const laneList = Object.entries(lanes)
+      .map(([key, amount]) => ({
+        key,
+        down: amount.down,
+        offPeak: amount.offPeak ?? 0,
+        regular: Math.max(0, amount.down - (amount.offPeak ?? 0))
+      }))
+      .filter((entry) => entry.down > 0)
+      .sort((a, b) => b.down - a.down)
     let peakHour: number | null = null
     let peakTotal = 0
     hourProfile.forEach((amount, hour) => {
@@ -378,6 +510,9 @@ export function UsagePage(): React.JSX.Element {
       down,
       up,
       total: down + up,
+      offPeak: Math.min(down, offPeak),
+      regularDown: Math.max(0, down - Math.min(down, offPeak)),
+      lanes: laneList,
       kinds: sortedEntries(kinds),
       categories: sortedEntries(categories),
       hosts: sortedEntries(hosts),
@@ -387,6 +522,50 @@ export function UsagePage(): React.JSX.Element {
       peakTotal
     }
   }, [allBuckets])
+
+  // Prefer the user's live custom label from General -> Multi-Network over older saved labels.
+  const laneLabels = useMemo(() => {
+    const merged: Record<string, string> = { ...(snapshot?.laneLabels ?? {}) }
+    for (const cfg of settings.networkLanes || []) {
+      if (cfg.id && cfg.label) merged[cfg.id] = cfg.label
+    }
+    return merged
+  }, [snapshot?.laneLabels, settings.networkLanes])
+
+  const laneRows = useMemo(() => {
+    const trackedDown = summary.lanes.reduce((acc, item) => acc + item.down, 0)
+    const untrackedDown = Math.max(0, summary.down - trackedDown)
+    const rows = summary.lanes.map((item) => ({
+      ...item,
+      label: laneLabels[item.key] || item.key,
+      isUntracked: false
+    }))
+    if (rows.length > 0 && untrackedDown > 0) {
+      rows.push({
+        key: '__untracked__',
+        label: t.usage.byLane.other,
+        down: untrackedDown,
+        offPeak: 0,
+        regular: untrackedDown,
+        isUntracked: true
+      })
+    }
+    const percents = allocatePercents(rows.map((r) => r.down))
+    const volumes = formatUnifiedVolumes(rows.map((r) => r.down))
+    return rows.map((row, idx) => ({
+      ...row,
+      pct: percents[idx],
+      volume: volumes[idx]
+    }))
+  }, [summary.lanes, summary.down, laneLabels, t.usage.byLane.other])
+  const laneToneMap = useMemo(
+    () =>
+      buildLaneToneMap(
+        summary.lanes.map((l) => l.key),
+        isLightTheme()
+      ),
+    [summary.lanes]
+  )
 
   const taskRecords = useMemo(() => {
     const map = new Map<string, UsageTaskRecord>()
@@ -501,7 +680,8 @@ export function UsagePage(): React.JSX.Element {
     today: t.usage.range.today,
     '7d': t.usage.range.week,
     '30d': t.usage.range.month,
-    '12m': t.usage.range.year
+    '12m': t.usage.range.year,
+    custom: t.usage.range.custom
   }
 
   const clearHistory = async (): Promise<void> => {
@@ -592,6 +772,21 @@ export function UsagePage(): React.JSX.Element {
 
   const topTasks = summary.tasks.slice(0, 10).map((entry) => {
     const record = taskRecords.get(entry.key)
+    const laneMap = !hourFilterOn ? (record?.lanes ?? {}) : {}
+    const laneTotal = Object.values(laneMap).reduce((sum, v) => sum + v, 0)
+    const laneShares =
+      laneTotal > 0
+        ? Object.entries(laneMap)
+            .filter(([, bytes]) => bytes > 0)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([laneId, bytes]) => ({
+              laneId,
+              label: laneLabels[laneId] || laneId,
+              bytes,
+              pct: sharePercent(bytes, laneTotal)
+            }))
+        : []
     return {
       id: entry.key,
       name: record?.name || t.usage.unknownDownload,
@@ -600,7 +795,9 @@ export function UsagePage(): React.JSX.Element {
       category: record?.category || 'other',
       down: entry.down,
       up: entry.up,
-      total: entry.total
+      total: entry.total,
+      offPeak: !hourFilterOn ? (record?.offPeak ?? 0) : 0,
+      laneShares
     }
   })
 
@@ -635,6 +832,88 @@ export function UsagePage(): React.JSX.Element {
               </button>
             ))}
           </div>
+          {range === 'custom' ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted">
+              <label className="flex items-center gap-1">
+                <span>{t.usage.customFrom}</span>
+                <input
+                  type="date"
+                  min={minDateStr}
+                  max={maxDateStr}
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value || minDateStr)}
+                  className="field h-7 px-2 text-[10.5px] tabular"
+                  dir="ltr"
+                />
+              </label>
+              <label className="flex items-center gap-1">
+                <span>{t.usage.customTo}</span>
+                <input
+                  type="date"
+                  min={minDateStr}
+                  max={maxDateStr}
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value || maxDateStr)}
+                  className="field h-7 px-2 text-[10.5px] tabular"
+                  dir="ltr"
+                />
+              </label>
+            </div>
+          ) : null}
+          <div className="inline-flex rounded-lg border border-line bg-elev p-0.5">
+            <button
+              type="button"
+              aria-pressed={!hourFilterOn}
+              onClick={() => setHourFilterOn(false)}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-semibold transition',
+                !hourFilterOn ? 'bg-elev2 text-ink' : 'text-muted hover:text-ink'
+              )}
+            >
+              {t.usage.hours.all}
+            </button>
+            <button
+              type="button"
+              aria-pressed={hourFilterOn}
+              onClick={() => setHourFilterOn(true)}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-semibold transition',
+                hourFilterOn ? 'bg-ok/15 text-ok' : 'text-muted hover:text-ink'
+              )}
+            >
+              <Moon size={11} />
+              {t.usage.hours.filter}
+            </button>
+          </div>
+          {hourFilterOn ? (
+            <div className="flex items-center gap-1.5 text-[10.5px] text-muted" dir="ltr">
+              <select
+                value={hourStart}
+                onChange={(e) => setHourStart(Number(e.target.value))}
+                aria-label={t.usage.hours.filter}
+                className="field h-7 px-1.5 text-[10.5px] tabular"
+              >
+                {HOUR_OPTIONS.map((h) => (
+                  <option key={h} value={h}>
+                    {String(h).padStart(2, '0')}:00
+                  </option>
+                ))}
+              </select>
+              <span className="text-faint">{t.usage.hours.to}</span>
+              <select
+                value={hourEnd}
+                onChange={(e) => setHourEnd(Number(e.target.value))}
+                aria-label={t.usage.hours.to}
+                className="field h-7 px-1.5 text-[10.5px] tabular"
+              >
+                {HOUR_OPTIONS.map((h) => (
+                  <option key={h} value={h}>
+                    {String(h).padStart(2, '0')}:00
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div className="ms-auto flex items-center gap-2">
             <button
               type="button"
@@ -683,19 +962,30 @@ export function UsagePage(): React.JSX.Element {
             </div>
             <h2 className="mt-3 text-[13px] font-bold text-ink">{t.usage.emptyRangeTitle}</h2>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{t.usage.emptyRangeDesc}</p>
-            {range !== '12m' ? (
-              <button
-                type="button"
-                onClick={() => setRange('12m')}
-                className="btn btn-ghost mt-4 h-8 px-3 text-[11px]"
-              >
-                {t.usage.showWider}
-              </button>
-            ) : null}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {hourFilterOn ? (
+                <button
+                  type="button"
+                  onClick={() => setHourFilterOn(false)}
+                  className="btn btn-soft h-8 px-3 text-[11px]"
+                >
+                  {t.usage.hours.all}
+                </button>
+              ) : null}
+              {range !== '12m' ? (
+                <button
+                  type="button"
+                  onClick={() => setRange('12m')}
+                  className="btn btn-ghost h-8 px-3 text-[11px]"
+                >
+                  {t.usage.showWider}
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
               <SummaryTile
                 icon={<ArrowDown size={17} className="text-brand" />}
                 label={t.usage.summary.download}
@@ -730,7 +1020,100 @@ export function UsagePage(): React.JSX.Element {
                     : t.usage.summary.noActivity
                 }
               />
+              <SummaryTile
+                icon={<Moon size={17} className="text-ok" />}
+                label={t.usage.offPeak.title}
+                value={formatBytes(summary.offPeak)}
+                hint={t.usage.offPeak.hint.replace(
+                  '{percent}',
+                  formatPercentNumber(summary.offPeak, summary.down, lang)
+                )}
+              />
             </div>
+
+            {/* By Network Lane + Off-Peak Share Monitor */}
+            <section className="panel rounded-xl2 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                    <Network size={13} className="text-brand" />
+                    {t.usage.byLane.title}
+                  </h2>
+                  <p className="mt-0.5 text-[10.5px] text-faint">{t.usage.byLane.subtitle}</p>
+                </div>
+                {summary.down > 0 && summary.offPeak > 0 ? (
+                  <div className="flex items-center gap-2 text-[10px] text-muted tabular">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-[2px] bg-brand" />
+                      {t.usage.offPeak.regular}: {formatBytes(summary.regularDown)} ({formatPercentText(summary.regularDown, summary.down, lang)})
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-ok">
+                      <span className="h-2 w-2 rounded-[2px] bg-ok" />
+                      {t.usage.offPeak.free}: {formatBytes(summary.offPeak)} ({formatPercentText(summary.offPeak, summary.down, lang)})
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+              {laneRows.length > 0 ? (
+                <div className="mt-3 space-y-2.5">
+                  {laneRows.map((lane) => {
+                    const tone = lane.isUntracked ? undefined : laneToneMap.get(lane.key)
+                    const totalDown = Math.max(1, summary.down)
+                    return (
+                      <div key={lane.key}>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: lane.isUntracked
+                                ? 'var(--c-faint)'
+                                : tone?.solid || 'var(--c-brand)'
+                            }}
+                          />
+                          <span className="min-w-0 flex-1 truncate font-medium text-ink" dir="auto">
+                            {lane.label}
+                          </span>
+                          {!hourFilterOn && lane.offPeak > 0 ? (
+                            <span className="chip border-ok/30! py-0! text-[9px]! text-ok! tabular">
+                              {t.usage.byLane.freeShare
+                                .replace('{size}', formatBytes(lane.offPeak))
+                                .replace('{percent}', formatPercentNumber(lane.offPeak, lane.down, lang))}
+                            </span>
+                          ) : null}
+                          <span className="shrink-0 font-semibold tabular" dir="ltr">
+                            {lane.volume}
+                          </span>
+                          <span className="w-10 shrink-0 text-end text-[10px] text-faint tabular">
+                            {lane.pct}%
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-elev2">
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${((hourFilterOn ? lane.down : lane.regular) / totalDown) * 100}%`,
+                              backgroundColor: lane.isUntracked
+                                ? 'var(--c-faint)'
+                                : tone?.solid || 'var(--c-brand)'
+                            }}
+                          />
+                          {!hourFilterOn && lane.offPeak > 0 ? (
+                            <div
+                              className="h-full bg-ok"
+                              style={{
+                                width: `${(lane.offPeak / totalDown) * 100}%`
+                              }}
+                            />
+                          ) : null}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="mt-3 text-[11px] text-faint">{t.usage.byLane.empty}</p>
+              )}
+            </section>
 
             <section className="panel rounded-xl2 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -916,7 +1299,7 @@ export function UsagePage(): React.JSX.Element {
                         <div className="truncate text-[11.5px] font-medium text-ink">
                           {item.name}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-faint">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-faint">
                           <span className="shrink-0">{kindLabel(item.kind)}</span>
                           <span>·</span>
                           <span className="truncate" dir="ltr">
@@ -924,6 +1307,16 @@ export function UsagePage(): React.JSX.Element {
                           </span>
                           <span>·</span>
                           <span className="shrink-0">{categoryLabel(item.category)}</span>
+                          {item.offPeak > 0 ? (
+                            <span className="chip border-ok/30! py-0! text-[8.5px]! text-ok! tabular">
+                              {t.usage.offPeak.free} {formatPercentText(item.offPeak, item.down, lang)}
+                            </span>
+                          ) : null}
+                          {item.laneShares.map((ls) => (
+                            <span key={ls.laneId} className="chip py-0! text-[8.5px]! tabular" dir="ltr">
+                              {ls.label} {ls.pct}%
+                            </span>
+                          ))}
                         </div>
                       </div>
                       <div className="shrink-0 text-end">

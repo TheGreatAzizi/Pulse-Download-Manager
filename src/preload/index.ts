@@ -4,6 +4,7 @@ import type {
   AddFtpInput,
   AddTorrentInput,
   AppSnapshot,
+  BindingStatusInfo,
   BrowserPromptAction,
   BrowserPromptResult,
   BrowserStatus,
@@ -13,6 +14,7 @@ import type {
   FtpProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
+  LaneQuotaPeriod,
   MangaDetails,
   MangaSearchResult,
   OsCatalog,
@@ -24,6 +26,7 @@ import type {
   NyaaResult,
   LocalDirResult,
   MainEvent,
+  LaneTestResult,
   NetworkAdapter,
   ProbeResult,
   PulseAPI,
@@ -36,6 +39,7 @@ import type {
   UsageSnapshot,
   TorrentRssFeed,
   NyaaWatch,
+  VpnStatus,
   YtdlpUpdateInfo,
   YoutubeProbe
 } from '../shared/types'
@@ -159,6 +163,12 @@ const api: PulseAPI = {
   shareOpen: (path: string) => ipcRenderer.invoke(IP.shareOpen, path) as Promise<void>,
   shareOpenFolder: () => ipcRenderer.invoke(IP.shareOpenFolder) as Promise<void>,
   networkAdapters: () => ipcRenderer.invoke(IP.networkAdapters) as Promise<NetworkAdapter[]>,
+  bindingStatus: () => ipcRenderer.invoke(IP.bindingStatus) as Promise<BindingStatusInfo>,
+  vpnStatus: (force?: boolean) => ipcRenderer.invoke(IP.vpnStatus, force === true) as Promise<VpnStatus>,
+  resetLaneUsage: (laneId: string, period?: LaneQuotaPeriod) =>
+    ipcRenderer.invoke(IP.resetLaneUsage, laneId, period) as Promise<Settings>,
+  testNetworkLanes: (draft) =>
+    ipcRenderer.invoke(IP.testNetworkLanes, draft) as Promise<LaneTestResult>,
   usage: () => ipcRenderer.invoke(IP.usage) as Promise<UsageSnapshot>,
   clearUsage: () => ipcRenderer.invoke(IP.clearUsage) as Promise<UsageSnapshot>,
   openExtensionFolder: () => ipcRenderer.invoke(IP.openExtensionFolder) as Promise<void>,

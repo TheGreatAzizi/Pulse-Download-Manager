@@ -30,6 +30,7 @@ import { useApp } from '../state'
 import { dictionaries } from '../i18n'
 import { Modal } from './Modal'
 import { DonationCard } from './DonationCard'
+import { MultiNetworkSettings } from './MultiNetworkSettings'
 import { Logo, Toggle } from './primitives'
 import { cn } from '../lib/format'
 
@@ -64,11 +65,13 @@ export function SettingsModal(): React.JSX.Element {
   const [diagnosticText, setDiagnosticText] = useState('')
   const [diagnosticsLoading, setDiagnosticsLoading] = useState(false)
   const [rssFeeds, setRssFeeds] = useState<Settings['torrentRssFeeds']>([])
+  const [autoExtDraft, setAutoExtDraft] = useState('')
 
   useEffect(() => {
     if (!settingsOpen) return
     setDraft({})
     setRssFeeds(settings.torrentRssFeeds || [])
+    setAutoExtDraft((settings.browserAutoStartExts ?? ['pdf', 'doc', 'docx', 'zip', 'rar']).join(', '))
     setTab('general')
     setCustomLimit(
       settings.globalSpeedLimit ? String(+(settings.globalSpeedLimit / (1024 * 1024)).toFixed(2)) : ''
@@ -108,24 +111,6 @@ export function SettingsModal(): React.JSX.Element {
   }
 
   const proxyActive = proxy.ok && !!proxy.proxy
-  const selectedAdapters = useMemo(() => {
-    if (!adapters.length) return []
-    const chosen = merged.networkAdapters
-    if (!chosen.length) return adapters.map((adapter) => adapter.address)
-    return adapters.filter((adapter) => chosen.includes(adapter.address)).map((adapter) => adapter.address)
-  }, [adapters, merged.networkAdapters])
-
-  const toggleAdapter = (address: string): void => {
-    const current = selectedAdapters
-    const next = current.includes(address)
-      ? current.filter((value) => value !== address)
-      : [...current, address]
-    if (!next.length) {
-      pushToast('info', t.settings.general.multiNetworkKeep)
-      return
-    }
-    set('networkAdapters', next.length === adapters.length ? [] : next)
-  }
 
   const save = (): void => {
     if (!proxy.ok) {
@@ -137,7 +122,12 @@ export function SettingsModal(): React.JSX.Element {
       pushToast('error', t.settings.general.invalidRule)
       return
     }
-    patchSettings({ ...draft, proxy: proxy.proxy?.url ?? '' })
+    // Only send `proxy` when it was actually edited so unrelated lane edits never restart global proxy pools.
+    const payload: Partial<Settings> = { ...draft }
+    if ('proxy' in draft) {
+      payload.proxy = proxy.proxy?.url ?? ''
+    }
+    patchSettings(payload)
     pushToast('success', dictionaries[merged.language].toast.settingsSaved)
     setSettingsOpen(false)
   }
@@ -370,70 +360,15 @@ export function SettingsModal(): React.JSX.Element {
                   checked={merged.multiNetwork}
                   onChange={(v) => set('multiNetwork', v)}
                 />
-                {merged.multiNetwork && !proxyActive ? (
-                  <div className="border-t border-line/60 px-4 pb-4 pt-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[11.5px] font-semibold text-muted">
-                        {t.settings.general.multiNetworkAdapters}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void refreshAdapters()}
-                        className="btn btn-ghost h-7 px-2 text-[10px]"
-                      >
-                        <RefreshCw size={11} />
-                        {t.settings.general.refreshAdapters}
-                      </button>
-                    </div>
-                    {adapters.length ? (
-                      <>
-                        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                          {adapters.map((adapter) => {
-                            const checked = selectedAdapters.includes(adapter.address)
-                            return (
-                              <label
-                                key={adapter.id}
-                                className={cn(
-                                  'flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] transition',
-                                  checked
-                                    ? 'border-brand/40 bg-brand/8 text-ink'
-                                    : 'border-line bg-elev/25 text-muted hover:border-line2'
-                                )}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleAdapter(adapter.address)}
-                                  className="h-3.5 w-3.5 accent-[var(--c-brand)]"
-                                />
-                                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-elev2 text-faint">
-                                  <Network size={12} />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate">{adapter.device}</span>
-                                  <span className="block text-[9.5px] text-faint" dir="ltr">
-                                    {adapter.address}
-                                  </span>
-                                </span>
-                              </label>
-                            )
-                          })}
-                        </div>
-                        <p className="mt-2 text-[9.5px] text-faint">
-                          {merged.networkAdapters.length === 0
-                            ? t.settings.general.multiNetworkAll
-                            : t.settings.general.multiNetworkCount.replace(
-                                '{count}',
-                                String(selectedAdapters.length)
-                              )}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="mt-2 text-[10px] leading-relaxed text-faint">
-                        {t.settings.general.multiNetworkNone}
-                      </p>
-                    )}
-                  </div>
+                {merged.multiNetwork ? (
+                  <MultiNetworkSettings
+                    t={t}
+                    merged={merged}
+                    adapters={adapters}
+                    refreshAdapters={refreshAdapters}
+                    set={set}
+                    pushToast={pushToast}
+                  />
                 ) : null}
               </div>
 
@@ -1025,6 +960,74 @@ export function SettingsModal(): React.JSX.Element {
                 <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
                   {t.settings.tools.browserYoutubeCookiesHint}
                 </p>
+                {merged.browserIntegration ? (
+                  <div className="mt-3 border-t border-line pt-2.5">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={merged.browserAutoStart === true}
+                        onChange={(e) => set('browserAutoStart', e.target.checked)}
+                        className="h-3.5 w-3.5 shrink-0 accent-[var(--c-brand)]"
+                      />
+                      <span className="text-[12px] font-semibold">
+                        {t.settings.tools.browserAutoStart}
+                      </span>
+                    </label>
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                      {t.settings.tools.browserAutoStartHint}
+                    </p>
+                    {merged.browserAutoStart ? (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-[140px_1fr]">
+                        <label className="block">
+                          <span className="mb-1 block text-[10.5px] text-faint">
+                            {t.settings.tools.browserAutoStartMaxMb}
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={10}
+                            value={merged.browserAutoStartMaxMb ?? 100}
+                            onChange={(e) => {
+                              const n = Number(e.target.value)
+                              set(
+                                'browserAutoStartMaxMb',
+                                Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : 0
+                              )
+                            }}
+                            aria-label={t.settings.tools.browserAutoStartMaxMb}
+                            className="field h-8 w-full px-2 text-[11.5px] tabular"
+                            dir="ltr"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1 block text-[10.5px] text-faint">
+                            {t.settings.tools.browserAutoStartExts}
+                          </span>
+                          <input
+                            type="text"
+                            value={autoExtDraft}
+                            onChange={(e) => {
+                              const raw = e.target.value
+                              setAutoExtDraft(raw)
+                              const list = [...new Set(
+                                raw
+                                  .split(/[\s,;]+/)
+                                  .map((x) => x.trim().toLowerCase().replace(/^\.+/, ''))
+                                  .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
+                              )].slice(0, 40)
+                              set('browserAutoStartExts', list)
+                            }}
+                            placeholder={t.settings.tools.browserAutoStartExtsPlaceholder}
+                            aria-label={t.settings.tools.browserAutoStartExts}
+                            className="field h-8 w-full px-2 font-mono text-[11px]"
+                            dir="ltr"
+                            spellCheck={false}
+                          />
+                        </label>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <div className="rounded-xl border border-line bg-elev/25 p-3">
                 <div className="flex items-center gap-2">
@@ -1127,6 +1130,9 @@ export function SettingsModal(): React.JSX.Element {
                         }
                         if (imported.monthlyDownloadLimit !== undefined) {
                           setMonthlyQuota(imported.monthlyDownloadLimit ? String(+(imported.monthlyDownloadLimit / (1024 * 1024 * 1024)).toFixed(2)) : '')
+                        }
+                        if (imported.browserAutoStartExts) {
+                          setAutoExtDraft(imported.browserAutoStartExts.join(', '))
                         }
                         pushToast('info', t.settings.tools.settingsImported)
                       }
