@@ -197,24 +197,24 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 <a id="download"></a>
 ## دانلود
 
-فایل‌های نسخه v1.0.79 برای دانلود مستقیم. نسخه‌های جدیدتر و همه فایل‌ها در [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) هستند.
+فایل‌های نسخه v1.0.80 برای دانلود مستقیم. نسخه‌های جدیدتر و همه فایل‌ها در [صفحه Releases](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases) هستند.
 
 | پلتفرم | فایل | توضیح |
 | --- | --- | --- |
-| Windows (x64) | [Pulse-Setup-1.0.79-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Setup-1.0.79-x64.exe) | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
-| Windows (Arm64) | [Pulse-Setup-1.0.79-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Setup-1.0.79-arm64.exe) | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
-| Windows (x64 + Arm64) | [Pulse-Setup-1.0.79.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Setup-1.0.79.exe) | نصب‌کننده یونیورسال برای هر دو معماری |
-| Windows (x64) | [Pulse-Portable-1.0.79-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Portable-1.0.79-x64.exe) | ساخت قابل حمل، بدون نیاز به نصب |
-| Windows (Arm64) | [Pulse-Portable-1.0.79-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Portable-1.0.79-arm64.exe) | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
-| Windows (x64 + Arm64) | [Pulse-Portable-1.0.79.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Portable-1.0.79.exe) | ساخت قابل حمل یونیورسال برای هر دو معماری |
-| Linux (x86_64) | [Pulse-1.0.79-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-x86_64.AppImage) | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
-| Linux (x86_64) | [Pulse-1.0.79-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-x86_64.AppImage.zsync) | متادیتای به‌روزرسانی برای AppImageUpdate و AppManager |
-| Linux (x86_64) | [Pulse-1.0.79-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-amd64.deb) | بسته Debian و Ubuntu |
-| macOS (Universal) | [Pulse-1.0.79-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-macos-universal.dmg) | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
-| macOS (Universal) | [Pulse-1.0.79-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-macos-universal.zip) | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
-| Android | [Pulse-1.0.79-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-1.0.79-android.apk) | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
-| Chrome / Edge | [Pulse-Chrome-Extension-1.0.79.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Chrome-Extension-1.0.79.zip) | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
-| Firefox | [Pulse-Firefox-Extension-1.0.79.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.79/Pulse-Firefox-Extension-1.0.79.zip) | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
+| Windows (x64) | [Pulse-Setup-1.0.80-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-x64.exe) | نصب‌کننده با میان‌برهای Start Menu و دسکتاپ، شروع خودکار اختیاری |
+| Windows (Arm64) | [Pulse-Setup-1.0.80-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80-arm64.exe) | نصب‌کننده برای ویندوز روی Arm با همان امکانات |
+| Windows (x64 + Arm64) | [Pulse-Setup-1.0.80.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Setup-1.0.80.exe) | نصب‌کننده یونیورسال برای هر دو معماری |
+| Windows (x64) | [Pulse-Portable-1.0.80-x64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-x64.exe) | ساخت قابل حمل، بدون نیاز به نصب |
+| Windows (Arm64) | [Pulse-Portable-1.0.80-arm64.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80-arm64.exe) | ساخت قابل حمل برای ویندوز روی Arm، بدون نیاز به نصب |
+| Windows (x64 + Arm64) | [Pulse-Portable-1.0.80.exe](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Portable-1.0.80.exe) | ساخت قابل حمل یونیورسال برای هر دو معماری |
+| Linux (x86_64) | [Pulse-1.0.80-x86_64.AppImage](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-x86_64.AppImage) | روی بیشتر توزیع‌ها، از جمله Arch اجرا می‌شود |
+| Linux (x86_64) | [Pulse-1.0.80-x86_64.AppImage.zsync](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-x86_64.AppImage.zsync) | متادیتای به‌روزرسانی برای AppImageUpdate و AppManager |
+| Linux (x86_64) | [Pulse-1.0.80-amd64.deb](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-amd64.deb) | بسته Debian و Ubuntu |
+| macOS (Universal) | [Pulse-1.0.80-macos-universal.dmg](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.dmg) | ساخت یونیورسال برای Apple Silicon و Intel، Pulse را به Applications بکشید |
+| macOS (Universal) | [Pulse-1.0.80-macos-universal.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-macos-universal.zip) | آرشیو اپ یونیورسال بدون نصب‌کننده DMG |
+| Android | [Pulse-1.0.80-android.apk](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-1.0.80-android.apk) | اپ بومی Android برای دانلودهای مستقیم، به‌صورت sideload نصب کنید |
+| Chrome / Edge | [Pulse-Chrome-Extension-1.0.80.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Chrome-Extension-1.0.80.zip) | یکپارچگی با مرورگر، پس از استخراج به‌صورت unpacked بارگذاری کنید |
+| Firefox | [Pulse-Firefox-Extension-1.0.80.zip](https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.80/Pulse-Firefox-Extension-1.0.80.zip) | یکپارچگی با مرورگر، بارگذاری موقت از `about:debugging` |
 
 **یادداشت‌ها**
 
