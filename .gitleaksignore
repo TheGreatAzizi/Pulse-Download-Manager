@@ -1,0 +1,4 @@
+# Historical commits only: the extension public key copied into
+# src/main/browserBridge.ts before it was annotated with gitleaks:allow.
+# Not a secret; the current file is scanned and allowlisted inline.
+8df721981f212f34422a326dd0f80398e046f05d:src/main/browserBridge.ts:generic-api-key:34

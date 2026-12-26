@@ -166,7 +166,7 @@ export function DetailPanel(): React.JSX.Element {
           </div>
 
           <div className="mt-3 flex items-center gap-1.5">
-            {task.kind === 'http' && task.linkExpired ? (
+            {(task.kind === 'http' || task.kind === 'podcast') && task.linkExpired ? (
               <button
                 type="button"
                 onClick={() => openNewLink(task.id)}
@@ -216,7 +216,7 @@ export function DetailPanel(): React.JSX.Element {
             >
               <Copy size={13} />
             </button>
-            {task.kind === 'http' &&
+            {(task.kind === 'http' || task.kind === 'podcast') &&
             !task.linkExpired &&
             (task.status === 'error' || task.status === 'paused') ? (
               <button
@@ -276,7 +276,7 @@ export function DetailPanel(): React.JSX.Element {
             ) : null}
           </div> : null}
 
-          {task.kind === 'http' && task.linkExpired ? (
+          {(task.kind === 'http' || task.kind === 'podcast') && task.linkExpired ? (
             <div className="mt-3 rounded-xl border border-bad/25 bg-bad/8 px-3 py-2.5">
               <div className="flex items-start gap-2">
                 <AlertTriangle size={14} className="mt-[1px] shrink-0 text-bad" />
@@ -420,8 +420,8 @@ export function DetailPanel(): React.JSX.Element {
               ) : null}
               {task.kind === 'torrent' && task.torrent ? (
                 <>
-                  <Meta label={t.detail.infoHash} value={task.torrent.infoHash.slice(0, 16) + '…'} mono />
-                  <Meta label={t.detail.host} value={`${task.torrent.peers}`} />
+                  <Meta label={t.detail.infoHash} value={task.torrent.infoHash.slice(0, 16) + '\u2026'} mono />
+                  <Meta label={t.detail.peers} value={`${task.torrent.peers}`} />
                 </>
               ) : null}
               {task.kind === 'torrent' && task.torrent ? (

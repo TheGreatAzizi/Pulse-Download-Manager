@@ -375,21 +375,28 @@ object TorrentEngine {
             val seedAfter = com.pulse.downloadmanager.ui.Prefs.torrentSeedAfterComplete(appCtx)
             val ratioTenths = com.pulse.downloadmanager.ui.Prefs.torrentSeedRatioTenths(appCtx)
             for (item in ui) {
-                if (!item.finished || item.paused || pausedByPolicy.contains(item.hash)) continue
+                if (!item.finished || pausedByPolicy.contains(item.hash)) continue
                 val shouldPause = !seedAfter ||
                     (ratioTenths > 0 && item.totalWanted > 0 &&
                         item.totalUpload.toDouble() / item.totalWanted.toDouble() >= ratioTenths / 10.0)
-                if (shouldPause) {
+                if (!shouldPause) continue
+                if (!item.paused) {
                     try {
                         manager.find(Sha1Hash.parseHex(item.hash))?.pause()
                     } catch (_: Exception) {
                     }
-                    pausedByPolicy.add(item.hash)
-                    synchronized(lock) {
-                        records.firstOrNull { it.hash == item.hash }?.paused = true
-                    }
-                    persist()
                 }
+                var cleanup: File? = null
+                synchronized(lock) {
+                    pausedByPolicy.add(item.hash)
+                    val rec = records.firstOrNull { it.hash == item.hash }
+                    if (rec != null) {
+                        rec.paused = true
+                        if (rec.published) cleanup = stagedSource(rec)
+                    }
+                }
+                persist()
+                cleanup?.let { deleteStaged(it) }
             }
         }
         // Publish finished torrents into the user-visible save location once.
@@ -418,33 +425,59 @@ object TorrentEngine {
 
     private fun publishFinished(record: Record) {
         val ctx = appContext ?: return
-        val base = saveDir()
-        val root = File(base, record.name)
-        val source = when {
-            root.exists() -> root
-            base.exists() -> base.listFiles()?.firstOrNull { it.name == record.name }
-            else -> null
-        } ?: return
+        val source = stagedSource(record) ?: return
+        // Publish a copy so seeding can continue from saveDir() when enabled.
         val published = try {
             if (source.isDirectory) {
-                Storage.publishDirectory(ctx, source, "Torrents/" + source.name)
+                Storage.publishDirectory(
+                    ctx,
+                    source,
+                    "Torrents/" + source.name,
+                    deleteSource = false
+                )
             } else {
-                val uri = Storage.publishFile(ctx, source, source.name, "Torrents")
-                source.delete()
-                uri
+                Storage.publishFile(ctx, source, source.name, "Torrents")
             }
         } catch (_: Exception) {
             null
         }
         if (published != null) {
+            var keepForSeeding = false
             synchronized(lock) {
                 records.firstOrNull { it.hash == record.hash }?.apply {
                     this.published = true
                     publishedPath = published
+                    // Seeding is only active while the policy has not stopped it.
+                    keepForSeeding = com.pulse.downloadmanager.ui.Prefs.torrentSeedAfterComplete(ctx) &&
+                        !pausedByPolicy.contains(record.hash)
                 }
             }
             persist()
+            if (!keepForSeeding) deleteStaged(source)
             refresh()
+        }
+    }
+
+    private fun stagedSource(record: Record): File? {
+        return try {
+            val base = saveDir().canonicalFile
+            val root = File(base, record.name)
+            val candidate = when {
+                root.exists() && root.canonicalFile.parentFile == base -> root
+                else -> base.listFiles()?.firstOrNull {
+                    it.name == record.name && it.canonicalFile.parentFile == base
+                }
+            }
+            candidate?.takeIf { it.exists() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun deleteStaged(source: File) {
+        try {
+            source.deleteRecursively()
+        } catch (_: Exception) {
         }
     }
 

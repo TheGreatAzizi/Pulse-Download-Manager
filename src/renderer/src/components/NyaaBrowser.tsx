@@ -55,8 +55,8 @@ export function NyaaBrowser(): React.JSX.Element {
     const current = settings.nyaaWatchlist || []
     const existing = current.find((watch) => watch.query.toLocaleLowerCase() === query.trim().toLocaleLowerCase())
     const next = existing
-      ? current.map((watch) => watch.id === existing.id ? { ...watch, enabled: true, intervalMinutes: watchInterval } : watch)
-      : [...current, { id: crypto.randomUUID(), query: query.trim(), enabled: true, intervalMinutes: watchInterval, knownIds: [], autoDownload: false }]
+      ? current.map((watch) => watch.id === existing.id ? { ...watch, enabled: watching, intervalMinutes: watchInterval } : watch)
+      : [...current, { id: crypto.randomUUID(), query: query.trim(), enabled: watching, intervalMinutes: watchInterval, knownIds: [], autoDownload: false }]
     await window.pulse.updateNyaaWatchlist(next)
     pushToast('success', t.nyaa.watchSaved)
   }

@@ -64,7 +64,7 @@ export class Store {
   private file: string
   private data: Persisted
   private timer: NodeJS.Timeout | null = null
-  private writing = false
+  private flushing: Promise<void> | null = null
   private dirty = false
 
   constructor() {
@@ -121,36 +121,56 @@ export class Store {
 
   scheduleSave(): void {
     this.dirty = true
-    if (this.timer) return
+    if (this.timer || this.flushing) return
     this.timer = setTimeout(() => {
       this.timer = null
       void this.flush()
     }, 700)
+    this.timer.unref?.()
   }
 
-  async flush(): Promise<void> {
-    if (this.writing) {
-      this.dirty = true
-      return
+  flush(): Promise<void> {
+    if (this.timer) {
+      clearTimeout(this.timer)
+      this.timer = null
     }
-    this.writing = true
-    this.dirty = false
-    try {
-      const tmp = `${this.file}.tmp`
-      const payload = JSON.stringify(
-        { version: 1, tasks: this.data.tasks, settings: this.data.settings },
-        null,
-        0
-      )
-      await fs.mkdir(join(this.file, '..'), { recursive: true })
-      await fs.writeFile(tmp, payload, 'utf8')
-      await fs.rename(tmp, this.file)
-    } catch (err) {
-      console.error('[store] save failed', err)
-    } finally {
-      this.writing = false
-      if (this.dirty) this.scheduleSave()
-    }
+    this.dirty = true
+    if (this.flushing) return this.flushing
+    this.flushing = (async () => {
+      try {
+        while (this.dirty) {
+          this.dirty = false
+          try {
+            const tmp = `${this.file}.tmp`
+            const payload = JSON.stringify(
+              { version: 1, tasks: this.data.tasks, settings: this.data.settings },
+              null,
+              0
+            )
+            await fs.mkdir(dirname(this.file), { recursive: true })
+            await fs.writeFile(tmp, payload, 'utf8')
+            await fs.rename(tmp, this.file)
+          } catch (err) {
+            console.error('[store] save failed', err)
+            this.dirty = true
+            // Keep retrying even when no new change arrives, so a transient
+            // disk error cannot lose the latest tasks and settings.
+            if (!this.timer) {
+              this.timer = setTimeout(() => {
+                this.timer = null
+                void this.flush()
+              }, 1500)
+              this.timer.unref?.()
+            }
+            break
+          }
+        }
+      } finally {
+        this.flushing = null
+        if (this.dirty && !this.timer) this.scheduleSave()
+      }
+    })()
+    return this.flushing
   }
 
   async dispose(): Promise<void> {

@@ -28,7 +28,11 @@ const MAX_EXTRAS_BYTES = 4 * 1024 * 1024
 const EXTRAS_TTL = 10 * 60_000
 const MAX_TRANSCRIPT_CUES = 4000
 const MAX_CHAPTERS = 400
+const MAX_EPISODES = 500
 const MZSTATIC_HOSTS = ['is3-ssl', 'is2-ssl', 'is4-ssl', 'is5-ssl', 'is1-ssl']
+
+const safeCodePoint = (match: string, code: number): string =>
+  Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
 
 type RecordValue = Record<string, unknown>
 const asRecord = (value: unknown): RecordValue => value && typeof value === 'object' ? value as RecordValue : {}
@@ -47,8 +51,8 @@ const decodeEntities = (value: string): string => value
   .replace(/&gt;/gi, '>')
   .replace(/&quot;/gi, '"')
   .replace(/&#39;|&apos;/gi, "'")
-  .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
-  .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+  .replace(/&#(\d+);/g, (match, code: string) => safeCodePoint(match, Number(code)))
+  .replace(/&#x([0-9a-f]+);/gi, (match, code: string) => safeCodePoint(match, Number.parseInt(code, 16)))
 
 const htmlText = (value: unknown): string => decodeEntities(
   text(value)
@@ -172,6 +176,25 @@ let suggestionCache: { at: number; result: PodcastSearchResult } | null = null
 const episodeCache = new Map<string, { at: number; feed: PodcastFeed }>()
 const transcriptCache = new Map<string, { at: number; result: PodcastTranscriptResult }>()
 const chapterCache = new Map<string, { at: number; chapters: PodcastChapter[] }>()
+
+/** Refresh insertion order on a hit and evict only the least-recently-used entry. */
+function lruGet<K, V>(cache: Map<K, V>, key: K): V | undefined {
+  if (!cache.has(key)) return undefined
+  const value = cache.get(key) as V
+  cache.delete(key)
+  cache.set(key, value)
+  return value
+}
+
+function lruSet<K, V>(cache: Map<K, V>, key: K, value: V, capacity: number): void {
+  if (cache.has(key)) cache.delete(key)
+  cache.set(key, value)
+  while (cache.size > capacity) {
+    const oldest = cache.keys().next().value
+    if (oldest === undefined) break
+    cache.delete(oldest)
+  }
+}
 
 export async function searchPodcasts(query: string): Promise<PodcastSearchResult> {
   const term = query.trim()
@@ -314,10 +337,10 @@ export async function getPodcastSuggestions(): Promise<PodcastSearchResult> {
 }
 
 export async function getPodcastEpisodes(feedUrl: string, showId: string, imageUrl: string): Promise<PodcastFeed> {
-  const cached = episodeCache.get(feedUrl)
+  const cached = lruGet(episodeCache, feedUrl)
   if (cached && Date.now() - cached.at < EPISODE_TTL) return cached.feed
   const feed = await getFeedEpisodes(feedUrl, showId, imageUrl)
-  if (feed.episodes.length) episodeCache.set(feedUrl, { at: Date.now(), feed })
+  if (feed.episodes.length) lruSet(episodeCache, feedUrl, { at: Date.now(), feed }, 80)
   return feed
 }
 
@@ -359,7 +382,12 @@ function artworkCandidates(rawUrl: string): string[] {
  */
 export async function podcastArtwork(rawUrl: string): Promise<string | undefined> {
   if (!rawUrl) return undefined
-  if (artworkCache.has(rawUrl)) return artworkCache.get(rawUrl)
+  if (artworkCache.has(rawUrl)) {
+    const cached = artworkCache.get(rawUrl) as string | undefined
+    artworkCache.delete(rawUrl)
+    artworkCache.set(rawUrl, cached)
+    return cached
+  }
   const candidates = artworkCandidates(rawUrl).flatMap((candidate) => {
     try {
       const url = new URL(candidate)
@@ -400,12 +428,8 @@ export async function podcastArtwork(rawUrl: string): Promise<string | undefined
     }
     return undefined
   })
-  if (artworkCache.size >= ARTWORK_CACHE_SIZE) {
-    const oldest = artworkCache.keys().next().value
-    if (oldest) artworkCache.delete(oldest)
-  }
   // Only cache hits; transient failures should be retried next time.
-  if (data) artworkCache.set(rawUrl, data)
+  if (data) lruSet(artworkCache, rawUrl, data, ARTWORK_CACHE_SIZE)
   return data
 }
 
@@ -422,7 +446,10 @@ export async function podcastAudioResponse(rawUrl: string): Promise<{ data: stri
     signal: AbortSignal.timeout(20_000),
     redirect: 'follow'
   })
-  if (!response.ok) throw new Error(`Podcast audio returned HTTP ${response.status}.`)
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    throw new Error(`Podcast audio returned HTTP ${response.status}.`)
+  }
   const type = response.headers.get('content-type')?.split(';')[0].trim() || 'audio/mpeg'
   const playable = type.startsWith('audio/') || [
     'application/octet-stream',
@@ -522,7 +549,7 @@ export async function getFeedEpisodes(feedUrl: string, showId: string, showImage
   const feedFunding = parseFunding(channel['podcast:funding'], safeFeedUrl)
   const feedPersons = parsePersons(channel['podcast:person'], safeFeedUrl)
   const feedGuid = firstText(channel['podcast:guid']) || undefined
-  const episodes = rawItems.slice(0, 40).flatMap((raw, index): PodcastEpisode[] => {
+  const episodes = rawItems.slice(0, MAX_EPISODES).flatMap((raw, index): PodcastEpisode[] => {
     const item = asRecord(raw)
     const enclosure = asList(item.enclosure).map(asRecord).find((entry) => attribute(entry, 'url'))
     const atomEnclosure = asList(item.link).map(asRecord).find((entry) => attribute(entry, 'rel') === 'enclosure')
@@ -709,7 +736,7 @@ function jsonText(value: unknown): string {
 }
 
 export async function getPodcastTranscript(rawUrl: string, declaredType = ''): Promise<PodcastTranscriptResult> {
-  const cached = transcriptCache.get(rawUrl)
+  const cached = lruGet(transcriptCache, rawUrl)
   if (cached && Date.now() - cached.at < EXTRAS_TTL) return cached.result
   const { body, contentType, pathname } = await fetchPodcastExtra(
     rawUrl,
@@ -741,8 +768,7 @@ export async function getPodcastTranscript(rawUrl: string, declaredType = ''): P
     cues: cues.slice(0, MAX_TRANSCRIPT_CUES),
     text: (cues.length ? cues.map((cue) => cue.text).join('\n') : plain).slice(0, 240_000)
   }
-  if (transcriptCache.size >= 80) transcriptCache.clear()
-  transcriptCache.set(rawUrl, { at: Date.now(), result })
+  lruSet(transcriptCache, rawUrl, { at: Date.now(), result }, 80)
   return result
 }
 
@@ -788,7 +814,7 @@ function parseSimpleChapters(body: string): PodcastChapter[] {
 }
 
 export async function getPodcastChapters(rawUrl: string, declaredType = ''): Promise<PodcastChapter[]> {
-  const cached = chapterCache.get(rawUrl)
+  const cached = lruGet(chapterCache, rawUrl)
   if (cached && Date.now() - cached.at < EXTRAS_TTL) return cached.chapters
   const { body, contentType, pathname, base } = await fetchPodcastExtra(
     rawUrl,
@@ -809,7 +835,6 @@ export async function getPodcastChapters(rawUrl: string, declaredType = ''): Pro
     .sort((a, b) => a.startTime - b.startTime)
     .slice(0, MAX_CHAPTERS)
   if (!chapters.length) throw new Error('This episode has no chapters.')
-  if (chapterCache.size >= 80) chapterCache.clear()
-  chapterCache.set(rawUrl, { at: Date.now(), chapters })
+  lruSet(chapterCache, rawUrl, { at: Date.now(), chapters }, 80)
   return chapters
 }

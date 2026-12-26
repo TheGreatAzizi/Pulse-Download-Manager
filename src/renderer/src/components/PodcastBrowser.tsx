@@ -34,7 +34,7 @@ import type {
   PodcastTranscriptResult
 } from '@shared/types'
 import { useApp } from '../state'
-import { cleanIpcError } from '../lib/format'
+import { cleanIpcError, hostOf } from '../lib/format'
 import { mediaUrl } from '../media'
 import { Modal } from './Modal'
 
@@ -1079,7 +1079,7 @@ function EpisodeDetailModal({ open, onClose, show, episode, feed, artwork, copy,
                       title={item.url}
                     >
                       <Heart size={10} className="shrink-0 text-brand" />
-                      <span className="truncate" dir="auto">{item.message || new URL(item.url).hostname}</span>
+                      <span className="truncate" dir="auto">{item.message || hostOf(item.url)}</span>
                       <ExternalLink size={10} className="shrink-0" />
                     </button>
                   ))}

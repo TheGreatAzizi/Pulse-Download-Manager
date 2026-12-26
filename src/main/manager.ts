@@ -46,7 +46,7 @@ import { YoutubeEngine } from './engines/youtube'
 import { TorrentEngine } from './engines/torrent'
 import { FtpEngine } from './engines/ftp'
 import { applyLaunchAtStartup } from './autostart'
-import { configureProxy, disposeProxy } from './proxy'
+import { configureProxy, disposeProxy, proxiedFetch } from './proxy'
 import { compareVersions } from './updater'
 import { parseProxy } from '@shared/proxy'
 import { manifestKind } from '@shared/urls'
@@ -182,6 +182,25 @@ function decodeUrlPart(value: string): string {
   }
 }
 
+function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) => {
+      const code = parseInt(hex, 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    })
+    .replace(/&#(\d+);/g, (match, decimal: string) => {
+      const code = Number(decimal)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    })
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .trim()
+}
+
 function remoteFileName(value: string): string {
   const path = (value || '').replace(/\\/g, '/').replace(/\/+$/, '')
   return path.split('/').filter(Boolean).pop() || 'download'
@@ -219,6 +238,9 @@ export class DownloadManager implements EngineHost {
   private queueArmedAt = 0
   private torrentRssTimers = new Map<string, NodeJS.Timeout>()
   private torrentRssRunning = new Set<string>()
+  private quotaHeld = new Set<string>()
+  private verifying = new Set<string>()
+  private toolsRefreshSeq = 0
   private nyaaWatchTimers = new Map<string, NodeJS.Timeout>()
   private nyaaWatchRunning = new Set<string>()
   private podcastTimers = new Map<string, NodeJS.Timeout>()
@@ -234,16 +256,57 @@ export class DownloadManager implements EngineHost {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   }
 
-  private normalizeQuota(): void {
+  private normalizeQuota(): boolean {
     const settings = this.store.settings
     const month = this.quotaMonth()
-    if (settings.monthlyDownloadMonth === month) return
+    if (settings.monthlyDownloadMonth === month) return false
     this.store.patchSettings({ monthlyDownloadMonth: month, monthlyDownloadUsed: 0 })
+    return true
   }
 
   private quotaReached(): boolean {
     const settings = this.store.settings
     return settings.monthlyDownloadLimit > 0 && settings.monthlyDownloadUsed >= settings.monthlyDownloadLimit
+  }
+
+  private releaseQuotaHolds(): void {
+    if (this.quotaReached() || this.quotaHeld.size === 0) return
+    let requeued = false
+    for (const id of [...this.quotaHeld]) {
+      this.quotaHeld.delete(id)
+      const task = this.tasks.get(id)
+      if (!task || task.status !== 'paused' || task.queuedForLater || task.heldByQueue) continue
+      this.resumeFlags.add(id)
+      this.patch(task, {
+        status: 'queued',
+        error: undefined,
+        speed: 0,
+        eta: 0,
+        connections: 0,
+        heldByQueue: false,
+        queuedForLater: false
+      })
+      requeued = true
+    }
+    if (requeued) {
+      this.enforceQueueSchedules()
+      this.schedule()
+    }
+  }
+
+  private enforceQuota(): void {
+    if (!this.quotaReached()) {
+      this.releaseQuotaHolds()
+      return
+    }
+    const active = [...this.tasks.values()].filter((task) => ACTIVE.includes(task.status))
+    if (!active.length) return
+    for (const task of active) {
+      this.pause(task.id)
+      this.quotaHeld.add(task.id)
+    }
+    const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
+    this.toast('info', copy.quotaReached)
   }
 
   constructor(deps: ManagerDeps) {
@@ -351,15 +414,18 @@ export class DownloadManager implements EngineHost {
   }
 
   private async refreshTools(): Promise<void> {
+    const seq = ++this.toolsRefreshSeq
+    let status: Awaited<ReturnType<YoutubeEngine['rescan']>>
     try {
-      const status = await this.youtube.status()
-      this.toolStatus = status
+      status = await this.youtube.rescan()
     } catch {
-      this.toolStatus = {
+      status = {
         ytdlp: { available: false },
         ffmpeg: { available: false }
       }
     }
+    if (seq !== this.toolsRefreshSeq) return
+    this.toolStatus = status
     this.emitStats(true)
   }
 
@@ -372,12 +438,20 @@ export class DownloadManager implements EngineHost {
   }
 
   patch(task: DownloadTask, patch: Partial<DownloadTask>): void {
+    // Engines may still report progress while unwinding after a task was removed.
+    if (this.tasks.get(task.id) !== task) return
     const wasCompleted = task.status === 'completed'
     const previousStatus = task.status
+    const wasSeeding = !!task.torrent?.seeding
     Object.assign(task, patch)
     task.updatedAt = Date.now()
     if (patch.fileName && this.autoNames.has(task.id)) task.name = patch.fileName
     if (patch.fileName) task.category = categoryFor(patch.fileName)
+    if (wasSeeding && !task.torrent?.seeding && task.status === 'completed' && !this.verifying.has(task.id)) {
+      // A torrent can only be organised after WebTorrent has released its
+      // files (finished seeding or been removed from the session map).
+      void this.organizeCompleted(task)
+    }
     if (previousStatus !== task.status) {
       if (task.status === 'completed') {
         task.retryCount = 0
@@ -385,6 +459,10 @@ export class DownloadManager implements EngineHost {
       } else if (task.status === 'error') {
         if (!this.scheduleAutoRetry(task)) this.notifyResult(task, 'failed')
       }
+    }
+    if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
+      this.queueHold.delete(task.id)
+      task.heldByQueue = false
     }
     this.persistSoon()
     this.emit({ type: 'task:update', task })
@@ -394,7 +472,10 @@ export class DownloadManager implements EngineHost {
         this.shutdownSeenCompleted = true
       }
       // A checksum failure arrives after a task was briefly marked completed.
-      if (previousStatus === 'completed' && task.status === 'error') this.cancelShutdown('user')
+      if (previousStatus === 'completed' && task.status === 'error') {
+        this.shutdownSeenCompleted = false
+        this.cancelShutdown('user')
+      }
       this.checkShutdown()
     }
   }
@@ -447,10 +528,11 @@ export class DownloadManager implements EngineHost {
 
   /** True while a download can still make progress or is waiting for a retry. */
   private shutdownBlocked(): boolean {
-    if (this.retryTimers.size > 0) return true
+    if (this.retryTimers.size > 0 || this.verifying.size > 0) return true
     for (const task of this.tasks.values()) {
       if (task.status === 'queued' || task.status === 'scheduled') return true
       if (ACTIVE.includes(task.status)) return true
+      if (task.heldByQueue || this.queueHold.has(task.id)) return true
     }
     return false
   }
@@ -540,22 +622,34 @@ export class DownloadManager implements EngineHost {
     task.speed = 0
     task.eta = 0
     task.connections = 0
+    if (/^(sha512|sha256|sha1|md5):[a-f0-9]+$/.test(task.checksum || '')) this.verifying.add(task.id)
     void this.finishCompleted(task)
     void this.store.flush()
   }
 
   private async finishCompleted(task: DownloadTask): Promise<void> {
-    const mismatch = await this.verifyChecksum(task)
-    if (mismatch) {
-      this.patch(task, { status: 'error', error: mismatch })
-      return
+    let mismatch: string | undefined
+    try {
+      mismatch = await this.verifyChecksum(task)
+      if (mismatch) {
+        this.shutdownSeenCompleted = false
+        this.patch(task, { status: 'error', error: mismatch })
+        return
+      }
+      this.notifyResult(task, 'complete')
+      await this.organizeCompleted(task)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.shutdownSeenCompleted = false
+      this.patch(task, { status: 'error', error: `Could not verify completed file: ${message}` })
+    } finally {
+      this.verifying.delete(task.id)
+      this.checkShutdown()
     }
-    this.notifyResult(task, 'complete')
-    await this.organizeCompleted(task)
   }
 
   private async verifyChecksum(task: DownloadTask): Promise<string | undefined> {
-    const match = /^(sha256|sha1|md5):([a-f0-9]+)$/.exec(task.checksum || '')
+    const match = /^(sha512|sha256|sha1|md5):([a-f0-9]+)$/.exec(task.checksum || '')
     if (!match) return undefined
     const source = task.filePath || join(task.dir, task.fileName)
     if (!existsSync(source)) return undefined
@@ -568,6 +662,9 @@ export class DownloadManager implements EngineHost {
 
   private async organizeCompleted(task: DownloadTask): Promise<void> {
     if (task.kind === 'ftp' && task.ftp?.direction === 'upload') return
+    // Never move files WebTorrent is still seeding; patch() retries after the
+    // seeding session releases them.
+    if (task.kind === 'torrent' && task.torrent?.seeding) return
     const source = task.filePath || join(task.dir, task.fileName)
     if (!existsSync(source)) return
     const settings = this.store.settings
@@ -593,7 +690,7 @@ export class DownloadManager implements EngineHost {
       await moveSafe(source, destination)
       this.patch(task, { dir: destinationDir, filePath: destination, fileName: basename(destination) })
       const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
-      this.toast('success', copy.movedToCategory.replace('{category}', category))
+      this.toast('success', copy.movedToCategory.replace('{category}', folder || category))
     } catch (err) {
       const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
       this.toast('error', copy.organizeFailed.replace('{error}', err instanceof Error ? err.message : String(err)))
@@ -658,7 +755,7 @@ export class DownloadManager implements EngineHost {
     }
 
     const checksum = input.checksum?.trim().toLowerCase() || undefined
-    if (checksum && !/^(sha256|sha1|md5):[a-f0-9]+$/.test(checksum)) {
+    if (checksum && !/^(sha512|sha256|sha1|md5):[a-f0-9]+$/.test(checksum)) {
       throw new Error('Checksum must look like sha256:<hex>.')
     }
 
@@ -846,7 +943,7 @@ export class DownloadManager implements EngineHost {
     let uri = input.uri?.trim() || ''
     if (/^magnet:/i.test(uri)) {
       const dn = /[?&]dn=([^&]+)/.exec(uri)?.[1]
-      if (dn) name = decodeURIComponent(dn.replace(/\+/g, ' '))
+      if (dn) name = decodeUrlPart(dn.replace(/\+/g, ' '))
     }
     if (!uri && !input.data) throw new Error('No torrent source provided')
     if (/^https?:/i.test(uri) && /\.torrent($|\?)/i.test(uri)) name = guessNameFromUrl(uri).replace(/\.torrent$/i, '')
@@ -1082,9 +1179,11 @@ export class DownloadManager implements EngineHost {
     }
     this.patch(task, { status: 'connecting', error: undefined, speed: 0, eta: 0 })
     this.emitStats(true)
+    const wantsResume = this.resumeFlags.has(task.id)
+    this.resumeFlags.delete(task.id)
     try {
       if (task.kind === 'http' || task.kind === 'podcast') {
-        const resume = this.resumeFlags.has(task.id) || task.downloaded > 0
+        const resume = wantsResume || task.downloaded > 0
         await this.http.start(handle, resume)
       } else if (task.kind === 'youtube') {
         const yt = task.youtube
@@ -1108,7 +1207,7 @@ export class DownloadManager implements EngineHost {
         })
       }
     } catch (err) {
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && this.tasks.get(task.id) === task) {
         this.patch(task, {
           status: 'error',
           error: (err as Error).message || 'Download failed',
@@ -1118,17 +1217,31 @@ export class DownloadManager implements EngineHost {
         })
       }
     } finally {
-      this.controllers.delete(task.id)
-      this.resumeFlags.delete(task.id)
-      if (task.status === 'downloading' || task.status === 'connecting') {
-        if (task.kind !== 'torrent' || this.torrent.status() !== 'ready') {
-          // Engine returned without an explicit terminal state.
-          if (!controller.signal.aborted) this.patch(task, { status: 'paused' })
+      if (this.controllers.get(task.id) === controller) this.controllers.delete(task.id)
+      if (this.tasks.get(task.id) === task) {
+        if (
+          ACTIVE.includes(task.status) &&
+          (task.kind !== 'torrent' || controller.signal.aborted || this.torrent.status() !== 'ready')
+        ) {
+          // Engine returned without an explicit terminal state. An abort from a
+          // queue window, pause or cancel must also settle the task as paused so
+          // the UI never shows a download with no controller.
+          this.patch(task, { status: 'paused', speed: 0, eta: 0, connections: 0 })
         }
+        if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
+          this.queueHold.delete(task.id)
+          this.patch(task, { heldByQueue: false })
+        }
+        this.lastDownloaded.set(task.id, task.downloaded)
+        this.emitStats(true)
       }
-      this.lastDownloaded.set(task.id, task.downloaded)
       this.schedule()
-      this.emitStats(true)
+    }
+  }
+
+  private async waitForStop(id: string, timeoutMs = 5000): Promise<void> {
+    for (let elapsed = 0; elapsed < timeoutMs && this.controllers.has(id); elapsed += 50) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
     }
   }
 
@@ -1136,21 +1249,33 @@ export class DownloadManager implements EngineHost {
     const task = this.tasks.get(id)
     if (!task) return
     this.clearAutoRetry(id)
+    this.quotaHeld.delete(id)
+    this.queueHold.delete(id)
+    task.heldByQueue = false
     if (!ACTIVE.includes(task.status) && task.status !== 'queued') {
       // Pausing a failed download also cancels its pending auto-retry.
+      this.persistSoon()
       this.checkShutdown()
       return
     }
-    this.queueHold.delete(id)
-    task.heldByQueue = false
+    delete task.scheduledAt
+    task.queuedForLater = false
     this.resumeFlags.add(id)
     this.controllers.get(id)?.abort()
     if (task.kind === 'torrent') this.torrent.pause(id)
     if (task.kind === 'youtube') this.youtube.stop(id)
     if (task.status === 'queued') {
-      this.patch(task, { status: 'paused', speed: 0, eta: 0, connections: 0, heldByQueue: false })
+      this.patch(task, {
+        status: 'paused',
+        speed: 0,
+        eta: 0,
+        connections: 0,
+        heldByQueue: false,
+        queuedForLater: false
+      })
+    } else {
+      this.persistSoon()
     }
-    this.persistSoon()
   }
 
   pauseAll(): number {
@@ -1183,6 +1308,7 @@ export class DownloadManager implements EngineHost {
     // Pressing resume on a scheduled download starts it now and drops the timer.
     delete task.scheduledAt
     this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
     this.resumeFlags.add(id)
     this.patch(task, {
       status: 'queued',
@@ -1202,7 +1328,9 @@ export class DownloadManager implements EngineHost {
     for (const id of ids) {
       const task = this.tasks.get(id)
       if (!task || !RESUMABLE.includes(task.status)) continue
+      delete task.scheduledAt
       this.queueHold.delete(id)
+      this.quotaHeld.delete(id)
       this.resumeFlags.add(id)
       this.patch(task, {
         status: 'queued',
@@ -1235,7 +1363,9 @@ export class DownloadManager implements EngineHost {
       const task = this.tasks.get(id)
       if (!task) continue
       if (!RESUMABLE.includes(task.status) && task.status !== 'queued') continue
+      delete task.scheduledAt
       this.queueHold.delete(id)
+      this.quotaHeld.delete(id)
       this.resumeFlags.delete(id)
       this.patch(task, {
         status: 'paused',
@@ -1259,12 +1389,15 @@ export class DownloadManager implements EngineHost {
    * limit.
    */
   startTasksNow(ids: string[]): number {
+    if (this.shuttingDown || this.quotaReached()) return 0
     let count = 0
     for (const id of new Set(ids)) {
       const task = this.tasks.get(id)
       if (!task) continue
       if (!RESUMABLE.includes(task.status) && task.status !== 'queued') continue
       if (this.controllers.has(id)) continue
+      delete task.scheduledAt
+      this.quotaHeld.delete(id)
       // Shield the forced start from queue-window enforcement so "Download
       // now" really starts now, even outside the queue's allowed hours.
       this.queueHold.add(id)
@@ -1312,9 +1445,7 @@ export class DownloadManager implements EngineHost {
       this.controllers.get(id)?.abort()
       // Let the running engine unwind and persist its final sidecar state
       // before the metadata is rewritten for the new link.
-      for (let i = 0; i < 50 && this.controllers.has(id); i++) {
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
+      await this.waitForStop(id)
       if (this.controllers.has(id)) {
         return { ok: false, error: 'Could not stop the current download. Pause it first.' }
       }
@@ -1322,6 +1453,9 @@ export class DownloadManager implements EngineHost {
     const prepared = await this.http.resumeWithUrl(task, url)
     if (!prepared.ok) return { ok: false, error: prepared.error }
     const restarted = !!prepared.restarted
+    delete task.scheduledAt
+    this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
     this.patch(task, {
       url,
       status: 'queued',
@@ -1347,17 +1481,25 @@ export class DownloadManager implements EngineHost {
     const task = this.tasks.get(id)
     if (!task) return
     this.clearAutoRetry(id)
+    this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
+    delete task.scheduledAt
     this.controllers.get(id)?.abort()
+    if (task.kind === 'youtube') this.youtube.stop(id)
+    if (this.controllers.has(id)) await this.waitForStop(id)
+    if (this.tasks.get(id) !== task) return
     if (task.kind === 'torrent') {
       this.torrent.pause(id)
       await this.torrent.remove(id)
     }
-    if (task.kind === 'youtube') this.youtube.stop(id)
+    if (this.tasks.get(id) !== task) return
     this.patch(task, {
       status: 'paused',
       speed: 0,
       eta: 0,
-      connections: 0
+      connections: 0,
+      heldByQueue: false,
+      queuedForLater: false
     })
   }
 
@@ -1365,19 +1507,29 @@ export class DownloadManager implements EngineHost {
     const task = this.tasks.get(id)
     if (!task) return
     this.clearAutoRetry(id)
+    this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
+    this.resumeFlags.delete(id)
     this.controllers.get(id)?.abort()
-    this.controllers.delete(id)
+    if (task.kind === 'youtube') this.youtube.stop(id)
+    // Wait for the engine to finish unwinding before removing the task record
+    // and deleting files, otherwise an aborted write can recreate them.
+    if (this.controllers.has(id)) await this.waitForStop(id)
+    if (this.controllers.get(id)) this.controllers.delete(id)
+    if (this.tasks.get(id) !== task) return
     if (task.kind === 'torrent') {
+      this.torrent.pause(id)
       await this.torrent.remove(id)
       await this.deletePendingTorrent(task)
     }
-    if (task.kind === 'youtube') this.youtube.stop(id)
     this.tasks.delete(id)
     this.lastDownloaded.delete(id)
     this.lastUploaded.delete(id)
     this.autoNames.delete(id)
-    this.resumeFlags.delete(id)
     this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
+    this.torrentPayloads.delete(id)
+    this.resumeFlags.delete(id)
     if (deleteFile) await this.deleteFiles(task)
     this.emit({ type: 'task:remove', id })
     this.persistSoon()
@@ -1461,16 +1613,23 @@ export class DownloadManager implements EngineHost {
     if (task.kind === 'ftp' && task.ftp?.direction === 'upload') return
     const targets = new Set<string>()
     if (task.filePath) targets.add(task.filePath)
-    if (task.kind === 'http' || task.kind === 'ftp') {
+    if (task.kind === 'http' || task.kind === 'ftp' || task.kind === 'podcast') {
       if (task.filePath) {
         targets.add(`${task.filePath}.pulse-part`)
-        if (task.kind === 'http') targets.add(`${task.filePath}.pulse-meta`)
+        if (task.kind === 'http' || task.kind === 'podcast') targets.add(`${task.filePath}.pulse-meta`)
       }
       if (!task.filePath) {
         const guess = join(task.dir, task.fileName)
         targets.add(guess)
         targets.add(`${guess}.pulse-part`)
-        if (task.kind === 'http') targets.add(`${guess}.pulse-meta`)
+        if (task.kind === 'http' || task.kind === 'podcast') targets.add(`${guess}.pulse-meta`)
+      }
+    }
+    if (task.kind === 'torrent' && task.torrent?.files?.length) {
+      const base = task.filePath || task.dir
+      for (const file of task.torrent.files) {
+        if (!file?.path) continue
+        targets.add(join(base, file.path))
       }
     }
     for (const target of targets) {
@@ -1486,6 +1645,10 @@ export class DownloadManager implements EngineHost {
   async retry(id: string): Promise<void> {
     const task = this.tasks.get(id)
     if (!task) return
+    this.clearAutoRetry(id)
+    delete task.scheduledAt
+    this.queueHold.delete(id)
+    this.quotaHeld.delete(id)
     this.resumeFlags.add(id)
     this.patch(task, {
       status: 'queued',
@@ -1522,12 +1685,18 @@ export class DownloadManager implements EngineHost {
 
   clearCompleted(): void {
     for (const task of [...this.tasks.values()]) {
-      if (task.status === 'completed') {
-        this.tasks.delete(task.id)
-        this.lastDownloaded.delete(task.id)
-        this.lastUploaded.delete(task.id)
-        this.emit({ type: 'task:remove', id: task.id })
-      }
+      if (task.status !== 'completed') continue
+      this.clearAutoRetry(task.id)
+      this.autoNames.delete(task.id)
+      this.resumeFlags.delete(task.id)
+      this.queueHold.delete(task.id)
+      this.quotaHeld.delete(task.id)
+      this.torrentPayloads.delete(task.id)
+      if (task.kind === 'torrent') void this.torrent.remove(task.id)
+      this.tasks.delete(task.id)
+      this.lastDownloaded.delete(task.id)
+      this.lastUploaded.delete(task.id)
+      this.emit({ type: 'task:remove', id: task.id })
     }
     this.persistSoon()
     this.emitStats(true)
@@ -1555,6 +1724,13 @@ export class DownloadManager implements EngineHost {
     }
     if (patch.torrentUploadLimit !== undefined) this.torrent.setUploadLimit(settings.torrentUploadLimit)
     if (patch.maxConcurrent !== undefined) this.schedule()
+    if (patch.monthlyDownloadLimit !== undefined) {
+      if (this.quotaReached()) this.enforceQuota()
+      else {
+        this.releaseQuotaHolds()
+        this.schedule()
+      }
+    }
     if (patch.queues !== undefined || patch.defaultQueueId !== undefined) {
       const queues = normalizeQueues(settings.queues)
       settings.queues = queues
@@ -1634,15 +1810,41 @@ export class DownloadManager implements EngineHost {
   scheduleTask(id: string, at: number | null): void {
     const task = this.tasks.get(id)
     if (!task || task.status === 'completed') return
-    if (at && at > Date.now()) {
+    this.clearAutoRetry(id)
+    if (at !== null && Number.isFinite(at) && at > Date.now()) {
       if (ACTIVE.includes(task.status)) this.pause(id)
-      this.patch(task, { status: 'scheduled', scheduledAt: at, queuedForLater: false, heldByQueue: false })
+      this.queueHold.delete(id)
+      this.quotaHeld.delete(id)
+      this.patch(task, {
+        status: 'scheduled',
+        scheduledAt: Math.round(at),
+        queuedForLater: false,
+        heldByQueue: false
+      })
       this.emitStats(true)
       return
     }
-    if (task.status === 'scheduled') {
+    const pastSchedule = at !== null && Number.isFinite(at)
+    if (task.status === 'scheduled' || (pastSchedule && RESUMABLE.includes(task.status))) {
       delete task.scheduledAt
-      this.patch(task, { status: 'paused' })
+      this.queueHold.delete(id)
+      this.quotaHeld.delete(id)
+      if (at === null && task.status === 'scheduled') {
+        this.patch(task, { status: 'paused', heldByQueue: false })
+      } else {
+        this.resumeFlags.add(id)
+        this.patch(task, {
+          status: 'queued',
+          error: undefined,
+          speed: 0,
+          eta: 0,
+          connections: 0,
+          heldByQueue: false,
+          queuedForLater: false
+        })
+        this.enforceQueueSchedules()
+        this.schedule()
+      }
       this.emitStats(true)
     }
   }
@@ -1785,8 +1987,12 @@ export class DownloadManager implements EngineHost {
       if (fresh.length) {
         if (watch.autoDownload) {
           for (const item of fresh.slice(0, 5)) {
-            const exists = [...this.tasks.values()].some((task) => task.url === item.torrentUrl || task.name === item.title)
-            if (!exists) await this.addTorrent({ uri: item.torrentUrl, name: item.title })
+            try {
+              const exists = [...this.tasks.values()].some((task) => task.url === item.torrentUrl || task.name === item.title)
+              if (!exists) await this.addTorrent({ uri: item.torrentUrl, name: item.title })
+            } catch (error) {
+              console.warn('[nyaa-watch] auto-download failed:', (error as Error).message)
+            }
           }
         }
         const copy = NOTIFICATION_COPY[this.store.settings.language] || NOTIFICATION_COPY.en
@@ -1829,19 +2035,38 @@ export class DownloadManager implements EngineHost {
     try {
       const feed = this.store.settings.torrentRssFeeds.find((item) => item.id === feedId && item.enabled)
       if (!feed) return
-      const response = await fetch(feed.url, { signal: AbortSignal.timeout(20_000) })
-      if (!response.ok) throw new Error(`RSS HTTP ${response.status}`)
+      const response = await proxiedFetch(feed.url, { signal: AbortSignal.timeout(20_000) })
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined)
+        throw new Error(`RSS HTTP ${response.status}`)
+      }
       const xml = await response.text()
       const entries = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((match) => {
         const block = match[1]
         const pick = (tag: string): string => {
           const raw = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'))?.[1] || ''
-          return raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
+          return decodeXmlEntities(raw)
         }
-        const link = pick('link') || block.match(/<enclosure[^>]+url=["']([^"']+\.torrent[^"']*)/i)?.[1] || ''
+        const enclosureTag = block.match(/<enclosure\b[^>]*>/i)?.[0] || ''
+        const enclosureUrl = decodeXmlEntities(
+          /<enclosure\b[^>]*\burl\s*=\s*["']([^"']+)["']/i.exec(enclosureTag)?.[1] || ''
+        )
+        const enclosureType = /<enclosure\b[^>]*\btype\s*=\s*["']([^"']+)["']/i.exec(enclosureTag)?.[1] || ''
+        const plainLink = pick('link')
+        const torrentEnclosure =
+          /^(https?:\/\/|magnet:)/i.test(enclosureUrl) &&
+          (/\.torrent(?:$|[?#])/i.test(enclosureUrl) ||
+            /bittorrent/i.test(enclosureType) ||
+            /^magnet:/i.test(enclosureUrl) ||
+            !/^(https?:\/\/|magnet:)/i.test(plainLink))
+        const link = torrentEnclosure
+          ? enclosureUrl
+          : /^(https?:\/\/|magnet:)/i.test(plainLink)
+            ? plainLink
+            : enclosureUrl
         const guid = pick('guid') || link
         return { id: guid, title: pick('title'), link }
-      }).filter((item) => item.id && item.link && /^https?:\/\//i.test(item.link))
+      }).filter((item) => item.id && item.link && /^(https?:\/\/|magnet:)/i.test(item.link))
       const known = new Set(feed.knownItems || [])
       const fresh = feed.knownItems?.length ? entries.filter((entry) => !known.has(entry.id)) : []
       const updated = this.store.settings.torrentRssFeeds.map((item) => item.id === feedId ? { ...item, knownItems: [...new Set([...entries.map((entry) => entry.id), ...item.knownItems])].slice(0, 500) } : item)
@@ -1850,8 +2075,12 @@ export class DownloadManager implements EngineHost {
       const auto = feed.autoDownload !== false
       if (auto) {
         for (const entry of fresh.slice(0, 10)) {
-          const exists = [...this.tasks.values()].some((task) => task.kind === 'torrent' && (task.url === entry.link || task.name === entry.title))
-          if (!exists) await this.addTorrent({ uri: entry.link, name: entry.title || undefined })
+          try {
+            const exists = [...this.tasks.values()].some((task) => task.kind === 'torrent' && (task.url === entry.link || task.name === entry.title))
+            if (!exists) await this.addTorrent({ uri: entry.link, name: entry.title || undefined })
+          } catch (error) {
+            console.warn('[torrent-rss] auto-download failed:', (error as Error).message)
+          }
         }
       }
       if (fresh.length) {
@@ -1886,7 +2115,11 @@ export class DownloadManager implements EngineHost {
 
   private tick(): void {
     const now = Date.now()
-    this.normalizeQuota()
+    const quotaMonthChanged = this.normalizeQuota()
+    if (quotaMonthChanged) {
+      this.emit({ type: 'settings', settings: this.store.settings })
+      this.releaseQuotaHolds()
+    }
     let releasedScheduled = false
     for (const task of this.tasks.values()) {
       if (task.status === 'scheduled' && (task.scheduledAt || 0) <= now) {
@@ -1895,7 +2128,7 @@ export class DownloadManager implements EngineHost {
         releasedScheduled = true
       }
     }
-    if (releasedScheduled) this.schedule()
+    if (releasedScheduled || quotaMonthChanged) this.schedule()
     if (this.enforceQueueSchedules()) {
       this.schedule()
       this.armQueueTimer()
@@ -1908,28 +2141,32 @@ export class DownloadManager implements EngineHost {
       const isActive = task.status === 'downloading'
       const delta = Math.max(0, task.downloaded - last)
       const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
+      // Count every byte that moves, including the final progress jump that
+      // arrives with a completion patch before the next tick.
+      if (delta > 0 && !isFtpUpload) {
+        const settings = this.store.settings
+        this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
+      }
       if (isActive) {
-        if (delta > 0 && !isFtpUpload) {
-          const settings = this.store.settings
-          this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
-        }
         // Exponential smoothing keeps the readout from jumping around.
         task.speed = task.speed ? Math.round(task.speed * 0.55 + delta * 0.45) : delta
         if (task.size > 0) {
-          task.eta = task.speed > 8 ? Math.round((task.size - task.downloaded) / task.speed) : 0
+          task.eta =
+            task.speed > 8
+              ? Math.max(0, Math.round((task.size - task.downloaded) / task.speed))
+              : 0
         } else {
           task.eta = 0
         }
         this.emit({ type: 'task:update', task })
-      } else if (task.speed !== 0) {
+      } else if (task.speed !== 0 || task.eta !== 0) {
         task.speed = 0
         task.eta = 0
+        this.emit({ type: 'task:update', task })
       }
       const lastUp = this.lastUploaded.get(task.id) ?? task.torrent?.uploaded ?? 0
       const upDelta =
         task.kind === 'torrent' ? Math.max(0, (task.torrent?.uploaded || 0) - lastUp) : 0
-      // Count every byte that moves, including the final progress jump that
-      // arrives with a completion patch and torrent uploads while seeding.
       const usageDown = isFtpUpload ? 0 : delta
       const usageUp = isFtpUpload ? delta : upDelta
       if (usageDown > 0 || usageUp > 0) {
@@ -1952,14 +2189,7 @@ export class DownloadManager implements EngineHost {
       if (task.kind === 'torrent') this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
     }
     this.emitStats(false, now)
-    if (this.quotaReached()) {
-      const active = [...this.tasks.values()].filter((task) => ACTIVE.includes(task.status))
-      for (const task of active) this.pause(task.id)
-      if (active.length) {
-        const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
-        this.toast('info', copy.quotaReached)
-      }
-    }
+    this.enforceQuota()
   }
 
   stats(): GlobalStats {
@@ -2015,6 +2245,8 @@ export class DownloadManager implements EngineHost {
     if (this.shutdownTimer) clearTimeout(this.shutdownTimer)
     this.shutdownTimer = null
     this.queueHold.clear()
+    this.quotaHeld.clear()
+    this.verifying.clear()
     if (this.queueTimer) clearTimeout(this.queueTimer)
     this.queueTimer = null
     if (this.ticker) clearInterval(this.ticker)
@@ -2106,15 +2338,7 @@ export class DownloadManager implements EngineHost {
   }
 
   async rescanTools(): Promise<void> {
-    try {
-      this.toolStatus = await this.youtube.rescan()
-    } catch {
-      this.toolStatus = {
-        ytdlp: { available: false },
-        ffmpeg: { available: false }
-      }
-    }
-    this.emitStats(true)
+    await this.refreshTools()
   }
 
   taskTitle(task: DownloadTask): string {

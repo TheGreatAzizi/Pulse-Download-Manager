@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -8,6 +8,23 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulse Download Manager</title>
+    <script>
+      // Apply the last known language and theme before the first paint so the
+      // window never flashes the wrong direction or color scheme at startup.
+      ;(function () {
+        try {
+          var lang = localStorage.getItem('pulse.lang')
+          if (lang !== 'en' && lang !== 'fa' && lang !== 'ja' && lang !== 'ru') lang = 'en'
+          document.documentElement.lang = lang
+          document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
+          var theme = localStorage.getItem('pulse.theme') || 'light'
+          if (theme === 'system') {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+          document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+        } catch (error) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

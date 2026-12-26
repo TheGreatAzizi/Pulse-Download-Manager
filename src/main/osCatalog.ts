@@ -1,4 +1,5 @@
 import type { OsCatalog, OsEdition, OsEntry } from '@shared/types'
+import { proxiedFetch } from './proxy'
 
 const CACHE_TTL = 30 * 60 * 1000
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pulse/1.0'
@@ -7,12 +8,15 @@ let cache: OsCatalog | null = null
 let pending: Promise<OsCatalog> | null = null
 
 async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
-  const res = await fetch(url, {
+  const res = await proxiedFetch(url, {
     headers: { 'user-agent': UA, accept: 'text/html,application/json,text/plain,*/*' },
     signal: AbortSignal.timeout(timeoutMs),
     redirect: 'follow'
   })
-  if (!res.ok) throw new Error(`The server answered HTTP ${res.status}.`)
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined)
+    throw new Error(`The server answered HTTP ${res.status}.`)
+  }
   return res.text()
 }
 
@@ -47,12 +51,13 @@ function baseName(url: string): string {
 
 async function sizeOf(url: string): Promise<number | undefined> {
   try {
-    const res = await fetch(url, {
+    const res = await proxiedFetch(url, {
       method: 'HEAD',
       headers: { 'user-agent': UA },
       signal: AbortSignal.timeout(10000),
       redirect: 'follow'
     })
+    await res.body?.cancel().catch(() => undefined)
     if (!res.ok) return undefined
     const length = Number(res.headers.get('content-length'))
     return Number.isFinite(length) && length > 0 ? length : undefined

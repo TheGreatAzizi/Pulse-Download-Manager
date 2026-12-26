@@ -543,6 +543,7 @@ function TaskRow({
   const queuedLater = task.status === 'paused' && !!task.queuedForLater
   const completed = task.status === 'completed'
   const expiredLink = (task.kind === 'http' || task.kind === 'podcast') && !!task.linkExpired
+  const processing = active || task.status === 'queued' || task.status === 'connecting' || task.status === 'verifying'
   const statusText = queuedLater
     ? t.status.queued
     : uploading
@@ -577,7 +578,7 @@ function TaskRow({
       openNewLink(task.id)
     } else if (completed) {
       void window.pulse.openTask(task.id)
-    } else if (active || task.status === 'queued' || task.status === 'connecting') {
+    } else if (processing) {
       void window.pulse.pauseTask(task.id)
     } else if (paused) {
       void window.pulse.resumeTask(task.id)
@@ -710,8 +711,8 @@ function TaskRow({
           <button
             type="button"
             className="icon-btn"
-            title={completed ? t.row.open : active ? t.row.pause : expiredLink ? t.resume.newLink : t.row.resume}
-            aria-label={completed ? t.row.open : active ? t.row.pause : expiredLink ? t.resume.newLink : t.row.resume}
+            title={completed ? t.row.open : processing ? t.row.pause : expiredLink ? t.resume.newLink : t.row.resume}
+            aria-label={completed ? t.row.open : processing ? t.row.pause : expiredLink ? t.resume.newLink : t.row.resume}
             onClick={(e) => {
               e.stopPropagation()
               primaryAction()
@@ -719,7 +720,7 @@ function TaskRow({
           >
             {completed ? (
               <ExternalLink size={14} />
-            ) : active || task.status === 'queued' || task.status === 'connecting' ? (
+            ) : processing ? (
               <Pause size={14} />
             ) : expiredLink ? (
               <Link2 size={14} />
@@ -753,7 +754,7 @@ function TaskRow({
           >
             <Copy size={13} />
           </button>
-          {task.kind === 'http' &&
+          {(task.kind === 'http' || task.kind === 'podcast') &&
           !expiredLink &&
           (task.status === 'error' || task.status === 'paused') ? (
             <button

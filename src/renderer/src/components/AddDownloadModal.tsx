@@ -122,6 +122,12 @@ function formatListingDate(value?: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** Format a Date for <input type="datetime-local"> in the user's local timezone. */
+function localDateTimeInput(date: Date): string {
+  const pad = (part: number): string => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 function videoIdFrom(url: string): string | undefined {
   try {
     const u = new URL(url)
@@ -232,6 +238,7 @@ export function AddDownloadModal(): React.JSX.Element {
     setBusy(false)
     setAnalyzing(false)
     setFileName('')
+    setScheduleDate('')
     setAdvanced(false)
     setReferer('')
     setUa('')
@@ -1066,7 +1073,7 @@ export function AddDownloadModal(): React.JSX.Element {
               <input
                 type="datetime-local"
                 value={scheduleDate}
-                min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
+                min={localDateTimeInput(new Date(Date.now() + 60_000))}
                 onChange={(event) => setScheduleDate(event.target.value)}
                 aria-label={t.add.scheduleOnce}
                 className="field h-9 w-full px-3 text-[11.5px] sm:w-72"

@@ -62,7 +62,7 @@ const MAX_RETRIES = 5
 const EXPIRED_STATUSES = [401, 403, 404, 410]
 const LINK_EXPIRED_PREFIX = 'LINK_EXPIRED:'
 
-function parseTotalFromHeaders(res: Response): number {
+function parseTotalFromHeaders(res: { headers: Headers }): number {
   const cr = res.headers.get('content-range')
   if (cr) {
     const total = cr.split('/')[1]
@@ -120,6 +120,7 @@ export class HttpEngine {
         redirect: 'follow'
       })
       if (!res.ok && res.status !== 416) {
+        await res.body?.cancel().catch(() => undefined)
         throw new Error(`HTTP ${res.status} ${res.statusText}`)
       }
       const size = parseTotalFromHeaders(res)
@@ -216,7 +217,7 @@ export class HttpEngine {
     return { ok: true, restarted, size: probe.size }
   }
 
-  async start(handle: TaskHandle, resume: boolean): Promise<void> {
+  async start(handle: TaskHandle, resume: boolean, restartCount = 0): Promise<void> {
     const task = handle.task
     const settings = this.host.settings()
     await ensureDir(task.dir)
@@ -281,7 +282,7 @@ export class HttpEngine {
         handle.patch({
           status: 'error',
           error: `Could not reach the server: ${message}`,
-          linkExpired: /^HTTP (401|403|404|410)\b/.test(message) || task.linkExpired,
+          linkExpired: /HTTP (401|403|404|410)\b/.test(message) || task.linkExpired,
           connections: 0,
           speed: 0,
           eta: 0
@@ -289,7 +290,7 @@ export class HttpEngine {
         return
       }
       if (handle.signal.aborted) return
-      if (!task.fileName || task.fileName === guessNameFromUrl(task.url)) {
+      if (!canResume && (!task.fileName || task.fileName === guessNameFromUrl(task.url))) {
         const nice = sanitizeFileName(probe.fileName)
         if (nice && nice !== fileName) {
           const target = await uniquePath(task.dir, nice)
@@ -317,7 +318,7 @@ export class HttpEngine {
     }
 
     if (meta.size <= 0) {
-      await this.streamUnknownSize(handle, finalPath, meta.finalUrl)
+      await this.streamUnknownSize(handle, finalPath, meta.finalUrl, canResume)
       return
     }
 
@@ -384,10 +385,22 @@ export class HttpEngine {
       )
     }
 
-    const persist = async (): Promise<void> => {
-      recompute()
-      state.savedAt = Date.now()
-      await fs.writeFile(metaPath, JSON.stringify(state), 'utf8').catch(() => undefined)
+    let persistChain: Promise<void> = Promise.resolve()
+    const persist = (): Promise<void> => {
+      persistChain = persistChain
+        .then(async () => {
+          recompute()
+          state.savedAt = Date.now()
+          const tempPath = `${metaPath}.tmp`
+          try {
+            await fs.writeFile(tempPath, JSON.stringify(state), 'utf8')
+            await fs.rename(tempPath, metaPath)
+          } catch {
+            await fs.unlink(tempPath).catch(() => undefined)
+          }
+        })
+        .catch(() => undefined)
+      return persistChain
     }
 
     const tick = (): void => {
@@ -407,13 +420,18 @@ export class HttpEngine {
       }
     }
 
-    const downloadSegment = async (seg: SegmentState, index: number): Promise<void> => {
+    const downloadSegment = async (
+      seg: SegmentState,
+      index: number,
+      signal: AbortSignal
+    ): Promise<void> => {
       let attempt = 0
       while (seg.position < seg.end) {
-        if (handle.signal.aborted) return
+        if (signal.aborted) return
         const controller = new AbortController()
         const relay = (): void => controller.abort()
-        handle.signal.addEventListener('abort', relay, { once: true })
+        signal.addEventListener('abort', relay, { once: true })
+        let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
         try {
           const ranged = state.resumable || seg.position > 0 || state.segments.length > 1
           const headers = { ...this.baseHeaders(task) }
@@ -432,22 +450,30 @@ export class HttpEngine {
           const res = adapter
             ? await fetchFromAdapter(state.finalUrl, init, adapter)
             : await proxiedFetch(state.finalUrl, init)
-          if (res.status === 416) throw new Error('RANGE_CHANGED')
+          if (res.status === 416) {
+            await res.body?.cancel().catch(() => undefined)
+            throw new Error('RANGE_CHANGED')
+          }
           if (!res.ok) {
+            await res.body?.cancel().catch(() => undefined)
             if (EXPIRED_STATUSES.includes(res.status)) {
               throw new Error(`${LINK_EXPIRED_PREFIX}${res.status}`)
             }
             throw new Error(`HTTP ${res.status} ${res.statusText}`)
           }
-          if (res.status === 200 && seg.position > 0) throw new Error('RANGE_UNSUPPORTED')
+          if (res.status === 200 && seg.position > 0) {
+            await res.body?.cancel().catch(() => undefined)
+            throw new Error('RANGE_UNSUPPORTED')
+          }
           if (!res.body) throw new Error('Empty response body')
+          if (signal.aborted) {
+            await res.body.cancel().catch(() => undefined)
+            return
+          }
 
-          const reader = res.body.getReader()
+          reader = res.body.getReader()
           while (true) {
-            if (handle.signal.aborted) {
-              await reader.cancel().catch(() => undefined)
-              return
-            }
+            if (signal.aborted) return
             const { done, value } = await reader.read()
             if (done) break
             if (!value || !value.byteLength) continue
@@ -457,13 +483,13 @@ export class HttpEngine {
             const buf = Buffer.from(value.buffer, value.byteOffset, len)
             await handleFs.write(buf, 0, len, seg.position)
             seg.position += len
-            await this.host.throttle.consume(len, handle.signal)
+            await this.host.throttle.consume(len, signal)
             tick()
             if (len < value.byteLength) break
           }
           attempt = 0
         } catch (err) {
-          if (handle.signal.aborted) return
+          if (signal.aborted) return
           const message = (err as Error).message || 'network error'
           if (
             message === 'RANGE_CHANGED' ||
@@ -476,17 +502,53 @@ export class HttpEngine {
           if (attempt > MAX_RETRIES) {
             throw new Error(`Connection ${index + 1} failed: ${message}`)
           }
-          await sleep(Math.min(5000, 350 * Math.pow(2, attempt)), handle.signal)
+          try {
+            await sleep(Math.min(5000, 350 * Math.pow(2, attempt)), signal)
+          } catch {
+            return
+          }
         } finally {
-          handle.signal.removeEventListener('abort', relay)
+          signal.removeEventListener('abort', relay)
+          const current = reader
+          reader = null
+          if (current) {
+            await current.cancel().catch(() => undefined)
+            try {
+              current.releaseLock()
+            } catch {
+              /* ignore */
+            }
+          }
         }
       }
     }
 
-    try {
-      await Promise.all(segments.map((seg, i) => downloadSegment(seg, i)))
-      if (handle.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+    const runSignal = new AbortController()
+    const relayOuter = (): void => runSignal.abort()
+    handle.signal.addEventListener('abort', relayOuter, { once: true })
+    if (handle.signal.aborted) runSignal.abort()
+    let failure: Error | null = null
+    const runSegment = async (seg: SegmentState, index: number): Promise<void> => {
+      try {
+        await downloadSegment(seg, index, runSignal.signal)
+      } catch (err) {
+        if (!failure) failure = err as Error
+        runSignal.abort()
+      }
+    }
+
+    let handleClosed = false
+    const closeHandle = async (): Promise<void> => {
+      if (handleClosed) return
+      handleClosed = true
       await handleFs.close().catch(() => undefined)
+    }
+
+    try {
+      await Promise.all(segments.map((seg, i) => runSegment(seg, i)))
+      if (handle.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+      if (failure) throw failure
+      await closeHandle()
       await persist()
 
       const finalSize = await fileSize(partPath)
@@ -507,7 +569,7 @@ export class HttpEngine {
         eta: 0
       })
     } catch (err) {
-      await handleFs.close().catch(() => undefined)
+      await closeHandle()
       await persist()
       if (handle.signal.aborted || (err as Error).name === 'AbortError') {
         handle.patch({ status: 'paused', speed: 0, eta: 0, connections: 0 })
@@ -529,10 +591,27 @@ export class HttpEngine {
       if (message === 'RANGE_UNSUPPORTED' || message === 'RANGE_CHANGED') {
         await fs.unlink(partPath).catch(() => undefined)
         await fs.unlink(metaPath).catch(() => undefined)
+        if (restartCount >= 2) {
+          handle.patch({
+            status: 'error',
+            error:
+              message === 'RANGE_UNSUPPORTED'
+                ? 'The server does not support resuming this download.'
+                : 'The file kept changing on the server while downloading.',
+            speed: 0,
+            eta: 0,
+            connections: 0
+          })
+          return
+        }
         if (message === 'RANGE_CHANGED') {
           handle.toast('info', 'The file changed on the server. Restarting the download.')
         }
-        await this.start({ ...handle, task: { ...task, filePath: undefined } }, false)
+        await this.start(
+          { ...handle, task: { ...task, filePath: undefined } },
+          false,
+          restartCount + 1
+        )
         return
       }
       handle.patch({
@@ -542,6 +621,8 @@ export class HttpEngine {
         eta: 0,
         connections: 0
       })
+    } finally {
+      handle.signal.removeEventListener('abort', relayOuter)
     }
   }
 
@@ -549,7 +630,8 @@ export class HttpEngine {
   private async streamUnknownSize(
     handle: TaskHandle,
     finalPath: string,
-    finalUrl: string
+    finalUrl: string,
+    resume: boolean
   ): Promise<void> {
     const task = handle.task
     const partPath = `${finalPath}${PART_SUFFIX}`
@@ -557,42 +639,121 @@ export class HttpEngine {
     const controller = new AbortController()
     const relay = (): void => controller.abort()
     handle.signal.addEventListener('abort', relay, { once: true })
+    if (handle.signal.aborted) controller.abort()
     let fsHandle: FileHandle | null = null
     let downloaded = 0
-    const started = Date.now()
+    let lastEmit = 0
     try {
-      const res = await proxiedFetch(finalUrl, {
-        headers: this.baseHeaders(task),
-        signal: controller.signal,
-        redirect: 'follow'
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`)
+      let startAt = resume ? await fileSize(partPath) : 0
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const headers = { ...this.baseHeaders(task) }
+        if (startAt > 0) headers.Range = `bytes=${startAt}-`
+        const res = await proxiedFetch(finalUrl, {
+          headers,
+          signal: controller.signal,
+          redirect: 'follow'
+        })
+        if (res.status === 416 && startAt > 0) {
+          const total = parseTotalFromHeaders(res)
+          await res.body?.cancel().catch(() => undefined)
+          if (total === startAt) {
+            downloaded = startAt
+            fsHandle = await fs.open(partPath, 'r+')
+            await fsHandle.close()
+            fsHandle = null
+            await moveSafe(partPath, finalPath)
+            await fs.unlink(metaPath).catch(() => undefined)
+            handle.patch({
+              status: 'completed',
+              downloaded,
+              size: downloaded,
+              completedAt: Date.now(),
+              connections: 0,
+              speed: 0,
+              eta: 0,
+              filePath: finalPath,
+              fileName: finalPath.split(/[\\/]/).pop() as string,
+              resumable: false
+            })
+            return
+          }
+          startAt = 0
+          continue
+        }
+        if (res.status === 206) {
+          response = res
+          break
+        }
+        if (res.status === 200) {
+          startAt = 0
+          response = res
+          break
+        }
+        await res.body?.cancel().catch(() => undefined)
+        throw new Error(`HTTP ${res.status} ${res.statusText}`)
+      }
+      const res = response
+      if (!res) throw new Error('Could not start the download')
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => undefined)
+        throw new Error(`HTTP ${res.status} ${res.statusText}`)
+      }
       if (!res.body) throw new Error('Empty response body')
-      fsHandle = await fs.open(partPath, 'w+')
+
+      downloaded = startAt
+      fsHandle = startAt > 0 ? await fs.open(partPath, 'r+') : await fs.open(partPath, 'w+')
+      if (startAt > 0) {
+        const stat = await fsHandle.stat()
+        if (stat.size < startAt) {
+          startAt = 0
+          downloaded = 0
+          await fsHandle.truncate(0)
+        } else if (stat.size > startAt) {
+          await fsHandle.truncate(startAt)
+        }
+      }
       handle.patch({
         status: 'downloading',
         connections: 1,
+        downloaded,
         filePath: finalPath,
-        linkExpired: false
+        linkExpired: false,
+        error: undefined,
+        resumable: false
       })
+      const currentHandle = fsHandle
       const reader = res.body.getReader()
-      let lastEmit = 0
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        if (!value?.byteLength) continue
-        const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength)
-        await fsHandle.write(buf, 0, buf.length, downloaded)
-        downloaded += buf.length
-        await this.host.throttle.consume(buf.length, handle.signal)
-        const now = Date.now()
-        if (now - lastEmit > 160) {
-          lastEmit = now
-          handle.patch({ downloaded, size: 0 })
+      try {
+        while (true) {
+          if (controller.signal.aborted) break
+          const { done, value } = await reader.read()
+          if (done) break
+          if (!value?.byteLength) continue
+          const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+          await currentHandle.write(buf, 0, buf.length, downloaded)
+          downloaded += buf.length
+          await this.host.throttle.consume(buf.length, controller.signal)
+          const now = Date.now()
+          if (now - lastEmit > 160) {
+            lastEmit = now
+            handle.patch({ downloaded, size: 0 })
+          }
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined)
+        try {
+          reader.releaseLock()
+        } catch {
+          /* ignore */
         }
       }
-      await fsHandle.close()
+      await currentHandle.close()
       fsHandle = null
+      if (controller.signal.aborted) {
+        handle.patch({ status: 'paused', downloaded, speed: 0, eta: 0, connections: 0 })
+        return
+      }
       await moveSafe(partPath, finalPath)
       await fs.unlink(metaPath).catch(() => undefined)
       handle.patch({
@@ -607,10 +768,12 @@ export class HttpEngine {
         fileName: finalPath.split(/[\\/]/).pop() as string,
         resumable: false
       })
-      void started
     } catch (err) {
-      await fsHandle?.close().catch(() => undefined)
-      if (handle.signal.aborted || (err as Error).name === 'AbortError') {
+      if (fsHandle) {
+        await fsHandle.close().catch(() => undefined)
+        fsHandle = null
+      }
+      if (handle.signal.aborted || controller.signal.aborted || (err as Error).name === 'AbortError') {
         handle.patch({ status: 'paused', downloaded, speed: 0, eta: 0, connections: 0 })
         return
       }
@@ -618,7 +781,7 @@ export class HttpEngine {
       handle.patch({
         status: 'error',
         error: message,
-        linkExpired: /^HTTP (401|403|404|410)\b/.test(message) || task.linkExpired,
+        linkExpired: /HTTP (401|403|404|410)\b/.test(message) || task.linkExpired,
         downloaded,
         speed: 0,
         eta: 0,

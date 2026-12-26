@@ -30,6 +30,7 @@ let settings = { ...DEFAULT_SETTINGS }
 let socket = null
 let connected = false
 let connecting = false
+let handshakeTimer = null
 let lastPort = 0
 let appVersion = ''
 let reconnectTimer = null
@@ -101,7 +102,8 @@ function scheduleReconnect() {
   }, delay)
 }
 
-function handleMessage(event) {
+function handleMessage(event, ws, port) {
+  if (socket !== ws) return
   let message
   try {
     message = JSON.parse(String(event.data))
@@ -111,14 +113,27 @@ function handleMessage(event) {
   if (!message || typeof message.type !== 'string') return
 
   if (message.type === 'welcome') {
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer)
+      handshakeTimer = null
+    }
+    connected = true
+    connecting = false
+    lastPort = Number(message.port) || port || lastPort
+    reconnectAttempt = 0
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = null
+    }
     appVersion = String(message.appVersion || '')
-    setState({ connected: true, port: Number(message.port) || lastPort, appVersion })
+    setState({ connected: true, port: lastPort, appVersion })
+    void refreshStatus()
     return
   }
 
   if (message.type === 'status') {
+    if (!connected) return
     setState({
-      connected: true,
       appVersion: String(message.appVersion || appVersion || ''),
       active: Number(message.active) || 0,
       speed: Number(message.speed) || 0,
@@ -149,12 +164,24 @@ function handleMessage(event) {
   }
 }
 
-function bindSocket(ws) {
-  ws.addEventListener('message', handleMessage)
+function bindSocket(ws, port, onHandshakeClose) {
+  ws.addEventListener('message', (event) => handleMessage(event, ws, port))
   ws.addEventListener('close', () => {
     if (socket !== ws) return
     socket = null
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer)
+      handshakeTimer = null
+    }
+    const wasConnected = connected
     connected = false
+    if (!wasConnected) {
+      // The port accepted the socket but never completed the hello/welcome
+      // handshake; let the caller try the next port immediately.
+      onHandshakeClose()
+      return
+    }
+    connecting = false
     setState({ connected: false, port: 0, active: 0, speed: 0, tasks: [] })
     rejectPending()
     scheduleReconnect()
@@ -196,11 +223,8 @@ function tryPorts(order, index) {
     settled = true
     clearTimeout(timer)
     socket = ws
-    connected = true
-    connecting = false
-    lastPort = port
-    reconnectAttempt = 0
-    bindSocket(ws)
+    connecting = true
+    bindSocket(ws, port, () => tryPorts(order, index + 1))
     sendRaw({
       type: 'hello',
       protocol: PROTOCOL,
@@ -208,8 +232,18 @@ function tryPorts(order, index) {
       browser: BROWSER_NAME,
       extensionId: chrome.runtime.id
     })
-    setState({ connected: true, port })
-    void refreshStatus()
+    if (handshakeTimer) clearTimeout(handshakeTimer)
+    handshakeTimer = setTimeout(() => {
+      handshakeTimer = null
+      if (socket !== ws || connected) return
+      socket = null
+      try {
+        ws.close()
+      } catch {
+        /* ignore */
+      }
+      tryPorts(order, index + 1)
+    }, 4000)
   })
 
   ws.addEventListener('error', () => {
@@ -298,7 +332,8 @@ function isYouTubeUrl(value) {
  */
 async function youtubeCookieJar() {
   const seen = new Map()
-  for (const domain of ['youtube.com', 'google.com']) {
+  const domains = ['youtube.com', 'google.com', 'youtu.be', 'youtube-nocookie.com']
+  for (const domain of domains) {
     let list = []
     try {
       list = await chrome.cookies.getAll({ domain })
@@ -414,21 +449,31 @@ function bestMediaForTab(tabId) {
   const list = mediaForTab(tabId)
   return (
     list.find((entry) => /master|manifest|index/i.test(entry.url)) ||
-    list[list.length - 1] ||
+    list[0] ||
     null
   )
+}
+
+function safeMediaFileName(title) {
+  return String(title || '')
+    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/g, '')
+    .slice(0, 160)
 }
 
 async function sendMedia(entry, tab, title) {
   if (!entry) return { ok: false, error: t('notifNoStreams') }
   const cleanTitle = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  const fileStem = safeMediaFileName(cleanTitle)
   const cookieJar = tab && isYouTubeUrl(tab.url) ? await youtubeCookieJar() : undefined
   const result = await addDownload({
     url: entry.url,
     referrer: (tab && tab.url) || '',
     media: true,
     title: cleanTitle,
-    fileName: cleanTitle ? cleanTitle + '.mp4' : '',
+    fileName: fileStem ? fileStem + '.mp4' : '',
     cookieJar: cookieJar && cookieJar.length ? cookieJar : undefined
   })
   feedback(result, cleanTitle || entry.url)
@@ -540,17 +585,20 @@ async function sendCurrentPage() {
 }
 
 async function collectLinks(tab) {
-  if (!tab || !tab.id) return []
+  if (!tab || !Number.isInteger(tab.id)) return []
   try {
     const results = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: tab.id, allFrames: true },
       func: () =>
         Array.from(document.querySelectorAll('a[href]'))
           .map((anchor) => anchor.href)
           .filter((href) => /^https?:/i.test(href))
     })
-    const list = results && results[0] && Array.isArray(results[0].result) ? results[0].result : []
-    return [...new Set(list)].slice(0, MAX_BATCH)
+    const all = []
+    for (const entry of Array.isArray(results) ? results : []) {
+      if (entry && Array.isArray(entry.result)) all.push(...entry.result)
+    }
+    return [...new Set(all)].slice(0, MAX_BATCH)
   } catch {
     return []
   }
@@ -621,21 +669,42 @@ async function collectSelectedLinks(tab, frameId, fallbackText) {
   }
 }
 
+let menuChain = Promise.resolve()
+let menuRebuildPending = false
+
 function createMenus() {
-  chrome.contextMenus.removeAll(() => {
-    const items = [
-      { id: 'pulse-link', title: t('menuLink'), contexts: ['link'] },
-      { id: 'pulse-image', title: t('menuImage'), contexts: ['image'] },
-      { id: 'pulse-media', title: t('menuMedia'), contexts: ['video', 'audio'] },
-      { id: 'pulse-stream', title: t('menuStream'), contexts: ['page', 'video', 'audio', 'frame'] },
-      { id: 'pulse-page', title: t('menuPage'), contexts: ['page'] },
-      { id: 'pulse-selection', title: t('menuSelection'), contexts: ['selection'] },
-      { id: 'pulse-all-links', title: t('menuAllLinks'), contexts: ['page', 'frame'] }
-    ]
-    for (const item of items) {
-      chrome.contextMenus.create(item, () => void chrome.runtime.lastError)
-    }
-  })
+  menuRebuildPending = true
+  menuChain = menuChain.then(
+    () =>
+      new Promise((resolve) => {
+        if (!menuRebuildPending) {
+          resolve()
+          return
+        }
+        menuRebuildPending = false
+        chrome.contextMenus.removeAll(() => {
+          void chrome.runtime.lastError
+          const items = [
+            { id: 'pulse-link', title: t('menuLink'), contexts: ['link'] },
+            { id: 'pulse-image', title: t('menuImage'), contexts: ['image'] },
+            { id: 'pulse-media', title: t('menuMedia'), contexts: ['video', 'audio'] },
+            { id: 'pulse-stream', title: t('menuStream'), contexts: ['page', 'video', 'audio', 'frame'] },
+            { id: 'pulse-page', title: t('menuPage'), contexts: ['page'] },
+            { id: 'pulse-selection', title: t('menuSelection'), contexts: ['selection'] },
+            { id: 'pulse-all-links', title: t('menuAllLinks'), contexts: ['page', 'frame'] }
+          ]
+          for (const item of items) {
+            try {
+              chrome.contextMenus.create(item, () => void chrome.runtime.lastError)
+            } catch {
+              /* the menu may be recreated concurrently during startup */
+            }
+          }
+          resolve()
+        })
+      })
+  )
+  return menuChain
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -741,11 +810,12 @@ chrome.downloads.onCreated.addListener((item) => {
       /* ignore */
     }
 
+    const youtubeTask = isYoutubeUrl(item.url)
     const result = await addDownload({
       url: item.url,
       fileName,
       referrer: item.referrer || '',
-      cookies: await cookieHeader(item.url)
+      cookies: youtubeTask ? undefined : await cookieHeader(item.url)
     })
 
     if (result.ok) {
@@ -780,7 +850,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === 'pulse:refresh') {
-    void refreshStatus().then((next) =>
+    void (async () => {
+      if (!connected) await ensureConnected(2500)
+      const next = await refreshStatus()
       sendResponse({
         connected,
         port: next.port,
@@ -790,7 +862,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         tasks: next.tasks,
         settings
       })
-    )
+    })()
     return true
   }
 
@@ -837,7 +909,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === 'pulse:test') {
-    void request({ type: 'ping' }).then(sendResponse)
+    void (async () => {
+      if (!connected && !(await ensureConnected(2500))) {
+        sendResponse({ ok: false, error: t('errOffline') })
+        return
+      }
+      sendResponse(await request({ type: 'ping' }))
+    })()
     return true
   }
 

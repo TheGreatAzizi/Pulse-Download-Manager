@@ -285,7 +285,12 @@ object Storage {
         }
     }
 
-    fun publishDirectory(context: Context, sourceDir: File, rootName: String): String? {
+    fun publishDirectory(
+        context: Context,
+        sourceDir: File,
+        rootName: String,
+        deleteSource: Boolean = true
+    ): String? {
         var first: String? = null
         sourceDir.walkTopDown().filter { it.isFile }.forEach { file ->
             val relative = file.relativeTo(sourceDir).path.replace('\\', '/')
@@ -293,10 +298,12 @@ object Storage {
             val sub = if (parent.isBlank()) rootName else "$rootName/$parent"
             val published = publishFile(context, file, file.name, sub)
             if (first == null) first = published
-            file.delete()
+            if (deleteSource) file.delete()
         }
-        // Remove now-empty directories bottom-up.
-        sourceDir.walkBottomUp().filter { it.isDirectory }.forEach { it.delete() }
+        if (deleteSource) {
+            // Remove now-empty directories bottom-up.
+            sourceDir.walkBottomUp().filter { it.isDirectory }.forEach { it.delete() }
+        }
         return first
     }
 

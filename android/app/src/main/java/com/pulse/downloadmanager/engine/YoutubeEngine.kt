@@ -341,7 +341,10 @@ object YoutubeEngine {
             request.addOption("--merge-output-format", "mp4")
         }
         YoutubeDL.getInstance().execute(request, pid) { progress, eta, _line ->
-            onProgress(progress, eta)
+            // yt-dlp reports 0..100 (and -1 before the first update); the UI
+            // and notifier expect a 0..1 fraction.
+            val fraction = if (progress <= 0f) 0f else (progress / 100f).coerceIn(0f, 1f)
+            onProgress(fraction, eta)
         }
         val produced = dir.listFiles()
             ?.filter {

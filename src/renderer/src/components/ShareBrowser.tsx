@@ -17,6 +17,7 @@ import type { SharePickedFile, ShareTransfer } from '@shared/types'
 import { useApp } from '../state'
 import { shareCopy, type ShareCopy } from '../shareI18n'
 import { cleanIpcError, cn, formatBytes } from '../lib/format'
+import { Modal } from './Modal'
 
 function statusLabel(copy: ShareCopy, t: ShareTransfer): string {
   switch (t.status) {
@@ -432,8 +433,15 @@ export function ShareIncomingModal(): React.JSX.Element | null {
     void window.pulse.shareRespond(incoming.promptId, accept).catch(() => undefined)
   }
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-app/70 p-4">
-      <div className="anim-fade w-full max-w-md rounded-xl2 border border-line2 bg-panel p-5 shadow-[var(--shadow-overlay)]">
+    <Modal
+      open
+      onClose={() => respond(false)}
+      width={448}
+      hideClose
+      className="border-line2"
+      label={copy.incomingTitle}
+    >
+      <div className="p-5">
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand/12 text-[15px] font-bold text-brand">
             {incoming.fromAlias.trim().charAt(0).toUpperCase() || '?'}
@@ -478,6 +486,6 @@ export function ShareIncomingModal(): React.JSX.Element | null {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

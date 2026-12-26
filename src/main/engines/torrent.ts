@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { promises as fs } from 'node:fs'
 import { app } from 'electron'
 import type { DownloadTask, TorrentFileEntry } from '@shared/types'
+import { proxiedFetch } from '../proxy'
 import type { EngineHost, TaskHandle } from './http'
 import { ensureDir } from '../util'
 
@@ -11,7 +12,11 @@ interface TorrentSession {
   torrent: AnyTorrent
   handle: TaskHandle
   paused: boolean
+  cleanup?: () => void
 }
+
+const seedCount = (torrent: AnyTorrent): number =>
+  ((torrent?.wires || []) as any[]).filter((wire) => wire?.isSeeder === true).length
 
 const clean = (name: string): string => name.replace(/[\\/]+/g, '/')
 
@@ -195,8 +200,9 @@ export class TorrentEngine {
   private tick(): void {
     for (const session of this.sessions.values()) {
       const { torrent, handle } = session
-      if (!torrent || handle.task.status === 'paused') continue
+      if (!torrent) continue
       const task = handle.task
+      if (!['downloading', 'connecting', 'verifying', 'completed'].includes(task.status)) continue
       const files: TorrentFileEntry[] = (torrent.files || []).map((f: any, i: number) => ({
         name: f.name,
         path: clean(f.path),
@@ -221,14 +227,15 @@ export class TorrentEngine {
           magnet: torrent.magnetURI || task.torrent?.magnet,
           torrentFile: task.torrent?.torrentFile,
           peers: torrent.numPeers || 0,
-          seeds: 0,
+          seeds: seedCount(torrent),
           uploadSpeed: torrent.uploadSpeed || 0,
           uploaded: torrent.uploaded || 0,
           ratio: torrent.ratio || 0,
           files: files.length ? files : task.torrent?.files || [],
           sequential: !!(torrent as any).sequential,
           seeding: !!torrent.done,
-          peerDetails
+          peerDetails,
+          ...(task.torrent?.trackers ? { trackers: task.torrent.trackers } : {})
         }
       })
       if (torrent.done && task.status !== 'completed') {
@@ -263,6 +270,7 @@ export class TorrentEngine {
     const session = this.sessions.get(task.id)
     if (!session || !this.client) return
     this.sessions.delete(task.id)
+    session.cleanup?.()
     try {
       this.client.remove(session.torrent, { destroyStore: false }, () => undefined)
     } catch {
@@ -310,6 +318,7 @@ export class TorrentEngine {
     }
 
     handle.patch({ status: 'connecting', error: undefined })
+    if (this.sessions.has(task.id)) await this.remove(task.id)
 
     return new Promise<void>((resolve) => {
       let settled = false
@@ -347,15 +356,40 @@ export class TorrentEngine {
       const session: TorrentSession = { torrent, handle, paused: false }
       this.sessions.set(task.id, session)
 
+      let metadataTimeout: NodeJS.Timeout | null = null
+      let removalTimer: NodeJS.Timeout | null = null
+      let onAbort: () => void = () => undefined
+      const cleanup = (): void => {
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        metadataTimeout = null
+        if (removalTimer) clearTimeout(removalTimer)
+        removalTimer = null
+        handle.signal.removeEventListener('abort', onAbort)
+      }
+      session.cleanup = cleanup
+      const currentHandle = (): TaskHandle => session.handle
+      const isLive = (): boolean => !session.paused && !session.handle.signal.aborted
+
+      onAbort = (): void => {
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        metadataTimeout = null
+        if (this.sessions.get(task.id) === session) this.pauseInternal(task.id)
+        settle()
+      }
+      if (handle.signal.aborted) onAbort()
+      else handle.signal.addEventListener('abort', onAbort, { once: true })
+
       torrent.on('error', (err: Error) => {
-        if (handle.signal.aborted) return
-        handle.patch({
+        if (session.paused || currentHandle().signal.aborted) return
+        const active = currentHandle()
+        active.patch({
           status: 'error',
           error: err?.message || 'Torrent error',
           speed: 0,
           eta: 0,
           connections: 0
         })
+        this.removeSilently(active.task)
         settle()
       })
 
@@ -364,11 +398,17 @@ export class TorrentEngine {
       })
 
       torrent.on('noPeers', (source: string) => {
-        console.info(`[torrent] no peers discovered for ${task.id} via ${source}`)
+        console.info(`[torrent] no peers discovered for ${currentHandle().task.id} via ${source}`)
       })
 
       torrent.on('metadata', async () => {
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        metadataTimeout = null
+        if (!isLive()) return
+        const active = currentHandle()
+        const currentTask = active.task
         const saved = await this.saveTorrentFile(torrent)
+        if (!isLive()) return
         // The pending copy only exists so a deferred download can start after
         // a restart. The metadata copy is now authoritative.
         if (
@@ -379,9 +419,9 @@ export class TorrentEngine {
         ) {
           void fs.unlink(input.torrentFile).catch(() => undefined)
         }
-        handle.patch({
-          name: torrent.name || task.name,
-          fileName: torrent.name || task.fileName,
+        active.patch({
+          name: torrent.name || currentTask.name,
+          fileName: torrent.name || currentTask.fileName,
           size: torrent.length || 0,
           status: 'downloading',
           torrent: {
@@ -389,7 +429,7 @@ export class TorrentEngine {
             magnet: torrent.magnetURI || input.uri,
             torrentFile: saved || input.torrentFile,
             peers: torrent.numPeers || 0,
-            seeds: 0,
+            seeds: seedCount(torrent),
             uploadSpeed: torrent.uploadSpeed || 0,
             uploaded: 0,
             ratio: 0,
@@ -401,7 +441,10 @@ export class TorrentEngine {
               selected: true
             })),
             sequential: !!torrent.sequential,
-            seeding: false
+            seeding: false,
+            ...(currentTask.torrent?.trackers
+              ? { trackers: currentTask.torrent.trackers }
+              : {})
           }
         })
         if (input.fileIndices?.length) {
@@ -414,13 +457,19 @@ export class TorrentEngine {
       })
 
       torrent.on('ready', () => {
-        handle.patch({ status: 'downloading', connections: torrent.numPeers || 0 })
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        metadataTimeout = null
+        if (session.paused || session.handle.signal.aborted) return
+        session.handle.patch({ status: 'downloading', connections: torrent.numPeers || 0 })
         settle()
       })
 
       torrent.on('done', () => {
-        const target = this.primaryPath(torrent, task)
-        handle.patch({
+        if (!isLive()) return
+        const active = session.handle
+        const currentTask = active.task
+        const target = this.primaryPath(torrent, currentTask)
+        active.patch({
           status: 'completed',
           downloaded: torrent.length,
           size: torrent.length,
@@ -430,7 +479,7 @@ export class TorrentEngine {
           connections: 0,
           filePath: target,
           torrent: {
-            ...(task.torrent || {
+            ...(currentTask.torrent || {
               infoHash: torrent.infoHash,
               peers: 0,
               seeds: 0,
@@ -442,41 +491,41 @@ export class TorrentEngine {
               seeding: false
             }),
             infoHash: torrent.infoHash,
-            seeding: true
+            peers: torrent.numPeers || 0,
+            seeds: seedCount(torrent),
+            seeding: true,
+            ...(currentTask.torrent?.trackers
+              ? { trackers: currentTask.torrent.trackers }
+              : {})
           }
         })
         if (!this.host.settings().seedAfterComplete) {
-          setTimeout(() => this.removeSilently(task), 1200)
+          removalTimer = setTimeout(() => {
+            removalTimer = null
+            this.removeSilently(currentTask)
+          }, 1200)
         }
         settle()
       })
 
       // Magnet links: resolves once we have metadata, or after a timeout so the
       // queue never stalls while the DHT is still warming up.
-      const timeout = setTimeout(() => {
-        if (!torrent.metadata && !handle.signal.aborted) {
-          handle.patch({
+      metadataTimeout = setTimeout(() => {
+        metadataTimeout = null
+        if (settled) return
+        if (!torrent.metadata && isLive()) {
+          const active = currentHandle()
+          active.patch({
             status: 'error',
             error: 'Could not get torrent metadata after 90 seconds. No peers responded; check the network or try again later.',
             speed: 0,
             eta: 0,
             connections: 0
           })
+          this.removeSilently(active.task)
         }
         settle()
       }, 90_000)
-      torrent.once('metadata', () => clearTimeout(timeout))
-      torrent.once('ready', () => clearTimeout(timeout))
-
-      handle.signal.addEventListener(
-        'abort',
-        () => {
-          clearTimeout(timeout)
-          this.pauseInternal(task.id)
-          settle()
-        },
-        { once: true }
-      )
     })
   }
 
@@ -504,7 +553,12 @@ export class TorrentEngine {
     handle: TaskHandle,
     input: { uri?: string; data?: Buffer; torrentFile?: string; sequential?: boolean; fileIndices?: number[] }
   ): Promise<void> {
-    const session = this.sessions.get(handle.task.id)
+    const existing = this.sessions.get(handle.task.id)
+    const session = existing && !existing.torrent?.destroyed ? existing : undefined
+    if (existing && !session) {
+      existing.cleanup?.()
+      this.sessions.delete(handle.task.id)
+    }
     if (session?.torrent) {
       session.handle = handle
       session.paused = false
@@ -520,6 +574,7 @@ export class TorrentEngine {
         handle.patch({ status: 'downloading', error: undefined, connections: session.torrent.numPeers || 0 })
         return
       } catch {
+        session.cleanup?.()
         removeSessionSilently(this.client, session.torrent)
         this.sessions.delete(handle.task.id)
       }
@@ -530,6 +585,7 @@ export class TorrentEngine {
   async remove(taskId: string): Promise<void> {
     const session = this.sessions.get(taskId)
     this.sessions.delete(taskId)
+    session?.cleanup?.()
     if (session && this.client) {
       await new Promise<void>((resolve) => {
         try {
@@ -552,8 +608,11 @@ export class TorrentEngine {
   }
 
   private async fetchTorrentSource(uri: string, userAgent: string): Promise<Buffer> {
-    const response = await fetch(uri, { headers: { 'user-agent': userAgent, accept: 'application/x-bittorrent, application/octet-stream, */*' }, signal: AbortSignal.timeout(30_000) })
-    if (!response.ok) throw new Error(`Torrent file returned HTTP ${response.status}`)
+    const response = await proxiedFetch(uri, { headers: { 'user-agent': userAgent, accept: 'application/x-bittorrent, application/octet-stream, */*' }, signal: AbortSignal.timeout(30_000) })
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined)
+      throw new Error(`Torrent file returned HTTP ${response.status}`)
+    }
     const bytes = Buffer.from(await response.arrayBuffer())
     if (!bytes.length) throw new Error('Torrent file is empty.')
     const preview = bytes.subarray(0, 32).toString('utf8').trimStart().toLowerCase()

@@ -181,6 +181,11 @@ object ManhwaEngine {
         DownloadEngine.addManhwaChapter(
             title = "${details.item.title} - ${chapter.name}",
             folder = "Manhwa/${sanitize(details.item.title)}/${sanitize(chapter.name)}",
+            seriesTitle = details.item.title,
+            slug = details.item.slug,
+            sourceId = details.item.sourceId,
+            chapterKey = chapter.key,
+            chapterName = chapter.name,
             fetch = { onProgress ->
                 downloadChapter(details, chapter, onProgress)
             }

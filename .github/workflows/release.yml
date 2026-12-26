@@ -6,8 +6,23 @@ on:
       - 'v*'
 
 jobs:
+  verify-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify tag and manifest versions
+        run: node scripts/check-version.mjs
+
   build-windows:
     runs-on: windows-latest
+    needs: verify-version
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,6 +92,7 @@ jobs:
 
   build-macos:
     runs-on: macos-15-intel
+    needs: verify-version
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -128,6 +144,7 @@ jobs:
 
   build-android:
     runs-on: ubuntu-latest
+    needs: verify-version
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -176,6 +193,7 @@ jobs:
 
   build-linux:
     runs-on: ubuntu-latest
+    needs: verify-version
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -218,8 +236,10 @@ jobs:
           # refuses to package an AppDir that other users cannot read.
           chmod -R a+rX "$WORK/squashfs-root"
           chmod a+rx "$WORK/squashfs-root/AppRun"
-          curl -fsSL -o "${RUNNER_TEMP}/appimagetool" \
-            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+          APPIMAGETOOL_SHA256="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+          curl -fsSL -o "${RUNNER_TEMP}/appimagetool" "$APPIMAGETOOL_URL"
+          echo "${APPIMAGETOOL_SHA256}  ${RUNNER_TEMP}/appimagetool" | sha256sum -c -
           chmod +x "${RUNNER_TEMP}/appimagetool"
           UPDATE_INFO="gh-releases-zsync|TheGreatAzizi|Pulse-Download-Manager|latest|Pulse-*-x86_64.AppImage.zsync"
           ARCH=x86_64 "${RUNNER_TEMP}/appimagetool" --appimage-extract-and-run \

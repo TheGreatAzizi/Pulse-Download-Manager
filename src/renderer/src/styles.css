@@ -234,6 +234,28 @@ html[lang='fa'] textarea {
   animation: fade-in 0.15s ease-out;
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-rise {
+  animation: rise-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade,
+  .anim-rise {
+    animation: none;
+  }
+}
+
 /* ---------- base controls ---------- */
 
 button,
@@ -263,7 +285,8 @@ textarea:disabled {
   outline-offset: 2px;
 }
 
-.field {
+.field,
+.input {
   background: var(--c-elev);
   border: 1px solid var(--c-line2);
   border-radius: 0.5rem;
@@ -273,13 +296,16 @@ textarea:disabled {
 }
 
 .field:focus,
-.field:focus-visible {
+.field:focus-visible,
+.input:focus,
+.input:focus-visible {
   border-color: color-mix(in srgb, var(--c-brand) 70%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-brand) 22%, transparent);
   outline: none;
 }
 
-.field::placeholder {
+.field::placeholder,
+.input::placeholder {
   color: var(--c-faint);
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
@@ -603,7 +604,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
         if (loading) Text(stringResource(R.string.loading))
         if (!error.isNullOrBlank()) Text(error ?: "", color = MaterialTheme.colorScheme.error)
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(episodes, key = { it.audioUrl }) { episode ->
+            itemsIndexed(episodes, key = { index, episode -> "${episode.audioUrl}#$index" }) { _, episode ->
                 val isCurrent = playing.url == episode.audioUrl
                 PulseGlassCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -670,7 +671,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                     Text(stringResource(R.string.loading))
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                        items(chaptersData, key = { it.startSec }) { chapter ->
+                        itemsIndexed(chaptersData, key = { index, chapter -> "${chapter.startSec}#$index" }) { _, chapter ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -707,7 +708,7 @@ private fun PodcastEpisodesScreen(show: PodcastShow, onBack: () -> Unit) {
                     Text(stringResource(R.string.loading))
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                        items(transcriptData, key = { it.startSec }) { cue ->
+                        itemsIndexed(transcriptData, key = { index, cue -> "${cue.startSec}#$index" }) { _, cue ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

@@ -1,8 +1,30 @@
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Pulse browser extension public key is not a secret"
-regexes = [
-  '''MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/=]+'''
-]
+# The extension signing key in manifest.json is a public key, not a secret.
+# Scope the exception to generic-api-key, to that exact key, and to the one
+# manifest path (condition AND) so other keys or files are still scanned.
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Pulse browser extension public key in manifest.json is not a secret"
+  condition = "AND"
+  paths = [
+    '''(^|/)extension/manifest\.json$''',
+  ]
+  regexes = [
+    '''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwjHHuDKjQugB1XFRmKKAMolB67Od\+sA/2bEDnkmC9b8DHUPWZtStkyKXMJMb0/nefCt1Exhdp91GzQJq9VDJeaLPAhLUaPVjVrOELCmnMMPyjteVYd8I\+URVgcpm7fTTyazhYn/ONyIwpiSuRQnZx6abkz1Vr1F/UP4xvF9KTQ7lsSSHn5Ve4yM3LDz52Nco86gAjyRFJ6HKkpAS6Zjn26PXCRqLGLMnPQ3hxgL87vXsuzhFhqkZ9/8\+asRVfENhpMZ\+mrhviPV06l7q1LcwD6d/lt9SiQNPOgTjMwj50RByGOgMNKCyUqZdM4DYDopM1M1LdWZ3NjmDiLhpCQtzwIDAQAB$''',
+  ]
+
+  # Local build outputs (gitignored) embed the same public key in compiled form.
+  [[rules.allowlists]]
+  description = "Compiled bundles embedding the public extension key"
+  condition = "AND"
+  paths = [
+    '''^out/''',
+    '''^dist/''',
+  ]
+  regexes = [
+    '''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwjHHuDKjQugB1XFRmKKAMolB67Od\+sA/2bEDnkmC9b8DHUPWZtStkyKXMJMb0/nefCt1Exhdp91GzQJq9VDJeaLPAhLUaPVjVrOELCmnMMPyjteVYd8I\+URVgcpm7fTTyazhYn/ONyIwpiSuRQnZx6abkz1Vr1F/UP4xvF9KTQ7lsSSHn5Ve4yM3LDz52Nco86gAjyRFJ6HKkpAS6Zjn26PXCRqLGLMnPQ3hxgL87vXsuzhFhqkZ9/8\+asRVfENhpMZ\+mrhviPV06l7q1LcwD6d/lt9SiQNPOgTjMwj50RByGOgMNKCyUqZdM4DYDopM1M1LdWZ3NjmDiLhpCQtzwIDAQAB$''',
+  ]

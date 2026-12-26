@@ -207,21 +207,24 @@ export function SettingsModal(): React.JSX.Element {
     }
   }
 
-  const loadDiagnostics = async (): Promise<void> => {
+  const loadDiagnostics = async (): Promise<string | null> => {
     setDiagnosticsLoading(true)
     try {
       const data = await window.pulse.diagnostics()
-      setDiagnosticText(JSON.stringify({ ...data, generatedAt: new Date().toISOString() }, null, 2))
+      const text = JSON.stringify({ ...data, generatedAt: new Date().toISOString() }, null, 2)
+      setDiagnosticText(text)
+      return text
     } catch {
       pushToast('error', t.settings.tools.diagnosticsFailed)
+      return null
     } finally {
       setDiagnosticsLoading(false)
     }
   }
 
   const copyDiagnostics = async (): Promise<void> => {
-    if (!diagnosticText) await loadDiagnostics()
-    const text = diagnosticText || '{}'
+    const text = diagnosticText || (await loadDiagnostics())
+    if (!text) return
     await window.pulse.writeClipboard(text)
     pushToast('success', t.settings.tools.diagnosticsCopied)
   }
@@ -864,7 +867,7 @@ export function SettingsModal(): React.JSX.Element {
                   </div>)}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => setRssFeeds((items) => [...items, { id: crypto.randomUUID(), url: '', enabled: true, intervalMinutes: 15, knownItems: [], autoDownload: true }])}>{t.settings.tools.rssAdd}</button>
-                    <button type="button" className="btn btn-soft h-8 px-2 text-[10px]" onClick={async () => { await window.pulse.updateTorrentRss(rssFeeds); pushToast('success', t.settings.tools.rssSaved) }}>{t.settings.tools.rssSave}</button>
+                    <button type="button" className="btn btn-soft h-8 px-2 text-[10px]" onClick={() => { set('torrentRssFeeds', rssFeeds); pushToast('success', t.settings.tools.rssSaved) }}>{t.settings.tools.rssSave}</button>
                   </div>
                 </div>
               </Group>
@@ -1116,7 +1119,17 @@ export function SettingsModal(): React.JSX.Element {
                   <button type="button" className="btn btn-ghost h-8 px-3 text-[11px]" onClick={async () => {
                     try {
                       const imported = await window.pulse.importSettings()
-                      if (imported) { patchSettings(imported); setDraft({}); pushToast('success', t.settings.tools.settingsImported) }
+                      if (imported) {
+                        setDraft((prev) => ({ ...prev, ...imported }))
+                        if (imported.torrentRssFeeds) setRssFeeds(imported.torrentRssFeeds)
+                        if (imported.globalSpeedLimit !== undefined) {
+                          setCustomLimit(imported.globalSpeedLimit ? String(+(imported.globalSpeedLimit / (1024 * 1024)).toFixed(2)) : '')
+                        }
+                        if (imported.monthlyDownloadLimit !== undefined) {
+                          setMonthlyQuota(imported.monthlyDownloadLimit ? String(+(imported.monthlyDownloadLimit / (1024 * 1024 * 1024)).toFixed(2)) : '')
+                        }
+                        pushToast('info', t.settings.tools.settingsImported)
+                      }
                     } catch { pushToast('error', t.settings.tools.settingsImportHint) }
                   }}><FolderOpen size={12} />{t.settings.tools.importSettings}</button>
                 </div>

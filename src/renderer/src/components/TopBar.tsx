@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react'
 import { useApp, type ViewId } from '../state'
+import { shareCopy } from '../shareI18n'
 import { cn } from '../lib/format'
 
 const LIMITS: Array<{ value: number; label: string }> = [
@@ -86,12 +87,26 @@ export function TopBar(): React.JSX.Element {
       <div className="min-w-0">
         <h1 className="truncate text-[17px] font-bold tracking-tight">{titles[view]}</h1>
         <p className="truncate text-[10.5px] text-muted">
-          {view === 'github' ? t.github.subtitle : view === 'manga' ? t.manga.subtitle : view === 'podcast' ? t.podcast.subtitle : view === 'nyaa' ? t.nyaa.note : view === 'usage' ? t.usage.subtitle : view === 'os' ? t.os.subtitle : `${tasks.length} ${t.stats.tasks}`}
+          {view === 'github'
+            ? t.github.subtitle
+            : view === 'manga'
+              ? t.manga.subtitle
+              : view === 'podcast'
+                ? t.podcast.subtitle
+                : view === 'nyaa'
+                  ? t.nyaa.note
+                  : view === 'usage'
+                    ? t.usage.subtitle
+                    : view === 'os'
+                      ? t.os.subtitle
+                      : view === 'share'
+                        ? shareCopy[lang].subtitle
+                        : `${tasks.length} ${t.stats.tasks}`}
         </p>
       </div>
 
       <div className="ms-auto flex items-center gap-2">
-        {view !== 'github' && view !== 'manga' && view !== 'podcast' && view !== 'nyaa' && view !== 'usage' && view !== 'os' ? (
+        {view !== 'github' && view !== 'manga' && view !== 'podcast' && view !== 'nyaa' && view !== 'usage' && view !== 'os' && view !== 'share' ? (
           <div className="relative hidden md:block">
             <Search
               size={14}

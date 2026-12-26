@@ -10,11 +10,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val sharedLink = mutableStateOf<SharedLink?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(PulseLocale.wrap(newBase))
@@ -24,16 +26,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestNotificationPermission()
-        val shared = sharedUrl(intent)
+        sharedLink.value = sharedUrl(intent)?.let { SharedLink(it) }
         setContent {
-            PulseRoot(sharedUrl = shared)
+            PulseRoot(sharedLink = sharedLink.value)
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        recreate()
+        val links = sharedUrl(intent) ?: return
+        sharedLink.value = SharedLink(links)
     }
 
     private fun sharedUrl(intent: Intent?): String? {

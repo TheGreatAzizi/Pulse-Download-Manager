@@ -213,8 +213,10 @@ fun PulseTheme(dark: Boolean, content: @Composable () -> Unit) {
 
 private enum class TaskFilter { ALL, ACTIVE, COMPLETED, FAILED }
 
+data class SharedLink(val urls: String, val nonce: Long = System.nanoTime())
+
 @Composable
-fun PulseRoot(sharedUrl: String?) {
+fun PulseRoot(sharedLink: SharedLink?) {
     val context = LocalContext.current
     var themePref by remember { mutableStateOf(Prefs.theme(context)) }
     val dark = when (themePref) {
@@ -226,8 +228,8 @@ fun PulseRoot(sharedUrl: String?) {
         val tasks by DownloadEngine.tasks.collectAsState()
         var section by remember { mutableStateOf("downloads") }
         var settingsOpen by remember { mutableStateOf(false) }
-        var showAdd by remember { mutableStateOf(sharedUrl != null) }
-        var initialUrl by remember { mutableStateOf(sharedUrl ?: "") }
+        var showAdd by remember { mutableStateOf(sharedLink != null) }
+        var initialUrl by remember { mutableStateOf(sharedLink?.urls ?: "") }
         var selectedId by remember { mutableStateOf<String?>(null) }
         var deleteId by remember { mutableStateOf<String?>(null) }
 
@@ -239,11 +241,10 @@ fun PulseRoot(sharedUrl: String?) {
         }
 
         // Re-open the add dialog when a new share intent arrives.
-        LaunchedEffect(sharedUrl) {
-            if (sharedUrl != null) {
-                initialUrl = sharedUrl
-                showAdd = true
-            }
+        LaunchedEffect(sharedLink) {
+            val link = sharedLink ?: return@LaunchedEffect
+            initialUrl = link.urls
+            showAdd = true
         }
 
         // Automatic update check from GitHub (once a day), like desktop.
@@ -1325,14 +1326,15 @@ private fun SettingsScreen(
                 valueRange = 0f..30f,
                 steps = 29
             )
-            val ytVersion = remember {
-                try {
-                    com.yausername.youtubedl_android.YoutubeDL.getInstance().version(context)
-                } catch (_: Exception) {
-                    null
+            val ytUpdate by com.pulse.downloadmanager.engine.YoutubeEngine.updateState.collectAsState()
+            val ytVersion by androidx.compose.runtime.produceState<String?>(
+                initialValue = ytUpdate.currentVersion,
+                key1 = ytUpdate.currentVersion
+            ) {
+                value = ytUpdate.currentVersion ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.pulse.downloadmanager.engine.YoutubeEngine.currentYtDlpVersion()
                 }
             }
-            val ytUpdate by com.pulse.downloadmanager.engine.YoutubeEngine.updateState.collectAsState()
             Text(
                 "${stringResource(R.string.ytdlp_current)}: ${ytUpdate.currentVersion ?: ytVersion ?: "—"}",
                 style = MaterialTheme.typography.bodyMedium
@@ -1418,7 +1420,7 @@ private fun SettingsScreen(
                 } else {
                     Button(onClick = {
                         scope.launch { Updater.download(context) }
-                    }) { Text(stringResource(R.string.update_downloading)) }
+                    }) { Text(stringResource(R.string.download_update)) }
                 }
             }
             Spacer(Modifier.height(4.dp))

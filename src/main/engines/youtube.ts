@@ -89,6 +89,8 @@ function friendlyYoutubeError(raw: string): string {
   return text
 }
 
+const MAX_CAPTURE_BYTES = 8_000_000
+
 function runCapture(
   cmd: string,
   args: string[],
@@ -98,14 +100,15 @@ function runCapture(
   return new Promise((resolve) => {
     let stdout = ''
     let stderr = ''
+    let overflow = false
     let child: ChildProcess
     try {
       child = spawn(cmd, args, {
         windowsHide: true,
         ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {})
       })
-    } catch {
-      resolve({ code: -1, stdout: '', stderr: 'spawn failed' })
+    } catch (err) {
+      resolve({ code: -1, stdout: '', stderr: `spawn failed: ${(err as Error).message}` })
       return
     }
     const timer = setTimeout(() => {
@@ -116,11 +119,22 @@ function runCapture(
       }
     }, timeout)
     child.stdout?.on('data', (d) => {
+      if (overflow) return
       stdout += d.toString()
-      if (stdout.length > 8_000_000) stdout = stdout.slice(-1_000_000)
+      if (stdout.length > MAX_CAPTURE_BYTES) {
+        overflow = true
+        stdout = ''
+        stderr += `\nyt-dlp output exceeded the ${Math.round(MAX_CAPTURE_BYTES / 1_000_000)} MB limit.`
+        try {
+          child.kill()
+        } catch {
+          /* ignore */
+        }
+      }
     })
     child.stderr?.on('data', (d) => {
       stderr += d.toString()
+      if (stderr.length > 512_000) stderr = stderr.slice(-256_000)
     })
     child.on('error', (err) => {
       clearTimeout(timer)
@@ -128,7 +142,7 @@ function runCapture(
     })
     child.on('close', (code) => {
       clearTimeout(timer)
-      resolve({ code, stdout, stderr })
+      resolve({ code: overflow ? -1 : code, stdout, stderr })
     })
   })
 }
@@ -392,7 +406,11 @@ export class YoutubeEngine {
     try {
       const dir = join(app.getPath('userData'), 'cookies')
       await fs.mkdir(dir, { recursive: true })
-      const path = join(dir, fileName.replace(/[^a-zA-Z0-9._-]/g, '_'))
+      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      const path = join(
+        dir,
+        `${stamp}-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      )
       await fs.writeFile(path, text, 'utf8')
       return path
     } catch {
@@ -547,7 +565,7 @@ export class YoutubeEngine {
       url
     ]
     const res = await runCapture(bin.cmd, args, 90_000, js.env)
-    if (tempCookieFile) void fs.unlink(tempCookieFile).catch(() => undefined)
+    if (tempCookieFile) await fs.unlink(tempCookieFile).catch(() => undefined)
     if (res.code !== 0 || !res.stdout.trim()) {
       const tail = res.stderr.trim().split('\n').filter(Boolean).slice(-3).join(' ')
       throw new Error(friendlyYoutubeError(tail) || 'yt-dlp could not read this URL')
@@ -788,7 +806,10 @@ export class YoutubeEngine {
       task.youtube?.formatId ||
       task.youtube?.quality ||
       (task.youtube?.vod ? 'best' : 'bestvideo*+bestaudio/best')
-    if (opts.audioOnly) selector = 'bestaudio/best'
+    if (opts.audioOnly) {
+      const explicit = task.youtube?.audioOnly ? task.youtube?.formatId?.trim() : undefined
+      selector = explicit || 'bestaudio/best'
+    }
     if (!ffmpeg && selector.includes('+')) {
       // Without ffmpeg yt-dlp cannot merge separate video/audio streams.
       selector = 'best[ext=mp4]/best'
@@ -829,14 +850,19 @@ export class YoutubeEngine {
     if (process.platform === 'win32') args.push('--windows-filenames')
     if (ffmpeg) args.push('--ffmpeg-location', ffmpeg)
     if (settings.globalSpeedLimit > 0) {
-      args.push('--limit-rate', `${Math.round(settings.globalSpeedLimit / 1024)}K`)
+      args.push(
+        '--limit-rate',
+        `${Math.max(1, Math.ceil(settings.globalSpeedLimit / 1024))}K`
+      )
     }
     if (opts.audioOnly && ffmpeg) {
       args.push('--extract-audio', '--audio-format', opts.extractAudio ? 'mp3' : 'm4a')
       if (opts.extractAudio) args.push('--audio-quality', '0')
     }
     if (opts.subtitles && ffmpeg) {
-      args.push('--write-subs', '--embed-subs', '--sub-langs', 'en.*,fa.*,fa')
+      const uiLang = settings.language || 'en'
+      const subtitleLangs = [...new Set([`${uiLang}.*`, uiLang, 'en.*', 'en'])].join(',')
+      args.push('--write-subs', '--embed-subs', '--sub-langs', subtitleLangs)
     }
     if (opts.thumbnail && ffmpeg) {
       args.push('--write-thumbnail', '--convert-thumbnails', 'jpg', '--embed-thumbnail')
@@ -848,25 +874,54 @@ export class YoutubeEngine {
 
     await new Promise<void>((resolve) => {
       const startedAt = Date.now()
-      const child = spawn(bin.cmd, args, {
-        windowsHide: true,
-        env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...js.env }
-      })
+      let child: ChildProcess
+      try {
+        child = spawn(bin.cmd, args, {
+          windowsHide: true,
+          env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...js.env }
+        })
+      } catch (err) {
+        if (cookieSelection.file) {
+          void fs.unlink(cookieSelection.file).catch(() => undefined)
+        }
+        handle.patch({
+          status: 'error',
+          error: `Could not start yt-dlp: ${(err as Error).message}`,
+          speed: 0,
+          eta: 0,
+          connections: 0
+        })
+        resolve()
+        return
+      }
       this.childs.set(task.id, child)
       let stdout = ''
       let stderr = ''
       let lastEmit = 0
       let lastSize = 0
+      let trackedOutput = ''
 
       let finished = false
+      let abortEscalate: NodeJS.Timeout | null = null
+      let abortFallback: NodeJS.Timeout | null = null
+      let abortListener: (() => void) | null = null
+      const clearAbortTimers = (): void => {
+        if (abortEscalate) clearTimeout(abortEscalate)
+        if (abortFallback) clearTimeout(abortFallback)
+        abortEscalate = null
+        abortFallback = null
+      }
       const finish = (fn: () => void): void => {
         if (finished) return
         finished = true
-        this.childs.delete(task.id)
+        clearAbortTimers()
+        if (abortListener) handle.signal.removeEventListener('abort', abortListener)
+        const isCurrent = this.childs.get(task.id) === child
+        if (isCurrent) this.childs.delete(task.id)
         if (cookieSelection.file) {
           void fs.unlink(cookieSelection.file).catch(() => undefined)
         }
-        fn()
+        if (isCurrent) fn()
         resolve()
       }
 
@@ -893,13 +948,26 @@ export class YoutubeEngine {
         }
         if (line.startsWith('[download] Destination:')) {
           const p = line.replace('[download] Destination:', '').trim()
-          if (p) handle.patch({ filePath: p, fileName: p.split(/[\\/]/).pop() })
+          if (p) {
+            trackedOutput = p
+            handle.patch({ filePath: p, fileName: p.split(/[\\/]/).pop() })
+          }
           return
         }
         if (line.startsWith('[Merger] Merging formats into')) {
           const m = /"(.*)"/.exec(line)
           if (m) {
+            trackedOutput = m[1]
             handle.patch({ filePath: m[1], fileName: m[1].split(/[\\/]/).pop() })
+          }
+          return
+        }
+        const already = /^\[download\] (.+) has already been downloaded/.exec(line)
+        if (already) {
+          const p = already[1].trim()
+          if (p) {
+            trackedOutput = p
+            handle.patch({ filePath: p, fileName: p.split(/[\\/]/).pop() })
           }
         }
       }
@@ -933,7 +1001,18 @@ export class YoutubeEngine {
           return
         }
         if (code === 0) {
-          const found = await this.findOutput(task.dir, task.youtube?.videoId || '', startedAt)
+          const found = await this.findOutput(
+            task.dir,
+            task.youtube?.videoId || '',
+            startedAt,
+            trackedOutput
+          )
+          if (handle.signal.aborted) {
+            finish(() => {
+              handle.patch({ status: 'paused', speed: 0, eta: 0, connections: 0 })
+            })
+            return
+          }
           let finalSize = lastSize
           if (found) {
             try {
@@ -951,8 +1030,12 @@ export class YoutubeEngine {
               speed: 0,
               eta: 0,
               connections: 0,
-              filePath: found || task.filePath,
-              fileName: found ? found.split(/[\\/]/).pop() : task.fileName
+              filePath: found || trackedOutput || task.filePath,
+              fileName: found
+                ? found.split(/[\\/]/).pop()
+                : trackedOutput
+                  ? trackedOutput.split(/[\\/]/).pop()
+                  : task.fileName
             })
           })
           return
@@ -973,20 +1056,39 @@ export class YoutubeEngine {
           })
         })
       })
-      handle.signal.addEventListener(
-        'abort',
-        () => {
-          killTree(child)
-          setTimeout(() => {
-            finish(() => handle.patch({ status: 'paused', speed: 0, eta: 0, connections: 0 }))
-          }, 400)
-        },
-        { once: true }
-      )
+      abortListener = (): void => {
+        if (finished) return
+        killTree(child)
+        abortEscalate = setTimeout(() => {
+          try {
+            if (process.platform === 'win32') killTree(child)
+            else child.kill('SIGKILL')
+          } catch {
+            /* ignore */
+          }
+        }, 1200)
+        abortFallback = setTimeout(() => {
+          finish(() => handle.patch({ status: 'paused', speed: 0, eta: 0, connections: 0 }))
+        }, 5000)
+      }
+      if (handle.signal.aborted) abortListener()
+      else handle.signal.addEventListener('abort', abortListener, { once: true })
     })
   }
 
-  private async findOutput(dir: string, videoId: string, since = 0): Promise<string | null> {
+  private async findOutput(
+    dir: string,
+    videoId: string,
+    since = 0,
+    tracked?: string
+  ): Promise<string | null> {
+    if (tracked) {
+      const trackedPath = isAbsolute(tracked) ? tracked : resolvePath(dir, tracked)
+      if (!/\.(part|ytdl|pulse-part)$/i.test(trackedPath)) {
+        const stat = await fs.stat(trackedPath).catch(() => null)
+        if (stat && stat.isFile()) return trackedPath
+      }
+    }
     try {
       const entries = await fs.readdir(dir)
       const candidates = entries
@@ -1002,9 +1104,9 @@ export class YoutubeEngine {
         st: Stats
       }>
       if (!files.length) return null
-      // Prefer files touched by this run; fall back to the biggest match.
-      const fresh = since ? files.filter((f) => Number(f.st.mtimeMs) >= since - 60_000) : files
-      const pool = fresh.length ? fresh : files
+      // Only accept files touched by this run; never fall back to a stale file.
+      const pool = since > 0 ? files.filter((f) => Number(f.st.mtimeMs) >= since - 60_000) : files
+      if (!pool.length) return null
       pool.sort((a, b) => Number(b.st.size) - Number(a.st.size))
       return join(dir, pool[0].c)
     } catch {
@@ -1057,15 +1159,29 @@ export class YoutubeEngine {
     }
     const dir = join(app.getPath('userData'), 'bin')
     await fs.mkdir(dir, { recursive: true })
-    const exe = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'
+    let exe = 'yt-dlp'
+    let asset = 'yt-dlp'
+    if (process.platform === 'win32') {
+      exe = 'yt-dlp.exe'
+      asset = process.arch === 'ia32' ? 'yt-dlp_x86.exe' : 'yt-dlp.exe'
+    } else if (process.platform === 'darwin') {
+      // The universal macOS build; the generic Linux ELF cannot run on macOS.
+      asset = 'yt-dlp_macos'
+    } else if (process.platform === 'linux') {
+      asset =
+        process.arch === 'arm64'
+          ? 'yt-dlp_linux_aarch64'
+          : process.arch === 'arm'
+            ? 'yt-dlp_linux_armv7l'
+            : 'yt-dlp_linux'
+    } else {
+      return {
+        ok: false,
+        message: `Automatic yt-dlp install is not supported on ${process.platform}.`
+      }
+    }
     // Linux releases ship a standalone build. The plain "yt-dlp" asset is a
     // Python zipapp and needs an interpreter that clean machines may not have.
-    const asset =
-      process.platform === 'win32'
-        ? 'yt-dlp.exe'
-        : process.arch === 'arm64'
-          ? 'yt-dlp_linux_aarch64'
-          : 'yt-dlp_linux'
     const target = join(dir, exe)
     const temp = `${target}.download`
     const url = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}`

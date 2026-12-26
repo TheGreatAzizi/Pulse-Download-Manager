@@ -34,6 +34,12 @@ data class TaskItem(
     /** Sub-folder under the save location, e.g. Podcasts/<show>. */
     var subFolder: String = "",
     var fileName: String,
+    /** Metadata used to rebuild Manhwa chapter downloads after a restart. */
+    var manhwaSlug: String = "",
+    var manhwaSourceId: String? = null,
+    var manhwaTitle: String = "",
+    var manhwaChapterKey: String = "",
+    var manhwaChapterName: String = "",
     var size: Long = -1L,
     var downloaded: Long = 0L,
     var speed: Long = 0L,

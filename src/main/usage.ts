@@ -160,6 +160,7 @@ export class UsageStore {
   private taskIndex = new Map<string, UsageTaskRecord>()
   private timer: NodeJS.Timeout | null = null
   private dirty = false
+  private version = 0
   private writeChain: Promise<void> = Promise.resolve()
   private lastPrune = 0
 
@@ -256,6 +257,7 @@ export class UsageStore {
     if (at > task.lastAt) task.lastAt = at
 
     this.prune(at)
+    this.version++
     this.dirty = true
     this.scheduleSave()
   }
@@ -282,6 +284,7 @@ export class UsageStore {
     this.hourIndex.clear()
     this.taskIndex.clear()
     this.lastPrune = 0
+    this.version++
     this.dirty = true
     await this.flush()
     return this.snapshot()
@@ -331,6 +334,7 @@ export class UsageStore {
     }
     if (!this.dirty) return this.writeChain
     this.dirty = false
+    const version = this.version
     const payload = JSON.stringify({ version: 1, hours: this.hours, tasks: this.tasks })
     this.writeChain = this.writeChain.then(async () => {
       try {
@@ -340,7 +344,10 @@ export class UsageStore {
         await fs.rename(tmp, this.file)
       } catch (err) {
         console.error('[usage] save failed', err)
-        this.dirty = true
+        if (this.version === version) {
+          this.dirty = true
+          this.scheduleSave()
+        }
       }
     })
     return this.writeChain

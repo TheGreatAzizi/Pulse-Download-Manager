@@ -446,7 +446,13 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = dir
-  }, [lang, dir])
+    try {
+      localStorage.setItem('pulse.lang', lang)
+      localStorage.setItem('pulse.theme', settings.theme)
+    } catch {
+      // Storage can be unavailable in hardened environments; it only prevents startup flash.
+    }
+  }, [lang, dir, settings.theme])
 
   useEffect(() => {
     if (!queueFilter) return

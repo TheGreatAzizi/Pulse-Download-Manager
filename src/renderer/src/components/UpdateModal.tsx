@@ -142,6 +142,7 @@ export function UpdateModal(): React.JSX.Element {
             onClick={() =>
               updateInfo?.releaseUrl && void window.pulse.openExternal(updateInfo.releaseUrl)
             }
+            disabled={!updateInfo?.releaseUrl}
             className="btn btn-ghost h-9 px-3 text-[11px]"
           >
             <ExternalLink size={13} />

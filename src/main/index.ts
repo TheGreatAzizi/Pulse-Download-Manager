@@ -94,6 +94,9 @@ function appIconPath(): string {
 }
 
 function createWindow(): void {
+  const darkTheme =
+    store?.settings.theme === 'dark' ||
+    (store?.settings.theme !== 'light' && nativeTheme.shouldUseDarkColors)
   mainWindow = new BrowserWindow({
     width: 1420,
     height: 900,
@@ -101,7 +104,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     frame: false,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0c12' : '#f4f6fb',
+    backgroundColor: darkTheme ? '#0a0c12' : '#f4f6fb',
     title: 'Pulse',
     icon: appIconPath(),
     autoHideMenuBar: true,
@@ -307,6 +310,8 @@ async function bootstrap(): Promise<void> {
   removeStaleElectronShortcut()
   createWindow()
   nativeTheme.on('updated', () => {
+    const theme = store?.settings.theme
+    if (theme !== 'system') return
     mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0a0c12' : '#f4f6fb')
   })
   createTray()

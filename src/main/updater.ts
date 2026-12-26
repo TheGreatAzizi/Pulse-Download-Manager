@@ -1,5 +1,5 @@
 import { app, shell } from 'electron'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, promises as fs } from 'node:fs'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { join } from 'node:path'
@@ -41,16 +41,50 @@ function pickAsset(assets: UpdateAsset[], version: string): UpdateAsset | null {
   const find = (name: string): UpdateAsset | null =>
     assets.find((asset) => asset.name === name) || null
   if (process.platform === 'win32') {
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+    const findSuffixed = (prefix: string): UpdateAsset | null =>
+      find(`${prefix}-${version}-${arch}.exe`) ||
+      assets.find(
+        (asset) => asset.name.startsWith(`${prefix}-`) && asset.name.endsWith(`-${arch}.exe`)
+      ) ||
+      null
     if (!isPortable()) {
-      const setup = find(`Pulse-Setup-${version}-x64.exe`)
+      const setup = findSuffixed('Pulse-Setup')
       if (setup) return setup
     }
-    return find(`Pulse-Portable-${version}-x64.exe`)
+    return findSuffixed('Pulse-Portable')
   }
   if (process.platform === 'linux') {
+    const arch =
+      process.arch === 'arm64' ? 'arm64' : process.arch === 'ia32' ? 'i386' : 'x86_64'
     return (
-      find(`Pulse-${version}-x86_64.AppImage`) ||
-      assets.find((asset) => asset.name.endsWith('.AppImage')) ||
+      find(`Pulse-${version}-${arch}.AppImage`) ||
+      assets.find(
+        (asset) =>
+          asset.name.startsWith(`Pulse-${version}-`) &&
+          asset.name.endsWith(`-${arch}.AppImage`)
+      ) ||
+      assets.find(
+        (asset) => asset.name.startsWith('Pulse-') && asset.name.endsWith(`-${arch}.AppImage`)
+      ) ||
+      null
+    )
+  }
+  if (process.platform === 'darwin') {
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+    return (
+      find(`Pulse-${version}-macos-${arch}.dmg`) ||
+      find(`Pulse-${version}-macos-universal.dmg`) ||
+      assets.find(
+        (asset) =>
+          asset.name.startsWith(`Pulse-${version}-macos-`) && asset.name.endsWith('.dmg')
+      ) ||
+      find(`Pulse-${version}-macos-${arch}.zip`) ||
+      find(`Pulse-${version}-macos-universal.zip`) ||
+      assets.find(
+        (asset) =>
+          asset.name.startsWith(`Pulse-${version}-macos-`) && asset.name.endsWith('.zip')
+      ) ||
       null
     )
   }
@@ -120,10 +154,14 @@ export async function download(
   }
   try {
     const target = join(app.getPath('downloads'), asset.name)
+    const tmp = `${target}.download`
     const res = await proxiedFetch(asset.url, {
       headers: { 'User-Agent': `Pulse/${info.current}`, Accept: 'application/octet-stream' }
     })
-    if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}).`)
+    if (!res.ok || !res.body) {
+      await res.body?.cancel().catch(() => undefined)
+      throw new Error(`Download failed (HTTP ${res.status}).`)
+    }
 
     const total = Number(res.headers.get('content-length')) || asset.size || 0
     let received = 0
@@ -140,7 +178,14 @@ export async function download(
       }
     })
     const source = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
-    await pipeline(source, counter, createWriteStream(target))
+    try {
+      await pipeline(source, counter, createWriteStream(tmp))
+      await fs.rm(target, { force: true })
+      await fs.rename(tmp, target)
+    } catch (err) {
+      await fs.rm(tmp, { force: true }).catch(() => undefined)
+      throw err
+    }
     onProgress(received, total || received)
 
     downloadedPath = target

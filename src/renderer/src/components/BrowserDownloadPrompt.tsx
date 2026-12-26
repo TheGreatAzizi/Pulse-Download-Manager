@@ -104,6 +104,9 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
     }
   }
 
+  const runRef = useRef(run)
+  runRef.current = run
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
@@ -111,11 +114,11 @@ export function BrowserPromptWindow(): React.JSX.Element | null {
         setPickingQueue(false)
         return
       }
-      void run('later')
+      void runRef.current('later')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [pickingQueue])
 
   if (!settings) {
     return <div className="h-screen w-screen bg-panel" />

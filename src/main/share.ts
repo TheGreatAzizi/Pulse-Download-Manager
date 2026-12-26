@@ -58,12 +58,15 @@ interface Session {
   files: ShareFileMeta[]
   dir: string
   received: number
+  doneBytes: number
+  completed: Set<string>
   canceled: boolean
   firstPath?: string
 }
 
 interface SendHandle {
   canceled: boolean
+  cancelSent?: boolean
   req?: http.ClientRequest
   stream?: ReturnType<typeof createReadStream>
   sessionId?: string
@@ -269,6 +272,9 @@ export class PulseShare {
   private history: ShareTransfer[] = []
   private sessions = new Map<string, Session>()
   private sendHandles = new Map<string, SendHandle>()
+  private receiveLock: Promise<void> = Promise.resolve()
+  private persistDirty = false
+  private persistSaving = false
   private server: http.Server | null = null
   private udp: dgram.Socket | null = null
   private announceTimer: NodeJS.Timeout | null = null
@@ -319,19 +325,56 @@ export class PulseShare {
   }
 
   private savePersist(): void {
-    const payload = {
-      alias: this.alias,
-      fingerprint: this.fingerprint,
-      history: this.history.slice(0, 50)
-    }
+    this.persistDirty = true
+    if (this.persistSaving) return
+    this.persistSaving = true
     void (async () => {
       try {
-        await fs.mkdir(this.opts.dir, { recursive: true })
-        await fs.writeFile(this.persistFile(), JSON.stringify(payload, null, 2), 'utf8')
-      } catch {
-        /* best effort */
+        while (this.persistDirty) {
+          this.persistDirty = false
+          const payload = JSON.stringify(
+            {
+              alias: this.alias,
+              fingerprint: this.fingerprint,
+              history: this.history.slice(0, 50)
+            },
+            null,
+            2
+          )
+          try {
+            await fs.mkdir(this.opts.dir, { recursive: true })
+            const file = this.persistFile()
+            const tmp = `${file}.tmp`
+            await fs.writeFile(tmp, payload, 'utf8')
+            await fs.rename(tmp, file)
+          } catch {
+            /* best effort */
+          }
+        }
+      } finally {
+        this.persistSaving = false
       }
     })()
+  }
+
+  private withReceiveLock<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.receiveLock.then(fn, fn)
+    this.receiveLock = run.then(
+      () => undefined,
+      () => undefined
+    )
+    return run
+  }
+
+  private sendRemoteCancel(handle: SendHandle): void {
+    if (handle.cancelSent || !handle.sessionId || !handle.baseUrl) return
+    handle.cancelSent = true
+    void httpRequestJson(
+      'POST',
+      `${handle.baseUrl}/api/localsend/v2/cancel?sessionId=${encodeURIComponent(handle.sessionId)}`,
+      undefined,
+      3000
+    ).catch(() => undefined)
   }
 
   private info(): Record<string, unknown> {
@@ -673,17 +716,21 @@ export class PulseShare {
     const filesObj = (body.files || {}) as Record<string, any>
     const files: ShareFileMeta[] = Object.values(filesObj)
       .filter((f) => f && typeof f === 'object')
-      .map((f: any) => ({
-        id: String(f.id || ''),
-        fileName: sanitizeFileName(String(f.fileName || 'file')),
-        size: typeof f.size === 'number' ? f.size : 0,
-        fileType: typeof f.fileType === 'string' ? f.fileType : 'application/octet-stream',
-        sha256: typeof f.sha256 === 'string' ? f.sha256.toLowerCase() : null,
-        modified: typeof f.metadata?.modified === 'string' ? f.metadata.modified : null
-      }))
-      .filter((f) => f.id && f.size >= 0)
+      .map((f: any) => {
+        const size = typeof f.size === 'number' ? f.size : Number.NaN
+        return {
+          id: String(f.id || ''),
+          fileName: sanitizeFileName(String(f.fileName || 'file')),
+          size: Number.isFinite(size) && size >= 0 ? Math.floor(size) : Number.NaN,
+          fileType: typeof f.fileType === 'string' ? f.fileType : 'application/octet-stream',
+          sha256: typeof f.sha256 === 'string' ? f.sha256.toLowerCase() : null,
+          modified: typeof f.metadata?.modified === 'string' ? f.metadata.modified : null
+        }
+      })
+      .filter((f) => f.id && Number.isFinite(f.size) && f.size >= 0)
+    const totalSize = files.reduce((sum, f) => sum + f.size, 0)
     const fingerprint = typeof info.fingerprint === 'string' ? info.fingerprint : ''
-    if (!files.length || !fingerprint || fingerprint === this.fingerprint) {
+    if (!files.length || !Number.isFinite(totalSize) || !fingerprint || fingerprint === this.fingerprint) {
       sendEmpty(res, 400)
       return
     }
@@ -702,7 +749,7 @@ export class PulseShare {
       fromFingerprint: fingerprint,
       ip: remoteIp(req),
       files,
-      totalSize: files.reduce((sum, f) => sum + f.size, 0),
+      totalSize,
       receivedAt: Date.now()
     }
     const transfer: ShareTransfer = {
@@ -745,6 +792,8 @@ export class PulseShare {
       files,
       dir,
       received: 0,
+      doneBytes: 0,
+      completed: new Set(),
       canceled: false
     })
     transfer.status = 'transferring'
@@ -770,13 +819,15 @@ export class PulseShare {
       sendEmpty(res, 400)
       return
     }
+    if (session.completed.has(fileId)) {
+      sendEmpty(res, 409)
+      return
+    }
     const transfer = this.transfers.get(session.transferId)
-    const stagedPath = join(session.dir, sanitizeFileName(meta.fileName))
+    const fileIndex = Math.max(0, session.files.indexOf(meta))
+    const stagedPath = join(session.dir, `${fileIndex}-${randomUUID()}.part`)
     const hash = createHash('sha256')
     let received = 0
-    const baseDone = session.files
-      .slice(0, session.files.indexOf(meta))
-      .reduce((sum, f) => sum + f.size, 0)
     const counter = new Transform({
       transform(chunk: Buffer, _encoding, callback) {
         received += chunk.length
@@ -808,37 +859,62 @@ export class PulseShare {
       return
     }
 
-    const downloadsDir = this.opts.downloadsDir()
-    await fs.mkdir(downloadsDir, { recursive: true })
-    const finalPath = await uniquePath(downloadsDir, sanitizeFileName(meta.fileName))
     try {
-      await fs.rename(stagedPath, finalPath)
-    } catch {
-      await fs.copyFile(stagedPath, finalPath)
+      await this.withReceiveLock(async () => {
+        if (session.canceled) {
+          await fs.unlink(stagedPath).catch(() => undefined)
+          return
+        }
+        if (session.completed.has(fileId)) {
+          await fs.unlink(stagedPath).catch(() => undefined)
+          return
+        }
+        const downloadsDir = this.opts.downloadsDir()
+        await fs.mkdir(downloadsDir, { recursive: true })
+        const finalPath = await uniquePath(downloadsDir, sanitizeFileName(meta.fileName))
+        try {
+          await fs.rename(stagedPath, finalPath)
+        } catch {
+          await fs.copyFile(stagedPath, finalPath)
+          await fs.unlink(stagedPath).catch(() => undefined)
+        }
+        if (meta.modified) {
+          const when = new Date(meta.modified)
+          if (!Number.isNaN(when.getTime())) {
+            await fs.utimes(finalPath, when, when).catch(() => undefined)
+          }
+        }
+        session.completed.add(fileId)
+        session.received++
+        session.doneBytes += received
+        session.firstPath ||= finalPath
+        if (transfer) {
+          transfer.doneBytes = Math.min(transfer.totalSize, session.doneBytes)
+          transfer.localPath = session.firstPath
+          this.emit(true)
+          if (session.received >= session.tokens.size) {
+            this.sessions.delete(session.id)
+            void fs.rm(session.dir, { recursive: true, force: true }).catch(() => undefined)
+            transfer.doneBytes = transfer.totalSize
+            this.finishTransfer(transfer, 'completed')
+            this.opts.notify(
+              'success',
+              filesSummary(transfer.fileNames) + ` received from ${transfer.peerAlias}`
+            )
+          }
+        }
+      })
+    } catch (err) {
       await fs.unlink(stagedPath).catch(() => undefined)
-    }
-    if (meta.modified) {
-      const when = new Date(meta.modified)
-      if (!Number.isNaN(when.getTime())) {
-        await fs.utimes(finalPath, when, when).catch(() => undefined)
+      if (!session.canceled && transfer) {
+        this.finishTransfer(transfer, 'failed', (err as Error)?.message || 'Could not save received file')
       }
+      if (!res.headersSent) sendEmpty(res, 500)
+      return
     }
-    session.received++
-    session.firstPath ||= finalPath
-    if (transfer) {
-      transfer.doneBytes = Math.min(transfer.totalSize, baseDone + received)
-      transfer.localPath = session.firstPath
-      this.emit(true)
-      if (session.received >= session.tokens.size) {
-        this.sessions.delete(session.id)
-        void fs.rm(session.dir, { recursive: true, force: true }).catch(() => undefined)
-        transfer.doneBytes = transfer.totalSize
-        this.finishTransfer(transfer, 'completed')
-        this.opts.notify(
-          'success',
-          filesSummary(transfer.fileNames) + ` received from ${transfer.peerAlias}`
-        )
-      }
+    if (session.canceled) {
+      if (!res.headersSent) sendEmpty(res, 403)
+      return
     }
     sendEmpty(res, 200)
   }
@@ -908,7 +984,6 @@ export class PulseShare {
           handle.req = req
         }
       )
-      if (handle.canceled) throw new Error('Canceled')
       if (prepared.status === 403) {
         this.finishTransfer(transfer, 'rejected')
         return
@@ -920,6 +995,7 @@ export class PulseShare {
       const tokens = (prepared.json.files || {}) as Record<string, string>
       handle.sessionId = sessionId
       handle.baseUrl = base
+      if (handle.canceled) throw new Error('Canceled')
       transfer.status = 'transferring'
       this.emit(true)
 
@@ -938,14 +1014,7 @@ export class PulseShare {
       this.opts.notify('success', `${filesSummary(transfer.fileNames)} sent to ${device.alias}`)
     } catch (err) {
       const message = (err as Error)?.message || 'Send failed'
-      if (sessionId && handle.baseUrl) {
-        void httpRequestJson(
-          'POST',
-          `${handle.baseUrl}/api/localsend/v2/cancel?sessionId=${encodeURIComponent(sessionId)}`,
-          undefined,
-          3000
-        ).catch(() => undefined)
-      }
+      this.sendRemoteCancel(handle)
       if (handle.canceled || message === 'Canceled') {
         this.finishTransfer(transfer, 'canceled', 'Canceled')
       } else {
@@ -1028,14 +1097,7 @@ export class PulseShare {
       handle.canceled = true
       handle.stream?.destroy()
       handle.req?.destroy()
-      if (handle.sessionId && handle.baseUrl) {
-        void httpRequestJson(
-          'POST',
-          `${handle.baseUrl}/api/localsend/v2/cancel?sessionId=${encodeURIComponent(handle.sessionId)}`,
-          undefined,
-          3000
-        ).catch(() => undefined)
-      }
+      this.sendRemoteCancel(handle)
       this.finishTransfer(transfer, 'canceled', 'Canceled')
       return
     }

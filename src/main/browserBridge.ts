@@ -42,7 +42,7 @@ const MAX_UA_LENGTH = 512
 
 /** Public key from extension/manifest.json. Keep the two files in sync. */
 const EXTENSION_KEY =
-  'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwjHHuDKjQugB1XFRmKKAMolB67Od+sA/2bEDnkmC9b8DHUPWZtStkyKXMJMb0/nefCt1Exhdp91GzQJq9VDJeaLPAhLUaPVjVrOELCmnMMPyjteVYd8I+URVgcpm7fTTyazhYn/ONyIwpiSuRQnZx6abkz1Vr1F/UP4xvF9KTQ7lsSSHn5Ve4yM3LDz52Nco86gAjyRFJ6HKkpAS6Zjn26PXCRqLGLMnPQ3hxgL87vXsuzhFhqkZ9/8+asRVfENhpMZ+mrhviPV06l7q1LcwD6d/lt9SiQNPOgTjMwj50RByGOgMNKCyUqZdM4DYDopM1M1LdWZ3NjmDiLhpCQtzwIDAQAB'
+  'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwjHHuDKjQugB1XFRmKKAMolB67Od+sA/2bEDnkmC9b8DHUPWZtStkyKXMJMb0/nefCt1Exhdp91GzQJq9VDJeaLPAhLUaPVjVrOELCmnMMPyjteVYd8I+URVgcpm7fTTyazhYn/ONyIwpiSuRQnZx6abkz1Vr1F/UP4xvF9KTQ7lsSSHn5Ve4yM3LDz52Nco86gAjyRFJ6HKkpAS6Zjn26PXCRqLGLMnPQ3hxgL87vXsuzhFhqkZ9/8+asRVfENhpMZ+mrhviPV06l7q1LcwD6d/lt9SiQNPOgTjMwj50RByGOgMNKCyUqZdM4DYDopM1M1LdWZ3NjmDiLhpCQtzwIDAQAB' // gitleaks:allow - public extension key copied from manifest.json
 
 function extensionIdFromKey(key: string): string {
   const der = Buffer.from(key, 'base64')

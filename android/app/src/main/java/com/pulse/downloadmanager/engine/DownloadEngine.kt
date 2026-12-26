@@ -11,7 +11,9 @@ import com.pulse.downloadmanager.store.TaskStore
 import com.pulse.downloadmanager.ui.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -64,8 +66,10 @@ object DownloadEngine {
     val tasks: kotlinx.coroutines.flow.StateFlow<List<TaskItem>> = _tasks
 
     private val listLock = Any()
-    private val jobs = ConcurrentHashMap<String, kotlinx.coroutines.Job>()
-    private val customJobs = ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+    private val capacityLock = Any()
+    private val jobs = ConcurrentHashMap<String, Job>()
+    private val customJobs = ConcurrentHashMap<String, Job>()
+    private val ftpActive = ConcurrentHashMap.newKeySet<String>()
     private val customFetches = ConcurrentHashMap<String, suspend ((done: Int, total: Int) -> Unit) -> File>()
     private val customFolders = ConcurrentHashMap<String, String>()
     private val removing = ConcurrentHashMap.newKeySet<String>()
@@ -111,13 +115,15 @@ object DownloadEngine {
         appContext = context.applicationContext
         store = TaskStore(appContext)
         dir = Storage.stagingDir(appContext)
+        val loaded = store.load()
         synchronized(listLock) {
-            _tasks.value = store.load()
+            _tasks.value = loaded
         }
+        loaded.filter { it.kind == "manhwa" }.forEach { bindManhwaMemory(it) }
         maxConcurrent = Prefs.maxConcurrent(appContext)
         speedLimitBytesPerSec = Prefs.speedLimitKBs(appContext).toLong() * 1024L
         if (Prefs.autoResume(appContext)) {
-            val resumable = _tasks.value.filter {
+            val resumable = loaded.filter {
                 it.status == TaskStatus.PAUSED || it.status == TaskStatus.QUEUED
             }.map { it.id }
             if (resumable.isNotEmpty()) {
@@ -185,45 +191,75 @@ object DownloadEngine {
     }
 
     fun pause(id: String) {
-        val task = find(id)
-        if (task != null && task.kind.startsWith("ftp")) {
-            FtpEngine.pause(id)
-            return
-        }
-        if (task != null && task.kind == "manhwa") {
+        val task = find(id) ?: return
+        if (task.status == TaskStatus.COMPLETED) return
+        if (task.kind.startsWith("ftp")) {
             removeFromStartQueue(id)
-            customJobs[id]?.cancel()
-            updateTask(id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
-            persist()
-            refreshService()
-            return
-        }
-        removeFromStartQueue(id)
-        jobs[id]?.cancel()
-        // runTask's cancellation handler flips the status to PAUSED.
-        if (task != null && task.status == TaskStatus.QUEUED) {
+            FtpEngine.pause(id)
             updateTask(id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
             persist()
             refreshService()
             drainStartQueue()
+            return
         }
+        if (task.kind == "manhwa") {
+            synchronized(capacityLock) {
+                if (find(id)?.status == TaskStatus.COMPLETED) return
+                updateTask(id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
+                removeFromStartQueue(id)
+                customJobs[id]?.cancel()
+            }
+            persist()
+            refreshService()
+            drainStartQueue()
+            return
+        }
+        var cancelledActive = false
+        synchronized(capacityLock) {
+            val fresh = find(id) ?: return
+            if (fresh.status == TaskStatus.COMPLETED) return
+            removeFromStartQueue(id)
+            val job = jobs[id]
+            if (job != null) {
+                job.cancel()
+                cancelledActive = true
+            } else {
+                updateTask(id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
+            }
+        }
+        if (!cancelledActive) {
+            persist()
+            refreshService()
+        }
+        drainStartQueue()
     }
 
     fun resume(id: String) {
         val task = find(id) ?: return
+        if (task.status == TaskStatus.COMPLETED) return
         if (task.kind.startsWith("ftp")) {
             FtpEngine.resume(id)
             return
         }
         if (task.kind == "manhwa") {
+            bindManhwaMemory(task)
             val fetch = customFetches[id]
-            if (fetch != null && !customJobs.containsKey(id)) {
-                startManhwa(task.copy(status = TaskStatus.DOWNLOADING, error = null), customFolders[id] ?: task.url, fetch)
+            if (fetch != null) {
+                if (!customJobs.containsKey(id)) {
+                    updateTask(id) { it.copy(status = TaskStatus.DOWNLOADING, error = null, speed = 0L) }
+                    persist()
+                    startManhwa(find(id) ?: task, customFolders[id] ?: task.url, fetch)
+                    refreshService()
+                }
+            } else {
+                updateTask(id) {
+                    it.copy(status = TaskStatus.ERROR, error = "Chapter details are missing; add it again.")
+                }
+                persist()
                 refreshService()
             }
             return
         }
-        if (task.status == TaskStatus.COMPLETED) return
         if (jobs.containsKey(id)) return
         if (task.segments.isEmpty()) {
             updateTask(id) { it.copy(status = TaskStatus.PREPARING, error = null) }
@@ -267,6 +303,10 @@ object DownloadEngine {
         jobs[id]?.cancel()
         customJobs[id]?.cancel()
         removeFromStartQueue(id)
+        if (task != null && task.kind.startsWith("ftp")) {
+            FtpEngine.remove(id)
+            removeFromStartQueue(id)
+        }
         customFetches.remove(id)
         customFolders.remove(id)
         synchronized(listLock) {
@@ -303,6 +343,7 @@ object DownloadEngine {
             }
         }
         persist()
+        refreshService()
     }
 
     fun persistTasks() = persist()
@@ -316,6 +357,11 @@ object DownloadEngine {
     fun addManhwaChapter(
         title: String,
         folder: String,
+        seriesTitle: String,
+        slug: String,
+        sourceId: String?,
+        chapterKey: String,
+        chapterName: String,
         fetch: suspend ((done: Int, total: Int) -> Unit) -> File
     ) {
         val task = TaskItem(
@@ -323,6 +369,11 @@ object DownloadEngine {
             url = folder,
             kind = "manhwa",
             fileName = sanitizeFileName(title).ifBlank { "chapter" },
+            manhwaSlug = slug,
+            manhwaSourceId = sourceId,
+            manhwaTitle = seriesTitle,
+            manhwaChapterKey = chapterKey,
+            manhwaChapterName = chapterName,
             status = TaskStatus.DOWNLOADING
         )
         registerTask(task)
@@ -331,51 +382,110 @@ object DownloadEngine {
         startManhwa(task, folder, fetch)
     }
 
+    private fun rebuildManhwaFetch(
+        task: TaskItem
+    ): (suspend ((done: Int, total: Int) -> Unit) -> File)? {
+        if (task.manhwaSlug.isBlank() || task.manhwaChapterKey.isBlank()) return null
+        val seriesTitle = task.manhwaTitle.ifBlank { task.fileName }
+        val chapterName = task.manhwaChapterName.ifBlank { task.fileName }
+        return { onProgress ->
+            val details = MangaDetails(
+                item = MangaItem(
+                    slug = task.manhwaSlug,
+                    sourceId = task.manhwaSourceId,
+                    title = seriesTitle,
+                    description = "",
+                    status = null,
+                    year = null,
+                    tags = emptyList(),
+                    coverUrl = null
+                ),
+                authors = emptyList(),
+                chapters = emptyList()
+            )
+            val chapter = MangaChapter(key = task.manhwaChapterKey, name = chapterName, pages = 0)
+            ManhwaEngine.downloadChapter(details, chapter, onProgress)
+        }
+    }
+
+    private fun bindManhwaMemory(task: TaskItem) {
+        if (task.kind != "manhwa") return
+        customFolders.putIfAbsent(task.id, task.url)
+        if (!customFetches.containsKey(task.id)) {
+            rebuildManhwaFetch(task)?.let { customFetches[task.id] = it }
+        }
+    }
+
     private fun startManhwa(
         task: TaskItem,
         folder: String,
         fetch: suspend ((done: Int, total: Int) -> Unit) -> File
     ) {
-        if (!hasCapacity()) {
-            enqueueStart(task.id)
-            updateTask(task.id) { it.copy(status = TaskStatus.QUEUED) }
-            persist()
-            refreshService()
-            return
-        }
-        refreshService()
-        val job = scope.launch {
-            try {
-                val staged = fetch { done, total ->
-                    updateTask(task.id) { t ->
-                        t.copy(downloaded = done.toLong(), size = total.toLong(), speed = 0L)
+        var createdJob: Job? = null
+        synchronized(capacityLock) {
+            if (customJobs.containsKey(task.id)) return
+            val fresh = find(task.id) ?: return
+            if (fresh.status == TaskStatus.PAUSED ||
+                fresh.status == TaskStatus.COMPLETED ||
+                fresh.status == TaskStatus.ERROR
+            ) {
+                return
+            }
+            if (hasCapacityLocked()) {
+                updateTask(task.id) {
+                    it.copy(status = TaskStatus.DOWNLOADING, error = null, speed = 0L)
+                }
+                val created = scope.launch(start = CoroutineStart.LAZY) {
+                    try {
+                        val staged = fetch { done, total ->
+                            updateTask(task.id) { t ->
+                                t.copy(downloaded = done.toLong(), size = total.toLong(), speed = 0L)
+                            }
+                        }
+                        val published = publishFolder(staged, folder)
+                        updateTask(task.id) {
+                            it.copy(
+                                status = TaskStatus.COMPLETED,
+                                speed = 0L,
+                                filePath = published,
+                                downloaded = it.size,
+                                completedAt = System.currentTimeMillis()
+                            )
+                        }
+                    } catch (e: CancellationException) {
+                        if (!removing.contains(task.id)) {
+                            updateTask(task.id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
+                        }
+                    } catch (e: Exception) {
+                        if (!removing.contains(task.id)) {
+                            updateTask(task.id) {
+                                it.copy(status = TaskStatus.ERROR, speed = 0L, error = shortError(e))
+                            }
+                        }
                     }
                 }
-                val published = publishFolder(staged, folder)
-                updateTask(task.id) {
-                    it.copy(
-                        status = TaskStatus.COMPLETED,
-                        filePath = published,
-                        downloaded = it.size,
-                        completedAt = System.currentTimeMillis()
-                    )
+                created.invokeOnCompletion {
+                    customJobs.remove(task.id)
+                    persist()
+                    refreshService()
+                    drainStartQueue()
                 }
-            } catch (e: CancellationException) {
-                if (!removing.contains(task.id)) {
-                    updateTask(task.id) { it.copy(status = TaskStatus.PAUSED) }
-                }
-            } catch (e: Exception) {
-                if (!removing.contains(task.id)) {
-                    updateTask(task.id) { it.copy(status = TaskStatus.ERROR, error = shortError(e)) }
-                }
-            } finally {
-                customJobs.remove(task.id)
-                persist()
-                refreshService()
-                drainStartQueue()
+                customJobs[task.id] = created
+                createdJob = created
+            } else {
+                updateTask(task.id) { it.copy(status = TaskStatus.QUEUED, speed = 0L) }
+                enqueueStart(task.id)
             }
         }
-        customJobs[task.id] = job
+        val job = createdJob
+        if (job == null) {
+            persist()
+            refreshService()
+            drainStartQueue()
+            return
+        }
+        job.start()
+        refreshService()
     }
 
     private fun publishFolder(staged: File, folder: String): String {
@@ -409,11 +519,33 @@ object DownloadEngine {
     private fun key(taskId: String, index: Int): String = "$taskId#$index"
 
     private fun partFile(task: TaskItem, index: Int): File =
-        File(dir, "${task.fileName}.part$index")
+        File(dir, "${task.id}.part$index")
 
-    private fun hasCapacity(): Boolean {
+    private fun hasCapacityLocked(): Boolean {
         val limit = maxConcurrent
-        return limit <= 0 || (jobs.size + customJobs.size) < limit
+        return limit <= 0 || (jobs.size + customJobs.size + ftpActive.size) < limit
+    }
+
+    private fun hasCapacity(): Boolean = synchronized(capacityLock) { hasCapacityLocked() }
+
+    internal fun reserveFtpSlot(id: String): Boolean = synchronized(capacityLock) {
+        if (ftpActive.contains(id)) return true
+        if (!hasCapacityLocked()) return false
+        ftpActive.add(id)
+        true
+    }
+
+    internal fun releaseFtpSlot(id: String) {
+        ftpActive.remove(id)
+        refreshService()
+        drainStartQueue()
+    }
+
+    internal fun queueForCapacity(id: String) {
+        enqueueStart(id)
+        updateTask(id) { it.copy(status = TaskStatus.QUEUED, speed = 0L) }
+        persist()
+        refreshService()
     }
 
     private fun enqueueStart(id: String) {
@@ -437,23 +569,34 @@ object DownloadEngine {
                 id
             } ?: break
             val task = find(next) ?: continue
-            if (task.status == TaskStatus.COMPLETED || task.status == TaskStatus.ERROR) continue
+            if (task.status == TaskStatus.PAUSED ||
+                task.status == TaskStatus.COMPLETED ||
+                task.status == TaskStatus.ERROR
+            ) {
+                continue
+            }
             if (task.kind == "manhwa") {
+                bindManhwaMemory(task)
                 val fetch = customFetches[next]
                 val folder = customFolders[next]
                 if (fetch != null && folder != null) {
-                    updateTask(next) { it.copy(status = TaskStatus.DOWNLOADING, error = null) }
                     startManhwa(task, folder, fetch)
+                } else {
+                    updateTask(next) {
+                        it.copy(status = TaskStatus.ERROR, error = "Chapter details are missing; add it again.")
+                    }
+                    persist()
+                    refreshService()
                 }
             } else if (task.kind.startsWith("ftp")) {
-                FtpEngine.resume(next)
+                FtpEngine.startQueued(next)
             } else {
                 startInternal(next)
             }
         }
     }
 
-    private suspend fun throttle(bytes: Int) {
+    internal suspend fun throttle(bytes: Int) {
         val limit = speedLimitBytesPerSec
         if (limit <= 0L) return
         var waitMs = 0L
@@ -474,16 +617,47 @@ object DownloadEngine {
     }
 
     private fun startInternal(id: String) {
-        if (jobs.containsKey(id)) return
-        if (!hasCapacity()) {
-            enqueueStart(id)
-            updateTask(id) { it.copy(status = TaskStatus.QUEUED) }
+        var admitted = false
+        synchronized(capacityLock) {
+            if (jobs.containsKey(id)) return
+            val task = find(id) ?: return
+            if (task.status == TaskStatus.PAUSED || task.status == TaskStatus.COMPLETED) return
+            if (hasCapacityLocked()) {
+                val job = scope.launch(start = CoroutineStart.LAZY) { runTask(id) }
+                jobs[id] = job
+                job.invokeOnCompletion {
+                    // If runTask never started (cancelled while lazy) its finally
+                    // block did not run, so release the slot and settle the state here.
+                    if (jobs.remove(id, job)) {
+                        if (!removing.contains(id)) {
+                            val current = find(id)
+                            if (current != null && (
+                                    current.status == TaskStatus.QUEUED ||
+                                        current.status == TaskStatus.PREPARING ||
+                                        current.status == TaskStatus.DOWNLOADING
+                                    )
+                            ) {
+                                updateTask(id) { it.copy(status = TaskStatus.PAUSED, speed = 0L) }
+                                persist()
+                            }
+                        }
+                        refreshService()
+                        drainStartQueue()
+                    }
+                }
+                job.start()
+                admitted = true
+            } else {
+                updateTask(id) { it.copy(status = TaskStatus.QUEUED) }
+                enqueueStart(id)
+            }
+        }
+        if (!admitted) {
             persist()
             refreshService()
+            drainStartQueue()
             return
         }
-        val job = scope.launch { runTask(id) }
-        jobs[id] = job
         refreshService()
     }
 
@@ -725,16 +899,19 @@ object DownloadEngine {
             task.segments.indices.forEach { partFile(task, it).delete() }
             // Also sweep part files beyond the stored segment list.
             dir.listFiles()?.filter {
-                it.name.startsWith("${task.fileName}.part")
+                it.name.startsWith("${task.id}.part")
             }?.forEach { it.delete() }
             task.filePath?.let { path ->
-                if (!path.startsWith("content://")) {
+                if (path.startsWith("content://")) {
                     try {
                         appContext.contentResolver.delete(android.net.Uri.parse(path), null, null)
                     } catch (_: Exception) {
-                        File(path).delete()
                     }
-                    File(path).delete()
+                } else {
+                    try {
+                        File(path).delete()
+                    } catch (_: Exception) {
+                    }
                 }
             }
         } catch (_: Exception) {

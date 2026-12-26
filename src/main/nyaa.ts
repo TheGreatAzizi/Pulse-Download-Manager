@@ -1,4 +1,5 @@
 import type { NyaaItem, NyaaResult } from '@shared/types'
+import { proxiedFetch } from './proxy'
 
 const RSS = 'https://nyaa.si/?page=rss'
 
@@ -8,7 +9,22 @@ function value(block: string, tag: string): string {
 }
 
 function decode(input: string): string {
-  return input.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim()
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) => {
+      const code = parseInt(hex, 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    })
+    .replace(/&#(\d+);/g, (match, decimal: string) => {
+      const code = Number(decimal)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    })
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .trim()
 }
 
 function number(input: string): number {
@@ -30,10 +46,13 @@ function magnet(infoHash: string, title: string): string {
 export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
   const url = new URL(RSS)
   if (query.trim()) url.searchParams.set('q', query.trim())
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Nyaa RSS returned HTTP ${response.status}`)
+  const response = await proxiedFetch(url, { signal: AbortSignal.timeout(20_000) })
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    throw new Error(`Nyaa RSS returned HTTP ${response.status}`)
+  }
   const xml = await response.text()
-  const items: NyaaItem[] = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((match, index) => {
+  const items: NyaaItem[] = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)].map((match, index) => {
     const block = match[1]
     const link = value(block, 'link')
     const viewUrl = value(block, 'guid') || (/\/view\//i.test(link) ? link : '')
@@ -42,10 +61,18 @@ export async function getNyaaFeed(query = ''): Promise<NyaaResult> {
     // retain all of those forms rather than passing the human-facing page.
     const id = viewUrl.match(/\/view\/(\d+)/)?.[1] || String(index)
     const title = value(block, 'title')
-    const infoHash = value(block, 'infoHash')
+    const infoHash = value(block, 'infoHash').replace(/\s+/g, '')
     // Nyaa publishes the info hash in RSS. Prefer a magnet generated from it:
     // this avoids the download endpoint returning an HTML/challenge page.
-    const torrentUrl = value(block, 'magnet') || magnet(infoHash, title) || attribute(block, 'enclosure', 'url') || value(block, 'download') || (/\/download\/[^\s<]+\.torrent(?:[?#][^\s<]*)?$/i.test(link) ? link : '') || (id !== String(index) ? `https://nyaa.si/download/${id}.torrent` : '')
+    const candidates = [
+      value(block, 'magnet'),
+      magnet(infoHash, title),
+      attribute(block, 'enclosure', 'url'),
+      value(block, 'download'),
+      /\/download\/[^\s<]+\.torrent(?:[?#][^\s<]*)?$/i.test(link) ? link : '',
+      id !== String(index) ? `https://nyaa.si/download/${id}.torrent` : ''
+    ]
+    const torrentUrl = candidates.find((candidate) => /^(magnet:\?|https?:\/\/)/i.test(candidate.trim())) || ''
     return {
       id,
       title,

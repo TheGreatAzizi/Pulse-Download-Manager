@@ -39,6 +39,7 @@ class PodcastService : Service() {
     private var mediaSession: MediaSession? = null
     @Volatile private var artworkBitmap: Bitmap? = null
     @Volatile private var artworkForUrl: String? = null
+    private var lastNotificationKey: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,16 +55,19 @@ class PodcastService : Service() {
             }
         }
         // Meet the foreground-service deadline right away, then keep updating.
-        startForegroundCompat(buildNotification(PodcastPlayer.state.value))
+        val initial = PodcastPlayer.state.value
+        startForegroundCompat(buildNotification(initial))
+        lastNotificationKey = notificationKey(initial)
         scope.launch {
             PodcastPlayer.state.collectLatest { state ->
                 if (state.url == null) {
+                    lastNotificationKey = null
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return@collectLatest
                 }
                 maybeLoadArtwork(state.artworkUrl)
-                startForegroundCompat(buildNotification(state))
+                updateNotification(state)
             }
         }
     }
@@ -150,13 +154,41 @@ class PodcastService : Service() {
         return builder.build()
     }
 
+    private fun notificationKey(state: PlayingState): String {
+        val artwork = if (artworkForUrl == state.artworkUrl) {
+            artworkBitmap?.let { System.identityHashCode(it) }
+        } else {
+            null
+        }
+        return listOf(
+            state.url ?: "",
+            state.title ?: "",
+            state.playing.toString(),
+            state.buffering.toString(),
+            (state.positionMs / 1000).toString(),
+            (state.durationMs / 1000).toString(),
+            state.artworkUrl ?: "",
+            artwork?.toString() ?: ""
+        ).joinToString("|")
+    }
+
+    private fun updateNotification(state: PlayingState) {
+        val key = notificationKey(state)
+        if (key == lastNotificationKey) return
+        lastNotificationKey = key
+        startForegroundCompat(buildNotification(state))
+    }
+
     private fun maybeLoadArtwork(url: String?) {
-        if (url.isNullOrBlank() || url == artworkForUrl) return
-        artworkForUrl = url
+        val target = url?.takeIf { it.isNotBlank() }
+        if (target == artworkForUrl) return
+        artworkForUrl = target
+        artworkBitmap = null
+        if (target == null) return
         scope.launch(Dispatchers.IO) {
             try {
                 val request = ImageRequest.Builder(this@PodcastService)
-                    .data(url)
+                    .data(target)
                     .size(256)
                     .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
@@ -168,12 +200,11 @@ class PodcastService : Service() {
                 val canvas = Canvas(bmp)
                 drawable.setBounds(0, 0, canvas.width, canvas.height)
                 drawable.draw(canvas)
-                artworkBitmap = bmp
                 withContext(Dispatchers.Main) {
+                    if (artworkForUrl != target) return@withContext
+                    artworkBitmap = bmp
                     val state = PodcastPlayer.state.value
-                    if (state.url != null && state.artworkUrl == url) {
-                        startForegroundCompat(buildNotification(state))
-                    }
+                    if (state.url != null) updateNotification(state)
                 }
             } catch (_: Exception) {
             }

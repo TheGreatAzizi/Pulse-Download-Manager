@@ -16,7 +16,7 @@ jobs:
           node-version: '20'
 
       - name: Install deps
-        run: npm install --registry=https://registry.npmjs.org
+        run: npm ci
 
       - name: Verify Electron binary
         run: |
@@ -53,7 +53,7 @@ jobs:
           node-version: '20'
 
       - name: Install deps
-        run: npm install --registry=https://registry.npmjs.org
+        run: npm ci
 
       - name: Verify Electron binary
         run: |

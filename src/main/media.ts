@@ -1,6 +1,7 @@
-import { net, protocol } from 'electron'
+import { protocol } from 'electron'
 import type { TaskKind } from '@shared/types'
 import type { DownloadManager } from './manager'
+import { proxiedFetch } from './proxy'
 
 /**
  * In-app media (podcast audio and manhwa reader pages) normally loads straight
@@ -23,6 +24,7 @@ const FORWARDED_HEADERS = [
 ]
 const FLUSH_BYTES = 512 * 1024
 const FLUSH_MS = 5_000
+const IDLE_TIMEOUT_MS = 30_000
 
 /** Must run before app ready so Chromium accepts the scheme in img and audio tags. */
 export function registerMediaScheme(): void {
@@ -88,16 +90,34 @@ export function registerMediaProtocol(manager: DownloadManager): void {
     const referer = request.headers.get('referer')
     if (referer) headers.Referer = referer
 
+    const controller = new AbortController()
+    let idleTimer: NodeJS.Timeout | null = null
+    const clearIdle = (): void => {
+      if (idleTimer) {
+        clearTimeout(idleTimer)
+        idleTimer = null
+      }
+    }
+    const armIdle = (): void => {
+      clearIdle()
+      idleTimer = setTimeout(() => controller.abort(), IDLE_TIMEOUT_MS)
+      idleTimer.unref?.()
+    }
+
+    armIdle()
     let upstream: Response
     try {
-      upstream = await net.fetch(source.toString(), {
+      upstream = await proxiedFetch(source.toString(), {
         method: request.method === 'HEAD' ? 'HEAD' : 'GET',
         headers,
-        redirect: 'follow'
+        redirect: 'follow',
+        signal: controller.signal
       })
     } catch {
+      clearIdle()
       return new Response('Media request failed.', { status: 502 })
     }
+    clearIdle()
 
     if (!upstream.ok && upstream.status !== 206) {
       await upstream.body?.cancel().catch(() => undefined)
@@ -114,6 +134,14 @@ export function registerMediaProtocol(manager: DownloadManager): void {
     const reader = upstream.body.getReader()
     let pending = 0
     let lastFlush = Date.now()
+    let canceled = false
+    const release = (): void => {
+      try {
+        reader.releaseLock()
+      } catch {
+        /* already released */
+      }
+    }
     const flush = (force: boolean): void => {
       if (!pending) return
       if (!force && pending < FLUSH_BYTES && Date.now() - lastFlush < FLUSH_MS) return
@@ -124,25 +152,40 @@ export function registerMediaProtocol(manager: DownloadManager): void {
     }
 
     const stream = new ReadableStream<Uint8Array>({
-      async pull(controller): Promise<void> {
+      async pull(streamController): Promise<void> {
+        if (canceled) return
+        armIdle()
         try {
           const { done, value } = await reader.read()
+          clearIdle()
+          if (canceled) return
           if (done) {
             flush(true)
-            controller.close()
+            release()
+            streamController.close()
             return
           }
           pending += value.byteLength
           flush(false)
-          controller.enqueue(value)
+          streamController.enqueue(value)
         } catch (error) {
+          clearIdle()
           flush(true)
-          controller.error(error)
+          if (!canceled) {
+            release()
+            streamController.error(error)
+          }
         }
       },
-      cancel(reason): void {
+      cancel(reason): Promise<void> {
+        canceled = true
+        clearIdle()
         flush(true)
-        void reader.cancel(reason).catch(() => undefined)
+        controller.abort()
+        return reader
+          .cancel(reason)
+          .catch(() => undefined)
+          .finally(release)
       }
     })
 
