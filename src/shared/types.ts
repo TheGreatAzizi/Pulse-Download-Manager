@@ -87,16 +87,32 @@ export interface Settings {
   githubToken: string
   /** Accept downloads from the Pulse browser extension over a local WebSocket. */
   browserIntegration: boolean
-  /** Skip the browser confirmation popup for matching single downloads. */
-  browserAutoStart: boolean
-  /** Decimal/binary MB ceiling for auto-starting browser downloads (0 = disabled). */
-  browserAutoStartMaxMb: number
-  /** File extensions allowed to auto-start without showing the confirmation popup. */
-  browserAutoStartExts: string[]
+  /** Start matching browser-sent downloads immediately without showing the confirmation popup. */
+  browserAutoStart?: boolean
+  /** Skip the popup when a browser download is at or under this decimal MB size (0 = disabled). */
+  browserAutoStartMaxMb?: number
+  /** Skip the popup for these file extensions (without leading dot, lowercase). */
+  browserAutoStartExts?: string[]
   /** Split HTTP connections across the selected physical network adapters. */
   multiNetwork: boolean
-  /** Local IPv4 addresses selected for multi-network downloads. Empty means all. */
+  /** Legacy local IPv4 addresses selected for multi-network downloads. Empty means all. */
   networkAdapters: string[]
+  /** Unified multi-network lane definitions (physical adapters and proxy endpoints). */
+  networkLanes: NetworkLane[]
+  /** Policy when a full-tunnel or unknown VPN route is detected. Defaults to 'respect-vpn'. */
+  vpnMultiNetworkPolicy: VpnMultiNetworkPolicy
+  /** Socket binding strategy for multi-network direct and remote proxy lanes. */
+  networkBindingMode: NetworkBindingMode
+  /** Dynamically scale per-lane stream count between 4 and max (metered-safe, disk-aware). */
+  autoConcurrency: boolean
+  /** Opt-in thermal care for phone hotspots/tethers (3m full burst, then cool cap). */
+  phoneCooling: boolean
+  /** Speed cap in Mbit/s applied while a phone lane is cooling down. */
+  phoneCoolMbps: number
+  /** Query shortened ISP names through each lane when clicking Test lanes. */
+  showIspNames: boolean
+  /** Persistent per-lane download byte counters (daily, monthly, total). */
+  laneUsage: Record<string, LaneUsageRecord>
   /** Named queues with optional schedules and per-queue concurrency limits. */
   queues: DownloadQueue[]
   /** Queue preselected when a new download is added. */
@@ -185,15 +201,219 @@ export interface BrowserPromptResult {
   error?: string
 }
 
-/** A physical network adapter available for multi-network HTTP downloads. */
+export type NetworkLaneKind = 'direct' | 'proxy'
+export type NetworkTransport = 'physical' | 'vpn' | 'cellular' | 'unknown'
+export type LaneQuotaPeriod = 'daily' | 'monthly' | 'total'
+
+export interface LaneUsageRecord {
+  total: number
+  daily: number
+  /** Local YYYY-MM-DD key for `daily`. */
+  dailyKey: string
+  monthly: number
+  /** Local YYYY-MM key (resetDay=1) or YYYY-MM-DD cycle start key (resetDay>1) for `monthly`. */
+  monthlyKey: string
+  /** Billing cycle reset day associated with `monthlyKey` so changing resetDay never wipes active usage. */
+  monthlyResetDay?: number
+  /** Free/off-peak bytes recorded outside paid quota accounting. */
+  offPeakTotal?: number
+  offPeakDaily?: number
+  offPeakMonthly?: number
+}
+export type VpnMultiNetworkPolicy = 'respect-vpn' | 'strict-vpn' | 'allow-direct-bypass'
+export type VpnRouteState = 'no-vpn-route' | 'full-tunnel' | 'split-tunnel' | 'unknown'
+export type LaneHealth = 'probing' | 'healthy' | 'degraded' | 'cooldown' | 'offline'
+export type TaskLaneStatus = 'eligible' | 'active' | 'banned-for-task' | 'completed'
+export type NetworkBindingMode = 'strict' | 'source-ip'
+export type BindingMethod =
+  | 'IP_UNICAST_IF'
+  | 'SO_BINDTOIFINDEX'
+  | 'SO_BINDTODEVICE'
+  | 'IP_BOUND_IF'
+  | 'source-ip'
+export type LaneEffectiveBinding = 'os-bound' | 'source-ip' | 'proxy-tunnel' | 'default'
+
+export interface BindingStatusInfo {
+  supported: boolean
+  method: BindingMethod
+  platform: string
+  reason?: string
+}
+
+export interface LaneStreamTelemetry {
+  streamId: number
+  chunkId: string
+  kind: 'primary' | 'split'
+  speedBps: number
+  bytesDelivered: number
+  retries: number
+}
+
+export interface ChunkVisual {
+  index: number
+  start: number
+  end: number
+  downloaded: number
+  length: number
+  dominantLaneId?: string
+  lanes: Record<string, number>
+  state: 'queued' | 'active' | 'completed'
+}
+
+export interface NetworkLane {
+  /** Stable key: interface name / usb:<serial> for direct lanes, generated id for proxy lanes. */
+  id: string
+  kind: NetworkLaneKind
+  transport: NetworkTransport
+  label: string
+  enabled: boolean
+  interfaceName?: string
+  interfaceIndex?: number
+  localAddress?: string
+  /** Optional IPv6 global address discovered on the same adapter (keeps source-ip mode bound for IPv6 targets). */
+  ipv6Address?: string
+  family?: 4 | 6
+  /** Internal tracking ID when a fallback default lane should still bill a physical adapter's quota. */
+  quotaTargetId?: string
+  proxyUrl?: string
+  metered: boolean
+  /** Treat this lane as a phone hotspot/tether (enables radio standby & optional cool-down). */
+  phone?: boolean
+  /** Bytes per second cap for this lane. 0 means unlimited. */
+  maxSpeedBps: number
+  /** Per-task byte budget for this lane. 0 means unlimited. */
+  maxBytesPerTask: number
+  /** Persistent data quota across all downloads for this lane. 0/undefined means unlimited. */
+  quotaLimitBytes?: number
+  /** Rollover window for `quotaLimitBytes` (defaults to 'monthly'). */
+  quotaPeriod?: LaneQuotaPeriod
+  /** Billing cycle reset day of month (1-31) when `quotaPeriod === 'monthly'`. Defaults to 1. */
+  quotaResetDay?: number
+  /** Exempt this lane from quota enforcement during the configured local night/off-peak window. */
+  quotaOffPeakEnabled?: boolean
+  /** Local HH:MM start of off-peak free window (default '02:00'). */
+  quotaOffPeakStart?: string
+  /** Local HH:MM end of off-peak free window (default '07:00'). Wraps past midnight if end < start. */
+  quotaOffPeakEnd?: string
+  /** Discovered hardware kind for clear UI identification (wifi / usb / ethernet / vpn / other). */
+  adapterKind?: NetworkAdapter['kind']
+  /** OS adapter hardware/driver description (e.g. SAMSUNG Mobile USB Remote NDIS...). */
+  description?: string
+  /** Active Wi-Fi network SSID when available. */
+  ssid?: string
+  /** Optional phone/device model reported by OS WPD/USB descriptors. */
+  modelName?: string
+}
+
+export interface SystemProxyInfo {
+  enabled: boolean
+  server?: string
+  source: 'windows-registry' | 'macos-scutil' | 'env' | 'none'
+}
+
+export interface VpnStatus {
+  state: VpnRouteState
+  defaultInterface?: string
+  tunnelInterfaces: string[]
+  systemProxy: SystemProxyInfo
+  /** True when direct physical lanes should stay blocked under 'respect-vpn'. */
+  blocksDirectBypass: boolean
+  checkedAt: number
+}
+
+export interface LaneTelemetry {
+  laneId: string
+  label: string
+  kind: NetworkLaneKind
+  transport: NetworkTransport
+  health: LaneHealth
+  taskStatus: TaskLaneStatus
+  bindingMode?: LaneEffectiveBinding
+  speedBps: number
+  bytesDownloaded: number
+  sharePercent: number
+  activeChunks: number
+  autoTarget?: number
+  retries: number
+  metered: boolean
+  meteredUsed?: number
+  meteredLimit?: number
+  isPhone?: boolean
+  cooling?: boolean
+  coolMbps?: number
+  weight?: number
+  adapterKind?: NetworkAdapter['kind']
+  description?: string
+  ssid?: string
+  modelName?: string
+  quotaUsed?: number
+  quotaLimit?: number
+  quotaPeriod?: LaneQuotaPeriod
+  quotaReached?: boolean
+  disconnected?: boolean
+  noInternet?: boolean
+  vpnBlocked?: boolean
+  taskLimitReached?: boolean
+  standby?: boolean
+  cooldownUntil?: number
+  lastError?: string
+  streams?: LaneStreamTelemetry[]
+}
+
+export type LaneTestVerdict = 'possible-shared-wan' | 'distinct-egress' | 'inconclusive' | 'failed'
+
+export interface LaneTestEntry {
+  laneId: string
+  label: string
+  kind: NetworkLaneKind
+  ok: boolean
+  latencyMs?: number
+  egressIp?: string
+  ispName?: string
+  endpoint?: string
+  bindingMode?: LaneEffectiveBinding
+  error?: string
+}
+
+export interface LaneTestResult {
+  verdict: LaneTestVerdict
+  entries: LaneTestEntry[]
+  testedAt: number
+}
+
+/** A network adapter discovered on this machine for multi-network HTTP downloads. */
 export interface NetworkAdapter {
-  /** Stable selection key: the adapter's local IPv4 address. */
+  /** Stable selection key: interface name or usb:<serial> (not IP address). */
   id: string
   device: string
   name: string
   address: string
-  family: 'IPv4'
-  kind: 'wifi' | 'ethernet' | 'other'
+  /** Optional IPv6 global address discovered on the same adapter. */
+  ipv6Address?: string
+  family: 'IPv4' | 'IPv6'
+  kind: 'wifi' | 'ethernet' | 'usb' | 'cellular' | 'vpn' | 'other'
+  /** OS interface index when available (for future strict interface binding). */
+  interfaceIndex?: number
+  /** IPv4 CIDR subnet (e.g. 192.168.1.0/24) for collision detection. */
+  subnet?: string
+  /** True when another active physical adapter shares the exact same IPv4 subnet. */
+  sameSubnetCollision?: boolean
+  /** True when the adapter appears to be a VPN/TUN/TAP virtual tunnel interface. */
+  virtualTunnel?: boolean
+  /** True when Windows/OS reports an active default IPv4 or IPv6 gateway on this adapter. */
+  hasGateway?: boolean
+  /** True when adapter description matches a phone hotspot / USB tether / WWAN modem. */
+  isPhone?: boolean
+  /** OS adapter driver/hardware description (helps distinguish USB-tethered phones from Ethernet). */
+  description?: string
+  /** Active Wi-Fi SSID when connected over wireless. */
+  ssid?: string
+  /** Optional phone/device model reported by OS WPD/USB descriptors. */
+  modelName?: string
+  /** DNS server IPs assigned to this adapter (used by 'network' internet check). */
+  dnsServers?: string[]
+  /** Stable USB serial for tethered devices whose MAC/interface name randomizes. */
+  usbSerial?: string
 }
 
 export interface SegmentState {
@@ -488,8 +708,16 @@ export interface DownloadTask {
   resumable?: boolean
   segments?: SegmentState[]
   maxConnections?: number
-  /** Number of adapters currently splitting this transfer. */
+  /** Number of adapters or lanes currently splitting this transfer. */
   networkCount?: number
+  /** Per-lane live telemetry for multi-network HTTP downloads. */
+  lanes?: LaneTelemetry[]
+  /** Last 60 seconds (1 Hz) of per-lane throughput in bytes/sec. */
+  speedHistoryByLane?: Record<string, number[]>
+  /** Bucketed chunk completion & dominant-lane map for DetailPanel visualization. */
+  chunkMap?: ChunkVisual[]
+  /** True when disk write backpressure is currently throttling scheduler parallelism. */
+  diskLimited?: boolean
   headers?: Record<string, string>
   /**
    * Cookies captured by the browser extension for this task (YouTube only).
@@ -549,12 +777,20 @@ export interface UsageAmount {
   up: number
 }
 
+/** Per-lane downloaded bytes (with optional off-peak free night share). */
+export interface UsageLaneAmount {
+  down: number
+  offPeak?: number
+}
+
 /** Aggregated traffic for one local wall-clock hour. */
 export interface UsageHour {
   /** Unix ms at the start of the local hour. */
   t: number
   down: number
   up: number
+  /** Download bytes recorded inside an off-peak free night window. */
+  offPeak?: number
   /** Bytes by task kind (http, youtube, podcast, torrent, ftp). */
   kinds: Record<string, UsageAmount>
   /** Bytes by completed file category. */
@@ -563,6 +799,8 @@ export interface UsageHour {
   hosts: Record<string, UsageAmount>
   /** Bytes by download id, used to rank downloads within any period. */
   tasks: Record<string, UsageAmount>
+  /** Downloaded bytes by network lane id (capped to active lanes per hour for minimal footprint). */
+  lanes?: Record<string, UsageLaneAmount>
 }
 
 /** Descriptive metadata for a download that appears in the usage log. */
@@ -574,6 +812,10 @@ export interface UsageTaskRecord {
   category: string
   down: number
   up: number
+  /** Download bytes recorded during off-peak free night hours. */
+  offPeak?: number
+  /** Cumulative downloaded bytes per network lane id. */
+  lanes?: Record<string, number>
   firstAt: number
   lastAt: number
 }
@@ -581,6 +823,10 @@ export interface UsageTaskRecord {
 export interface UsageSnapshot {
   hours: UsageHour[]
   tasks: UsageTaskRecord[]
+  /** Latest human-readable label for each recorded lane id. */
+  laneLabels?: Record<string, string>
+  /** Configured retention window in days (90). */
+  retentionDays?: number
   generatedAt: number
 }
 
@@ -1038,6 +1284,23 @@ export interface PulseAPI {
   shareOpen(path: string): Promise<void>
   shareOpenFolder(): Promise<void>
   networkAdapters(): Promise<NetworkAdapter[]>
+  bindingStatus(): Promise<BindingStatusInfo>
+  vpnStatus(force?: boolean): Promise<VpnStatus>
+  resetLaneUsage(laneId: string, period?: LaneQuotaPeriod): Promise<Settings>
+  testNetworkLanes(
+    draft?: Partial<
+      Pick<
+        Settings,
+        | 'multiNetwork'
+        | 'networkAdapters'
+        | 'networkLanes'
+        | 'vpnMultiNetworkPolicy'
+        | 'networkBindingMode'
+        | 'showIspNames'
+        | 'proxy'
+      >
+    > & { testUrl?: string }
+  ): Promise<LaneTestResult>
   /** Persistent hourly network usage history (last 12 months). */
   usage(): Promise<UsageSnapshot>
   /** Permanently erase the recorded usage history. */

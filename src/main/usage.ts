@@ -5,6 +5,7 @@ import type {
   TaskKind,
   UsageAmount,
   UsageHour,
+  UsageLaneAmount,
   UsageSnapshot,
   UsageTaskRecord
 } from '@shared/types'
@@ -13,6 +14,7 @@ interface PersistedUsage {
   version: number
   hours: UsageHour[]
   tasks: UsageTaskRecord[]
+  laneLabels?: Record<string, string>
 }
 
 export interface UsageRecordInput {
@@ -23,14 +25,21 @@ export interface UsageRecordInput {
   category: string
   down: number
   up: number
+  /** Optional download bytes recorded during an off-peak free night window. */
+  offPeak?: number
+  /** Optional per-lane download byte deltas (with optional off-peak subset). */
+  lanes?: Record<string, UsageLaneAmount>
+  /** Optional latest display label per lane id. */
+  laneLabels?: Record<string, string>
   at: number
 }
 
-/** Hourly history is kept for a little over a year. */
+/** Rolling 12-month hourly history so day/week/month/year views work offline. */
 export const USAGE_RETENTION_DAYS = 366
 const RETENTION_MS = USAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000
 const MAX_TASKS = 2000
 const MAX_HOSTS_PER_HOUR = 80
+const MAX_LANES_PER_HOUR = 16
 const SAVE_DELAY_MS = 4000
 const KINDS: TaskKind[] = ['http', 'youtube', 'podcast', 'torrent', 'ftp']
 
@@ -107,6 +116,87 @@ function trimHosts(bucket: UsageHour): void {
   bucket.hosts = hosts
 }
 
+function cleanLaneAmounts(raw: unknown): Record<string, UsageLaneAmount> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const out: Record<string, UsageLaneAmount> = {}
+  let count = 0
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!key || !value || typeof value !== 'object') continue
+    const src = value as Partial<UsageLaneAmount>
+    const down = positive(src.down)
+    const offPeak = Math.min(down, positive(src.offPeak))
+    if (down > 0) {
+      out[key] = offPeak > 0 ? { down, offPeak } : { down }
+      count++
+    }
+  }
+  return count > 0 ? out : undefined
+}
+
+function cloneLaneAmounts(raw?: Record<string, UsageLaneAmount>): Record<string, UsageLaneAmount> | undefined {
+  if (!raw) return undefined
+  const out: Record<string, UsageLaneAmount> = {}
+  let hasAny = false
+  for (const [key, value] of Object.entries(raw)) {
+    out[key] = value.offPeak && value.offPeak > 0
+      ? { down: value.down, offPeak: value.offPeak }
+      : { down: value.down }
+    hasAny = true
+  }
+  return hasAny ? out : undefined
+}
+
+function addLaneAmount(
+  bucket: UsageHour,
+  laneId: string,
+  down: number,
+  offPeak = 0
+): void {
+  if (!laneId || down <= 0) return
+  if (!bucket.lanes) bucket.lanes = {}
+  let item = bucket.lanes[laneId]
+  if (!item) {
+    item = { down: 0 }
+    bucket.lanes[laneId] = item
+  }
+  item.down += down
+  const free = Math.min(down, positive(offPeak))
+  if (free > 0) item.offPeak = (item.offPeak ?? 0) + free
+}
+
+function trimLanes(bucket: UsageHour): void {
+  if (!bucket.lanes) return
+  const entries = Object.entries(bucket.lanes)
+  if (entries.length <= MAX_LANES_PER_HOUR) return
+  entries.sort((a, b) => b[1].down - a[1].down)
+  const next: Record<string, UsageLaneAmount> = {}
+  for (const [k, v] of entries.slice(0, MAX_LANES_PER_HOUR - 1)) next[k] = v
+  let otherDown = 0
+  let otherOffPeak = 0
+  for (const [, v] of entries.slice(MAX_LANES_PER_HOUR - 1)) {
+    otherDown += v.down
+    otherOffPeak += v.offPeak ?? 0
+  }
+  if (otherDown > 0) {
+    next.other = otherOffPeak > 0 ? { down: otherDown, offPeak: otherOffPeak } : { down: otherDown }
+  }
+  bucket.lanes = next
+}
+
+function cleanTaskLanes(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const out: Record<string, number> = {}
+  let count = 0
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const num = positive(v)
+    if (k && num > 0) {
+      out[k] = num
+      count++
+    }
+  }
+  return count > 0 ? out : undefined
+}
+
 function cleanHour(raw: unknown): UsageHour | null {
   if (!raw || typeof raw !== 'object') return null
   const value = raw as Partial<UsageHour>
@@ -115,14 +205,18 @@ function cleanHour(raw: unknown): UsageHour | null {
   const down = positive(value.down)
   const up = positive(value.up)
   if (!down && !up) return null
+  const offPeak = Math.min(down, positive(value.offPeak))
+  const lanes = cleanLaneAmounts(value.lanes)
   return {
     t,
     down,
     up,
+    ...(offPeak > 0 ? { offPeak } : {}),
     kinds: cleanAmounts(value.kinds),
     categories: cleanAmounts(value.categories),
     hosts: cleanAmounts(value.hosts),
-    tasks: cleanAmounts(value.tasks)
+    tasks: cleanAmounts(value.tasks),
+    ...(lanes ? { lanes } : {})
   }
 }
 
@@ -134,14 +228,19 @@ function cleanTaskRecord(raw: unknown): UsageTaskRecord | null {
   const kind = KINDS.includes(value.kind as TaskKind) ? (value.kind as TaskKind) : 'http'
   const firstAt = Number(value.firstAt)
   const lastAt = Number(value.lastAt)
+  const down = positive(value.down)
+  const offPeak = Math.min(down, positive(value.offPeak))
+  const lanes = cleanTaskLanes(value.lanes)
   return {
     id,
     name: typeof value.name === 'string' && value.name ? value.name : 'download',
     kind,
     host: typeof value.host === 'string' && value.host ? value.host : 'unknown',
     category: typeof value.category === 'string' && value.category ? value.category : 'other',
-    down: positive(value.down),
+    down,
     up: positive(value.up),
+    ...(offPeak > 0 ? { offPeak } : {}),
+    ...(lanes ? { lanes } : {}),
     firstAt: Number.isFinite(firstAt) ? firstAt : Date.now(),
     lastAt: Number.isFinite(lastAt) ? lastAt : Date.now()
   }
@@ -156,6 +255,7 @@ export class UsageStore {
   private file: string
   private hours: UsageHour[] = []
   private tasks: UsageTaskRecord[] = []
+  private laneLabels: Record<string, string> = {}
   private hourIndex = new Map<number, UsageHour>()
   private taskIndex = new Map<string, UsageTaskRecord>()
   private timer: NodeJS.Timeout | null = null
@@ -193,11 +293,18 @@ export class UsageStore {
         this.taskIndex.set(record.id, record)
         this.tasks.push(record)
       }
+      this.laneLabels = {}
+      if (parsed.laneLabels && typeof parsed.laneLabels === 'object') {
+        for (const [k, v] of Object.entries(parsed.laneLabels)) {
+          if (k && typeof v === 'string' && v.trim()) this.laneLabels[k] = v.trim().slice(0, 80)
+        }
+      }
       this.lastPrune = 0
       this.prune(Date.now())
     } catch {
       this.hours = []
       this.tasks = []
+      this.laneLabels = {}
       this.hourIndex.clear()
       this.taskIndex.clear()
     }
@@ -222,6 +329,8 @@ export class UsageStore {
     }
     bucket.down += down
     bucket.up += up
+    const offPeak = Math.min(down, positive(input.offPeak))
+    if (offPeak > 0) bucket.offPeak = (bucket.offPeak ?? 0) + offPeak
     const kind = KINDS.includes(input.kind) ? input.kind : 'http'
     const host = input.host || 'unknown'
     const category = input.category || 'other'
@@ -229,6 +338,19 @@ export class UsageStore {
     addAmount(bucket.categories, category, down, up)
     addAmount(bucket.hosts, host, down, up)
     addAmount(bucket.tasks, input.id, down, up)
+    if (input.lanes) {
+      for (const [laneId, amount] of Object.entries(input.lanes)) {
+        addLaneAmount(bucket, laneId, positive(amount.down), positive(amount.offPeak))
+      }
+      trimLanes(bucket)
+    }
+    if (input.laneLabels) {
+      for (const [laneId, label] of Object.entries(input.laneLabels)) {
+        if (laneId && label && label.trim()) {
+          this.laneLabels[laneId] = label.trim().slice(0, 80)
+        }
+      }
+    }
     trimHosts(bucket)
 
     let task = this.taskIndex.get(input.id)
@@ -253,6 +375,14 @@ export class UsageStore {
     task.category = category
     task.down += down
     task.up += up
+    if (offPeak > 0) task.offPeak = (task.offPeak ?? 0) + offPeak
+    if (input.lanes) {
+      if (!task.lanes) task.lanes = {}
+      for (const [laneId, amount] of Object.entries(input.lanes)) {
+        const d = positive(amount.down)
+        if (laneId && d > 0) task.lanes[laneId] = (task.lanes[laneId] ?? 0) + d
+      }
+    }
     if (at < task.firstAt) task.firstAt = at
     if (at > task.lastAt) task.lastAt = at
 
@@ -264,16 +394,26 @@ export class UsageStore {
 
   snapshot(): UsageSnapshot {
     return {
-      hours: this.hours.map((hour) => ({
-        t: hour.t,
-        down: hour.down,
-        up: hour.up,
-        kinds: cloneAmounts(hour.kinds),
-        categories: cloneAmounts(hour.categories),
-        hosts: cloneAmounts(hour.hosts),
-        tasks: cloneAmounts(hour.tasks)
+      hours: this.hours.map((hour) => {
+        const lanes = cloneLaneAmounts(hour.lanes)
+        return {
+          t: hour.t,
+          down: hour.down,
+          up: hour.up,
+          ...(hour.offPeak && hour.offPeak > 0 ? { offPeak: hour.offPeak } : {}),
+          kinds: cloneAmounts(hour.kinds),
+          categories: cloneAmounts(hour.categories),
+          hosts: cloneAmounts(hour.hosts),
+          tasks: cloneAmounts(hour.tasks),
+          ...(lanes ? { lanes } : {})
+        }
+      }),
+      tasks: this.tasks.map((task) => ({
+        ...task,
+        ...(task.lanes ? { lanes: { ...task.lanes } } : {})
       })),
-      tasks: this.tasks.map((task) => ({ ...task })),
+      laneLabels: { ...this.laneLabels },
+      retentionDays: USAGE_RETENTION_DAYS,
       generatedAt: Date.now()
     }
   }
@@ -281,6 +421,7 @@ export class UsageStore {
   async clear(): Promise<UsageSnapshot> {
     this.hours = []
     this.tasks = []
+    this.laneLabels = {}
     this.hourIndex.clear()
     this.taskIndex.clear()
     this.lastPrune = 0
@@ -316,6 +457,20 @@ export class UsageStore {
       tasksChanged = true
     }
     if (tasksChanged) this.dirty = true
+    // Drop orphaned lane labels no longer referenced by any bucket or task in the retention window.
+    const activeLanes = new Set<string>()
+    for (const h of this.hours) {
+      if (h.lanes) for (const k of Object.keys(h.lanes)) activeLanes.add(k)
+    }
+    for (const t of this.tasks) {
+      if (t.lanes) for (const k of Object.keys(t.lanes)) activeLanes.add(k)
+    }
+    for (const k of Object.keys(this.laneLabels)) {
+      if (!activeLanes.has(k)) {
+        delete this.laneLabels[k]
+        this.dirty = true
+      }
+    }
   }
 
   private scheduleSave(): void {
@@ -335,7 +490,12 @@ export class UsageStore {
     if (!this.dirty) return this.writeChain
     this.dirty = false
     const version = this.version
-    const payload = JSON.stringify({ version: 1, hours: this.hours, tasks: this.tasks })
+    const payload = JSON.stringify({
+      version: 2,
+      hours: this.hours,
+      tasks: this.tasks,
+      laneLabels: this.laneLabels
+    })
     this.writeChain = this.writeChain.then(async () => {
       try {
         await fs.mkdir(dirname(this.file), { recursive: true })

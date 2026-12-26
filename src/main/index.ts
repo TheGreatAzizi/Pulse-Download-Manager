@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, clipboard, nativeTheme, shell, Tray, nativeImage } from 'electron'
+import { app, BrowserWindow, Menu, clipboard, nativeTheme, powerMonitor, shell, Tray, nativeImage } from 'electron'
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { app as electronApp } from 'electron'
@@ -261,6 +261,9 @@ async function bootstrap(): Promise<void> {
 
   manager = new DownloadManager({ store, usage, emit: send })
   await manager.init()
+  powerMonitor.on('resume', () => {
+    manager?.onSystemResume()
+  })
   registerMediaProtocol(manager)
 
   shareService = new PulseShare({

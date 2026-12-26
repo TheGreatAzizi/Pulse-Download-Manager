@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { useApp, type ViewId } from '../state'
 import { shareCopy } from '../shareI18n'
-import { cn } from '../lib/format'
+import { cn, formatSpeed } from '../lib/format'
 
 const LIMITS: Array<{ value: number; label: string }> = [
   { value: 0, label: '∞' },
@@ -79,8 +79,7 @@ export function TopBar(): React.JSX.Element {
 
   const currentLimit = settings.globalSpeedLimit
   const limitLabel =
-    LIMITS.find((x) => x.value === currentLimit)?.label ??
-    `${Math.round(currentLimit / (1024 * 1024))} MB/s`
+    LIMITS.find((x) => x.value === currentLimit)?.label ?? formatSpeed(currentLimit)
 
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-line/60 px-5 py-3">

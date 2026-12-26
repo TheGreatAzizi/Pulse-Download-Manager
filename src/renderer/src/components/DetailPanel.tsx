@@ -34,6 +34,7 @@ import {
   percentOf
 } from '../lib/format'
 import { KindIcon, ProgressBar, Ring, StatusPill } from './primitives'
+import { LaneMonitor } from './LaneMonitor'
 
 export function DetailPanel(): React.JSX.Element {
   const { t, selected, lang, setSelectedId, pushToast, openNewLink } = useApp()
@@ -335,6 +336,10 @@ export function DetailPanel(): React.JSX.Element {
                 </span>
               </div>
             </div>
+          ) : null}
+
+          {task.kind === 'http' && task.lanes && task.lanes.length > 0 ? (
+            <LaneMonitor t={t} task={task} />
           ) : null}
 
           {task.kind === 'torrent' && task.torrent ? (

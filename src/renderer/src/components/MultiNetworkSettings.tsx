@@ -1,0 +1,1410 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  Cable,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Cpu,
+  Globe,
+  Loader2,
+  Network,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Signal,
+  Smartphone,
+  Trash2,
+  Wifi
+} from 'lucide-react'
+import type {
+  BindingStatusInfo,
+  LaneQuotaPeriod,
+  LaneTestResult,
+  LaneUsageRecord,
+  NetworkAdapter,
+  NetworkLane,
+  Settings,
+  VpnStatus
+} from '@shared/types'
+import { parseProxy, proxyEndpoint } from '@shared/proxy'
+import {
+  DEFAULT_OFFPEAK_END,
+  DEFAULT_OFFPEAK_START,
+  friendlyAdapterDescription,
+  isLaneOffPeak
+} from '@shared/network'
+import type { Dict } from '../i18n'
+import { cn, formatBytes } from '../lib/format'
+
+interface MultiNetworkSettingsProps {
+  t: Dict
+  merged: Settings
+  adapters: NetworkAdapter[]
+  refreshAdapters: () => Promise<void>
+  set: <K extends keyof Settings>(key: K, value: Settings[K]) => void
+  pushToast: (level: 'info' | 'success' | 'error', message: string) => void
+}
+
+/** Binary units (1024-based) matching upstream Pulse `formatBytes` / `formatSpeed`. */
+const MB = 1024 * 1024
+const GB = 1024 * 1024 * 1024
+const BYTES_PER_MBIT = 125_000
+
+function localDayKey(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function localMonthKey(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+function daysInMonth(year: number, monthZeroIdx: number): number {
+  return new Date(year, monthZeroIdx + 1, 0).getDate()
+}
+
+function normalizeResetDayClient(raw: unknown): number {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 && raw <= 31 ? raw : 1
+}
+
+function localBillingCycleKeyClient(resetDay = 1): string {
+  const dayOpt = normalizeResetDayClient(resetDay)
+  if (dayOpt === 1) return localMonthKey()
+  const d = new Date()
+  let year = d.getFullYear()
+  let month = d.getMonth()
+  const anchor = Math.min(dayOpt, daysInMonth(year, month))
+  if (d.getDate() < anchor) {
+    month -= 1
+    if (month < 0) {
+      month = 11
+      year -= 1
+    }
+  }
+  const startDay = Math.min(dayOpt, daysInMonth(year, month))
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(startDay).padStart(2, '0')}`
+}
+
+function nextBillingResetDateClient(resetDay = 1): string {
+  const d = new Date()
+  let year = d.getFullYear()
+  let month = d.getMonth()
+  const dayOpt = normalizeResetDayClient(resetDay)
+  const anchor = Math.min(dayOpt, daysInMonth(year, month))
+  if (d.getDate() >= anchor) {
+    month += 1
+    if (month > 11) {
+      month = 0
+      year += 1
+    }
+  }
+  const nextDay = Math.min(dayOpt, daysInMonth(year, month))
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(nextDay).padStart(2, '0')}`
+}
+
+function isWithinActiveCycleClient(prevMonthlyKey: string, prevResetDay: number, now = Date.now()): boolean {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(prevMonthlyKey.trim())
+  if (!m) return false
+  const year = Number(m[1])
+  const month = Number(m[2]) - 1
+  const day = m[3] ? Number(m[3]) : 1
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11) return false
+  const clampedStart = Math.min(Math.max(1, day), daysInMonth(year, month))
+  const startTs = new Date(year, month, clampedStart, 0, 0, 0, 0).getTime()
+  let endYear = year
+  let endMonth = month + 1
+  if (endMonth > 11) {
+    endMonth = 0
+    endYear += 1
+  }
+  const endDay = Math.min(normalizeResetDayClient(prevResetDay), daysInMonth(endYear, endMonth))
+  const endTs = new Date(endYear, endMonth, endDay, 0, 0, 0, 0).getTime()
+  return now >= startTs && now < endTs
+}
+
+function usageForPeriodClient(
+  rec: LaneUsageRecord | undefined,
+  period: LaneQuotaPeriod,
+  resetDay = 1
+): number {
+  if (!rec) return 0
+  if (period === 'total') return rec.total || 0
+  if (period === 'daily') return rec.dailyKey === localDayKey() ? rec.daily || 0 : 0
+  const normDay = normalizeResetDayClient(resetDay)
+  const cycleKey = localBillingCycleKeyClient(normDay)
+  if (rec.monthlyKey === cycleKey) return rec.monthly || 0
+  const inferredDay =
+    rec.monthlyResetDay ??
+    (rec.monthlyKey.length === 10 ? Number(rec.monthlyKey.slice(8, 10)) : 1)
+  const prevResetDay = normalizeResetDayClient(inferredDay)
+  if (
+    (prevResetDay !== normDay || rec.monthlyKey.length !== cycleKey.length) &&
+    isWithinActiveCycleClient(rec.monthlyKey, prevResetDay)
+  ) {
+    return rec.monthly || 0
+  }
+  return 0
+}
+
+function DecimalLimitInput({
+  valueBytes,
+  factor,
+  placeholder,
+  className,
+  onCommit
+}: {
+  valueBytes: number
+  factor: number
+  placeholder: string
+  className: string
+  onCommit: (bytes: number) => void
+}): React.JSX.Element {
+  const formatted = valueBytes > 0 ? String(+(valueBytes / factor).toFixed(2)) : ''
+  const [draft, setDraft] = useState(formatted)
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) setDraft(formatted)
+  }, [formatted, focused])
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={draft}
+      onFocus={() => setFocused(true)}
+      onChange={(e) => {
+        const raw = e.target.value
+        setDraft(raw)
+        const trimmed = raw.trim()
+        if (trimmed === '') {
+          onCommit(0)
+          return
+        }
+        // Let the user finish typing trailing dots ("1.") or intermediate zeros ("0.") without snapping.
+        if (trimmed.endsWith('.') || trimmed === '0') return
+        const n = Number(trimmed)
+        if (Number.isFinite(n) && n >= 0) {
+          onCommit(n > 0 ? Math.round(n * factor) : 0)
+        }
+      }}
+      onBlur={() => {
+        setFocused(false)
+        const trimmed = draft.trim()
+        if (!trimmed) {
+          onCommit(0)
+          setDraft('')
+          return
+        }
+        const n = Number(trimmed)
+        if (Number.isFinite(n) && n >= 0) {
+          const next = n > 0 ? Math.round(n * factor) : 0
+          onCommit(next)
+          setDraft(next > 0 ? String(+(next / factor).toFixed(2)) : '')
+        } else {
+          setDraft(formatted)
+        }
+      }}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      className={className}
+      dir="ltr"
+    />
+  )
+}
+
+function AdapterIcon({
+  kind,
+  isPhone
+}: {
+  kind: NetworkAdapter['kind'] | 'proxy'
+  isPhone?: boolean
+}): React.JSX.Element {
+  if (kind === 'proxy') return <Globe size={13} />
+  if (kind === 'cellular') return <Signal size={13} />
+  if (isPhone || kind === 'usb') return <Smartphone size={13} />
+  if (kind === 'wifi') return <Wifi size={13} />
+  if (kind === 'ethernet') return <Cable size={13} />
+  return <Network size={13} />
+}
+
+function LaneLimitsRow({
+  t,
+  lane,
+  usageRecord,
+  onChange,
+  onResetUsage
+}: {
+  t: Dict
+  lane: NetworkLane
+  usageRecord?: LaneUsageRecord
+  onChange: (next: NetworkLane) => void
+  onResetUsage: (laneId: string, period: LaneQuotaPeriod) => void
+}): React.JSX.Element {
+  const g = t.settings.general
+  const period: LaneQuotaPeriod = lane.quotaPeriod || 'monthly'
+  const resetDay = normalizeResetDayClient(lane.quotaResetDay)
+  const limitBytes = lane.quotaLimitBytes ?? 0
+  const [unit, setUnit] = useState<'MB' | 'GB'>(() => (limitBytes >= GB || limitBytes === 0 ? 'GB' : 'MB'))
+  const factor = unit === 'GB' ? GB : MB
+  const formattedLimit = limitBytes > 0 ? String(+(limitBytes / factor).toFixed(2)) : ''
+  const [quotaDraft, setQuotaDraft] = useState(formattedLimit)
+
+  useEffect(() => {
+    const trimmed = quotaDraft.trim()
+    // Do not snap back while the user is actively typing "0" or a trailing decimal like "0.".
+    if (trimmed.endsWith('.') || (trimmed !== '' && Number(trimmed) === 0 && limitBytes === 0)) return
+    const parsed = Number(quotaDraft)
+    const draftBytes = trimmed === '' ? 0 : Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * factor) : -1
+    if (draftBytes !== limitBytes) setQuotaDraft(formattedLimit)
+  }, [limitBytes, factor, formattedLimit])
+
+  const usedBytes = usageForPeriodClient(usageRecord, period, resetDay)
+  const offPeakUsedBytes =
+    period === 'total'
+      ? usageRecord?.offPeakTotal || 0
+      : period === 'daily'
+        ? usageRecord?.dailyKey === localDayKey()
+          ? usageRecord?.offPeakDaily || 0
+          : 0
+        : usageRecord?.offPeakMonthly || 0
+  const offPeakNow = isLaneOffPeak(lane)
+  const pct = limitBytes > 0 ? Math.min(100, (usedBytes / limitBytes) * 100) : 0
+  const reached = limitBytes > 0 && usedBytes >= limitBytes && !offPeakNow
+
+  const commitQuota = (raw: string, nextUnit: 'MB' | 'GB'): void => {
+    setQuotaDraft(raw)
+    const trimmed = raw.trim()
+    if (!trimmed) {
+      onChange({ ...lane, quotaLimitBytes: 0 })
+      return
+    }
+    const n = Number(trimmed)
+    if (Number.isFinite(n) && n >= 0) {
+      onChange({
+        ...lane,
+        quotaLimitBytes: n > 0 ? Math.round(n * (nextUnit === 'GB' ? GB : MB)) : 0
+      })
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-1.5 border-t border-line/50 pt-2">
+      <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
+        <label className="flex items-center gap-1.5 text-muted">
+          <span>{g.mnQuotaLabel}</span>
+          <input
+            type="number"
+            min={0}
+            step={unit === 'GB' ? 0.5 : 10}
+            value={quotaDraft}
+            onChange={(e) => commitQuota(e.target.value, unit)}
+            onBlur={() => {
+              if (quotaDraft.trim() !== '' && !(Number(quotaDraft) >= 0)) setQuotaDraft(formattedLimit)
+            }}
+            placeholder={g.mnQuotaUnlimited}
+            aria-label={g.mnQuotaLabel}
+            className="field h-6 w-20 px-1.5 text-[10.5px] tabular"
+            dir="ltr"
+          />
+        </label>
+        <select
+          value={unit}
+          onChange={(e) => {
+            const nextUnit = e.target.value === 'MB' ? 'MB' : 'GB'
+            setUnit(nextUnit)
+            if (limitBytes > 0) {
+              setQuotaDraft(String(+(limitBytes / (nextUnit === 'GB' ? GB : MB)).toFixed(2)))
+            }
+          }}
+          aria-label="Quota unit"
+          className="field h-6 px-1.5 text-[10px]"
+        >
+          <option value="GB">GB</option>
+          <option value="MB">MB</option>
+        </select>
+        <select
+          value={period}
+          onChange={(e) => {
+            const nextPeriod =
+              e.target.value === 'daily' || e.target.value === 'total' ? e.target.value : 'monthly'
+            onChange({ ...lane, quotaPeriod: nextPeriod })
+          }}
+          aria-label={g.mnQuotaLabel}
+          className="field h-6 px-1.5 text-[10px]"
+        >
+          <option value="daily">{g.mnQuotaPeriods.daily}</option>
+          <option value="monthly">{g.mnQuotaPeriods.monthly}</option>
+          <option value="total">{g.mnQuotaPeriods.total}</option>
+        </select>
+        {period === 'monthly' && limitBytes > 0 ? (
+          <label className="flex items-center gap-1 text-[10px] text-faint">
+            <span>{g.mnQuotaResetDay}</span>
+            <select
+              value={resetDay}
+              onChange={(e) => {
+                const day = normalizeResetDayClient(Number(e.target.value))
+                onChange({ ...lane, quotaResetDay: day > 1 ? day : undefined })
+              }}
+              aria-label={g.mnQuotaResetDay}
+              className="field h-6 px-1 text-[10px] tabular"
+              dir="ltr"
+            >
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {limitBytes > 0 && period === 'monthly' ? (
+          <span className="text-[9.5px] text-faint tabular" dir="auto">
+            {g.mnQuotaResetsOn.replace('{date}', nextBillingResetDateClient(resetDay))}
+          </span>
+        ) : limitBytes > 0 && period === 'daily' ? (
+          <span className="text-[9.5px] text-faint" dir="auto">
+            {g.mnQuotaResetsMidnight}
+          </span>
+        ) : null}
+        <span className="ms-auto flex items-center gap-1.5 text-[10px] tabular">
+          {reached ? (
+            <span className="chip border-warn/35! py-0! text-[9px]! text-warn!">
+              {g.mnQuotaReached}
+            </span>
+          ) : null}
+          <span className={cn(reached ? 'text-warn' : 'text-faint')} dir="ltr">
+            {limitBytes > 0
+              ? g.mnQuotaUsedOf
+                  .replace('{used}', formatBytes(usedBytes))
+                  .replace('{limit}', formatBytes(limitBytes))
+              : g.mnQuotaUsed.replace('{used}', formatBytes(usedBytes))}
+          </span>
+          {usedBytes > 0 ? (
+            <button
+              type="button"
+              onClick={() => onResetUsage(lane.id, period)}
+              title={g.mnQuotaReset}
+              aria-label={g.mnQuotaReset}
+              className="btn btn-ghost h-5 px-1.5 text-[9.5px] text-muted hover:text-ink"
+            >
+              <RotateCcw size={10} />
+              <span>{g.mnQuotaReset}</span>
+            </button>
+          ) : null}
+        </span>
+      </div>
+      {limitBytes > 0 ? (
+        <div className="h-1 w-full overflow-hidden rounded-full bg-elev2">
+          <div
+            className={cn(
+              'h-full rounded-full transition-[width]',
+              reached ? 'bg-bad' : pct >= 85 ? 'bg-warn' : 'bg-brand'
+            )}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted">
+        <label className="flex cursor-pointer items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={lane.quotaOffPeakEnabled === true}
+            onChange={(e) =>
+              onChange({
+                ...lane,
+                quotaOffPeakEnabled: e.target.checked,
+                quotaOffPeakStart: lane.quotaOffPeakStart || DEFAULT_OFFPEAK_START,
+                quotaOffPeakEnd: lane.quotaOffPeakEnd || DEFAULT_OFFPEAK_END
+              })
+            }
+            className="h-3 w-3 accent-[var(--c-brand)]"
+          />
+          <span>{g.mnOffPeak}</span>
+        </label>
+        {lane.quotaOffPeakEnabled ? (
+          <>
+            <label className="flex items-center gap-1 text-faint">
+              <span>{g.mnOffPeakStart}</span>
+              <input
+                type="time"
+                value={lane.quotaOffPeakStart || DEFAULT_OFFPEAK_START}
+                onChange={(e) =>
+                  onChange({
+                    ...lane,
+                    quotaOffPeakStart: e.target.value || DEFAULT_OFFPEAK_START
+                  })
+                }
+                aria-label={g.mnOffPeakStart}
+                className="field h-6 px-1.5 text-[10px] tabular"
+                dir="ltr"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-faint">
+              <span>{g.mnOffPeakEnd}</span>
+              <input
+                type="time"
+                value={lane.quotaOffPeakEnd || DEFAULT_OFFPEAK_END}
+                onChange={(e) =>
+                  onChange({
+                    ...lane,
+                    quotaOffPeakEnd: e.target.value || DEFAULT_OFFPEAK_END
+                  })
+                }
+                aria-label={g.mnOffPeakEnd}
+                className="field h-6 px-1.5 text-[10px] tabular"
+                dir="ltr"
+              />
+            </label>
+            {offPeakNow ? (
+              <span className="chip border-ok/35! py-0! text-[9px]! text-ok!">
+                {g.mnOffPeakActive}
+              </span>
+            ) : null}
+          </>
+        ) : null}
+        {offPeakUsedBytes > 0 ? (
+          <span className="ms-auto text-[9.5px] text-ok tabular" dir="ltr">
+            {g.mnOffPeakUsed.replace('{used}', formatBytes(offPeakUsedBytes))}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function MultiNetworkSettings({
+  t,
+  merged,
+  adapters,
+  refreshAdapters,
+  set,
+  pushToast
+}: MultiNetworkSettingsProps): React.JSX.Element {
+  const [vpnStatus, setVpnStatus] = useState<VpnStatus | null>(null)
+  const [bindingInfo, setBindingInfo] = useState<BindingStatusInfo | null>(null)
+  const [newLabel, setNewLabel] = useState('')
+  const [newProxyUrl, setNewProxyUrl] = useState('')
+  const [editingLaneId, setEditingLaneId] = useState<string | null>(null)
+  const [editingLabel, setEditingLabel] = useState('')
+  const [editingProxyUrl, setEditingProxyUrl] = useState('')
+  const [customTestUrl, setCustomTestUrl] = useState('')
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<LaneTestResult | null>(null)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const coolMbsFromMbps = (mbps: number): number =>
+    Math.max(0.1, +((mbps * BYTES_PER_MBIT) / MB).toFixed(1))
+  const [phoneCoolDraft, setPhoneCoolDraft] = useState(String(coolMbsFromMbps(merged.phoneCoolMbps || 20)))
+
+  useEffect(() => {
+    const cur = coolMbsFromMbps(merged.phoneCoolMbps || 20)
+    setPhoneCoolDraft((prev) => (Number(prev) === cur ? prev : String(cur)))
+  }, [merged.phoneCoolMbps])
+
+  const resetLaneUsage = (laneId: string, period: LaneQuotaPeriod): void => {
+    void window.pulse.resetLaneUsage(laneId, period).catch((err) => {
+      pushToast('error', (err as Error).message || 'Could not reset usage')
+    })
+  }
+
+  const g = t.settings.general
+  const physicalAdapters = useMemo(() => adapters.filter((a) => !a.virtualTunnel), [adapters])
+  const proxyLanes = useMemo(
+    () => (merged.networkLanes || []).filter((l) => l.kind === 'proxy'),
+    [merged.networkLanes]
+  )
+  const parsedNewProxy = useMemo(() => parseProxy(newProxyUrl), [newProxyUrl])
+
+  useEffect(() => {
+    if (!merged.multiNetwork) return
+    let alive = true
+    window.pulse
+      .vpnStatus(false)
+      .then((s) => {
+        if (alive) setVpnStatus(s)
+      })
+      .catch(() => {
+        if (alive) setVpnStatus(null)
+      })
+    window.pulse
+      .bindingStatus()
+      .then((info) => {
+        if (alive) setBindingInfo(info)
+      })
+      .catch(() => {
+        if (alive) setBindingInfo(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [merged.multiNetwork, merged.vpnMultiNetworkPolicy])
+
+  const refreshAll = async (): Promise<void> => {
+    await refreshAdapters()
+    const [status, bind] = await Promise.all([
+      window.pulse.vpnStatus(true).catch(() => null),
+      window.pulse.bindingStatus().catch(() => null)
+    ])
+    if (status) setVpnStatus(status)
+    if (bind) setBindingInfo(bind)
+  }
+
+  const getDirectLaneConfig = (adapter: NetworkAdapter): NetworkLane => {
+    const savedLanes = merged.networkLanes || []
+    // Mirror resolveEffectiveLanes() strictly so two USB-tethered phones sharing Windows
+    // name "Ethernet 3" (usb:AAA vs usb:BBB) never display or overwrite each other's settings.
+    const byExactId = savedLanes.find((l) => l.kind === 'direct' && l.id === adapter.id)
+    const byDevice =
+      !byExactId &&
+      !(adapter.usbSerial && savedLanes.some((l) => l.id === adapter.device && l.id.startsWith('usb:')))
+        ? savedLanes.find((l) => l.kind === 'direct' && l.id === adapter.device)
+        : undefined
+    const byIface =
+      !byExactId && !byDevice
+        ? savedLanes.find((l) => {
+            if (l.kind !== 'direct' || l.interfaceName !== adapter.device) return false
+            if (adapter.usbSerial && l.id.startsWith('usb:') && l.id !== adapter.id) return false
+            if (!adapter.usbSerial && l.id.startsWith('usb:')) return false
+            return true
+          })
+        : undefined
+    const existing = byExactId ?? byDevice ?? byIface
+    if (existing) return existing
+    const legacy = merged.networkAdapters || []
+    const legacyEnabled =
+      legacy.length === 0 ||
+      legacy.includes(adapter.id) ||
+      legacy.includes(adapter.device) ||
+      legacy.includes(adapter.address)
+    return {
+      id: adapter.id,
+      kind: 'direct',
+      transport:
+        adapter.kind === 'usb' || adapter.kind === 'cellular' ? 'cellular' : 'physical',
+      label: adapter.device,
+      enabled: legacyEnabled,
+      interfaceName: adapter.device,
+      interfaceIndex: adapter.interfaceIndex,
+      localAddress: adapter.address,
+      family: adapter.family === 'IPv6' ? 6 : 4,
+      // Default phones and SIM modems to metered so carrier data is protected out of the box.
+      metered: adapter.isPhone === true || adapter.kind === 'usb' || adapter.kind === 'cellular',
+      phone: adapter.isPhone === true,
+      maxSpeedBps: 0,
+      maxBytesPerTask: 0
+    }
+  }
+
+  const upsertLane = (nextLane: NetworkLane): void => {
+    const list = [...(merged.networkLanes || [])]
+    const idx = list.findIndex((l) => l.id === nextLane.id)
+    if (idx >= 0) list[idx] = nextLane
+    else list.push(nextLane)
+    set('networkLanes', list)
+  }
+
+  const addProxyLane = (): void => {
+    if (!newProxyUrl.trim()) return
+    if (!parsedNewProxy.ok || !parsedNewProxy.proxy) {
+      pushToast(
+        'error',
+        parsedNewProxy.ok
+          ? t.settings.proxy.errors.invalid
+          : t.settings.proxy.errors[parsedNewProxy.error]
+      )
+      return
+    }
+    const id = `proxy:${crypto.randomUUID().slice(0, 8)}`
+    upsertLane({
+      id,
+      kind: 'proxy',
+      transport: 'unknown',
+      label: newLabel.trim() || proxyEndpoint(parsedNewProxy.proxy),
+      enabled: true,
+      proxyUrl: parsedNewProxy.proxy.url,
+      metered: false,
+      maxSpeedBps: 0,
+      maxBytesPerTask: 0
+    })
+    setNewLabel('')
+    setNewProxyUrl('')
+  }
+
+  const duplicateLane = (lane: NetworkLane): void => {
+    const copy: NetworkLane = {
+      ...lane,
+      id: `proxy:${crypto.randomUUID().slice(0, 8)}`,
+      label: `${lane.label} (copy)`
+    }
+    upsertLane(copy)
+  }
+
+  const commitLabelEdit = (lane: NetworkLane): void => {
+    const next = editingLabel.trim().slice(0, 80)
+    if (lane.kind === 'proxy') {
+      const nextUrlRaw = editingProxyUrl.trim()
+      if (!nextUrlRaw) {
+        pushToast('error', t.settings.proxy.errors.invalid)
+        return
+      }
+      const parsed = parseProxy(nextUrlRaw)
+      if (!parsed.ok || !parsed.proxy) {
+        pushToast(
+          'error',
+          parsed.ok ? t.settings.proxy.errors.invalid : t.settings.proxy.errors[parsed.error]
+        )
+        return
+      }
+      upsertLane({
+        ...lane,
+        label: next || proxyEndpoint(parsed.proxy),
+        proxyUrl: parsed.proxy.url
+      })
+    } else if (next && next !== lane.label) {
+      upsertLane({ ...lane, label: next })
+    }
+    setEditingLaneId(null)
+    setEditingLabel('')
+    setEditingProxyUrl('')
+  }
+
+  const removeLane = (id: string): void => {
+    if (editingLaneId === id) {
+      setEditingLaneId(null)
+      setEditingLabel('')
+      setEditingProxyUrl('')
+    }
+    set(
+      'networkLanes',
+      (merged.networkLanes || []).filter((l) => l.id !== id)
+    )
+  }
+
+  const runTest = async (): Promise<void> => {
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const result = await window.pulse.testNetworkLanes({
+        multiNetwork: merged.multiNetwork,
+        networkAdapters: merged.networkAdapters,
+        networkLanes: merged.networkLanes,
+        vpnMultiNetworkPolicy: merged.vpnMultiNetworkPolicy,
+        networkBindingMode: merged.networkBindingMode,
+        showIspNames: merged.showIspNames,
+        proxy: merged.proxy,
+        testUrl: customTestUrl.trim() || undefined
+      })
+      setTestResult(result)
+    } catch (err) {
+      pushToast('error', (err as Error).message || g.mnTestVerdicts.failed)
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const vpnState = vpnStatus?.state ?? 'unknown'
+  const vpnPolicy = merged.vpnMultiNetworkPolicy || 'respect-vpn'
+  const strictVpnActive = vpnPolicy === 'strict-vpn'
+  const bypassActive = vpnPolicy === 'allow-direct-bypass'
+  const isVpnRestricted =
+    vpnState === 'full-tunnel' ||
+    vpnState === 'unknown' ||
+    (strictVpnActive && vpnState === 'split-tunnel')
+  const strictMode = merged.networkBindingMode !== 'source-ip'
+  const strictAvailable = bindingInfo?.supported === true
+  const autoEnabled = merged.autoConcurrency !== false
+
+  return (
+    <div className="space-y-4 border-t border-line/60 px-4 pb-4 pt-3">
+      {/* VPN Route Status & Policy */}
+      <div className="rounded-lg border border-line/70 bg-elev/25 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[11.5px] font-semibold text-muted">
+            <ShieldCheck size={13} className="text-faint" />
+            <span>{g.mnVpnStatus}</span>
+            <span
+              className={cn(
+                'chip py-0! text-[10px]!',
+                vpnState === 'full-tunnel' && 'border-warn/35! text-warn!',
+                vpnState === 'no-vpn-route' && 'border-ok/35! text-ok!',
+                vpnState === 'split-tunnel' && 'border-brand/35! text-brand!'
+              )}
+            >
+              {g.mnVpnStates[vpnState]}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel/40 p-0.5">
+            <button
+              type="button"
+              onClick={() => set('vpnMultiNetworkPolicy', 'respect-vpn')}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-medium transition',
+                !bypassActive && !strictVpnActive ? 'bg-brand/12 text-brand' : 'text-muted hover:text-ink'
+              )}
+            >
+              {g.mnPolicyRespect}
+            </button>
+            <button
+              type="button"
+              onClick={() => set('vpnMultiNetworkPolicy', 'strict-vpn')}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-medium transition',
+                strictVpnActive ? 'bg-brand/12 text-brand' : 'text-muted hover:text-ink'
+              )}
+            >
+              {g.mnPolicyStrict}
+            </button>
+            <button
+              type="button"
+              onClick={() => set('vpnMultiNetworkPolicy', 'allow-direct-bypass')}
+              className={cn(
+                'rounded-md px-2 py-1 text-[10.5px] font-medium transition',
+                bypassActive ? 'bg-warn/14 text-warn' : 'text-muted hover:text-ink'
+              )}
+            >
+              {g.mnPolicyBypass}
+            </button>
+          </div>
+        </div>
+
+        {vpnStatus?.systemProxy.enabled ? (
+          <p className="mt-2 text-[10.5px] text-muted" dir="auto">
+            {g.mnSystemProxy.replace('{server}', vpnStatus.systemProxy.server || 'ON')}
+          </p>
+        ) : null}
+
+        {isVpnRestricted && !bypassActive ? (
+          <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-brand/30 bg-brand/8 px-2.5 py-2 text-[10.5px] font-medium leading-relaxed text-brand">
+            <ShieldCheck size={13} className="mt-0.5 shrink-0" />
+            <span>{g.mnVpnBlockedNote}</span>
+          </div>
+        ) : null}
+
+        {vpnState === 'split-tunnel' && !strictVpnActive && !bypassActive ? (
+          <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-brand/25 bg-brand/6 px-2.5 py-2 text-[10.5px] leading-relaxed text-muted">
+            <ShieldCheck size={13} className="mt-0.5 shrink-0 text-brand" />
+            <span>{g.mnVpnSplitNote}</span>
+          </div>
+        ) : null}
+
+        {isVpnRestricted && bypassActive ? (
+          <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/30 bg-warn/8 px-2.5 py-2 text-[10.5px] leading-relaxed text-warn">
+            <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+            <span>{g.mnVpnBypassWarn}</span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Collapsible Advanced Technical Controls */}
+      <div className="rounded-lg border border-line/70 bg-elev/20">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((v) => !v)}
+          aria-expanded={showAdvanced}
+          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[11px] font-medium text-muted transition hover:text-ink"
+        >
+          <span className="flex items-center gap-1.5">
+            {showAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} className="rtl:rotate-180" />}
+            <Cpu size={13} className="text-faint" />
+            <span>{showAdvanced ? g.mnSimple : g.mnAdvanced}</span>
+          </span>
+          <span
+            className={cn(
+              'chip py-0! text-[9.5px]!',
+              strictAvailable && strictMode
+                ? 'border-ok/35! text-ok!'
+                : 'border-warn/35! text-warn!'
+            )}
+            title={bindingInfo?.reason}
+          >
+            {strictAvailable && strictMode
+              ? g.mnBindingActive.replace('{method}', bindingInfo.method)
+              : g.mnBindingFallback}
+          </span>
+        </button>
+
+        {showAdvanced ? (
+          <div className="space-y-3 border-t border-line/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted">{g.mnBindingTitle}</span>
+              <div className="flex items-center gap-1 rounded-lg border border-line bg-panel/40 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => set('networkBindingMode', 'strict')}
+                  className={cn(
+                    'rounded-md px-2 py-1 text-[10.5px] font-medium transition',
+                    strictMode ? 'bg-brand/12 text-brand' : 'text-muted hover:text-ink'
+                  )}
+                >
+                  {g.mnBindingStrict}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => set('networkBindingMode', 'source-ip')}
+                  className={cn(
+                    'rounded-md px-2 py-1 text-[10.5px] font-medium transition',
+                    !strictMode ? 'bg-brand/12 text-brand' : 'text-muted hover:text-ink'
+                  )}
+                >
+                  {g.mnBindingSourceIp}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-2 border-t border-line/50 pt-2.5 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line/60 bg-panel/30 px-2.5 py-2">
+                <input
+                  type="checkbox"
+                  checked={autoEnabled}
+                  onChange={(e) => set('autoConcurrency', e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--c-brand)]"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-medium text-ink">{g.mnAutoConcurrency}</span>
+                  <span className="block text-[9.5px] leading-relaxed text-faint">
+                    {g.mnAutoConcurrencyHint}
+                  </span>
+                </span>
+              </label>
+              <div className="flex items-start gap-2 rounded-lg border border-line/60 bg-panel/30 px-2.5 py-2">
+                <input
+                  type="checkbox"
+                  checked={merged.phoneCooling === true}
+                  onChange={(e) => set('phoneCooling', e.target.checked)}
+                  aria-label={g.mnPhoneCooling}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--c-brand)]"
+                />
+                <div className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[11px] font-medium text-ink">{g.mnPhoneCooling}</span>
+                    {merged.phoneCooling ? (
+                      <input
+                        type="number"
+                        min={0.1}
+                        max={120}
+                        step={0.5}
+                        value={phoneCoolDraft}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setPhoneCoolDraft(raw)
+                          const n = Number(raw)
+                          if (raw.trim() !== '' && Number.isFinite(n) && n >= 0.1) {
+                            const mbps = Math.max(1, Math.min(1000, Math.round((n * MB) / BYTES_PER_MBIT)))
+                            set('phoneCoolMbps', mbps)
+                          }
+                        }}
+                        onBlur={() => {
+                          const n = Number(phoneCoolDraft)
+                          if (phoneCoolDraft.trim() === '' || !Number.isFinite(n) || n < 0.1) {
+                            setPhoneCoolDraft(String(coolMbsFromMbps(merged.phoneCoolMbps || 20)))
+                          }
+                        }}
+                        aria-label={g.mnPhoneCoolMbps}
+                        placeholder={g.mnPhoneCoolMbps}
+                        className="field h-6 w-20 px-1.5 text-[10px] tabular"
+                        dir="ltr"
+                      />
+                    ) : null}
+                  </span>
+                  <span className="block text-[9.5px] leading-relaxed text-faint">
+                    {g.mnPhoneCoolingHint}
+                  </span>
+                </div>
+              </div>
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line/60 bg-panel/30 px-2.5 py-2">
+                <input
+                  type="checkbox"
+                  checked={merged.showIspNames !== false}
+                  onChange={(e) => set('showIspNames', e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--c-brand)]"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-medium text-ink">{g.mnShowIspNames}</span>
+                  <span className="block text-[9.5px] leading-relaxed text-faint">
+                    {g.mnShowIspNamesHint}
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Direct Adapters */}
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[11.5px] font-semibold text-muted">{g.multiNetworkAdapters}</div>
+          <button
+            type="button"
+            onClick={() => void refreshAll()}
+            className="btn btn-ghost h-7 px-2 text-[10.5px]"
+          >
+            <RefreshCw size={11} />
+            {g.refreshAdapters}
+          </button>
+        </div>
+
+        {physicalAdapters.length ? (
+          <div className="mt-2 space-y-1.5">
+            {physicalAdapters.map((adapter) => {
+              const cfg = getDirectLaneConfig(adapter)
+              const adapterStrict = strictMode && strictAvailable
+              const isEditing = editingLaneId === cfg.id
+              const isPhone = cfg.phone ?? adapter.isPhone === true
+              return (
+                <div
+                  key={adapter.id}
+                  className={cn(
+                    'rounded-lg border px-3 py-2 transition',
+                    cfg.enabled
+                      ? 'border-brand/35 bg-brand/6'
+                      : 'border-line bg-elev/20 text-muted'
+                  )}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={cfg.enabled}
+                      onChange={() => upsertLane({ ...cfg, enabled: !cfg.enabled })}
+                      aria-label={cfg.label || adapter.device}
+                      className="h-3.5 w-3.5 accent-[var(--c-brand)]"
+                    />
+                    <span
+                      className={cn(
+                        'grid h-7 w-7 shrink-0 place-items-center rounded-md',
+                        cfg.enabled ? 'bg-brand/12 text-brand' : 'bg-elev2 text-faint'
+                      )}
+                    >
+                      <AdapterIcon kind={adapter.kind} isPhone={isPhone} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {isEditing ? (
+                        <span className="flex items-center gap-1">
+                          <input
+                            value={editingLabel}
+                            onChange={(e) => setEditingLabel(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') commitLabelEdit(cfg)
+                              if (e.key === 'Escape') {
+                                setEditingLaneId(null)
+                                setEditingLabel('')
+                              }
+                            }}
+                            autoFocus
+                            className="field h-6 w-full max-w-[200px] px-2 text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => commitLabelEdit(cfg)}
+                            aria-label={g.mnSaveLabel}
+                            className="icon-btn h-6 w-6 text-ok"
+                          >
+                            <Check size={12} />
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-ink">
+                          <span className="truncate">{cfg.label || adapter.device}</span>
+                          {cfg.label && cfg.label !== adapter.device ? (
+                            <span className="text-[9.5px] font-normal text-faint">({adapter.device})</span>
+                          ) : null}
+                          {adapter.ssid ? (
+                            <span className="chip border-brand/30! py-0! text-[9.5px]! text-brand!" dir="auto">
+                              {g.mnWifiNetwork}: {adapter.ssid}
+                            </span>
+                          ) : null}
+                          <span
+                            className={cn(
+                              'chip py-0! text-[9.5px]!',
+                              adapterStrict && 'border-ok/30! text-ok!'
+                            )}
+                          >
+                            {adapterStrict
+                              ? t.detail.laneBinding['os-bound']
+                              : t.detail.laneBinding['source-ip']}
+                          </span>
+                          {adapter.kind === 'cellular' ? (
+                            <span className="chip border-brand/25! py-0! text-[9.5px]! text-brand!">
+                              {g.mnSimLabel}
+                            </span>
+                          ) : isPhone ? (
+                            <span className="chip border-brand/25! py-0! text-[9.5px]! text-brand!">
+                              {adapter.kind === 'usb' ? g.mnUsbTether : t.detail.lanePhone}
+                            </span>
+                          ) : null}
+                          {adapter.hasGateway === false ? (
+                            <span className="chip border-warn/35! py-0! text-[9.5px]! text-warn!">
+                              {g.mnNoGateway}
+                            </span>
+                          ) : null}
+                          {adapter.sameSubnetCollision ? (
+                            <span className="chip border-warn/35! py-0! text-[9.5px]! text-warn!">
+                              {g.mnSameSubnet}
+                            </span>
+                          ) : null}
+                        </span>
+                      )}
+                      {adapter.modelName || adapter.description ? (
+                        <span
+                          className="block truncate text-[10px] text-muted"
+                          title={adapter.description || adapter.modelName}
+                          dir="ltr"
+                        >
+                          {adapter.modelName ||
+                            friendlyAdapterDescription(adapter.description, adapter.kind, isPhone)}
+                        </span>
+                      ) : null}
+                      <span className="block font-mono text-[10px] text-faint" dir="ltr">
+                        {adapter.address}
+                        {adapter.subnet ? ` (${adapter.subnet})` : ''}
+                        {adapter.interfaceIndex ? ` #${adapter.interfaceIndex}` : ''}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingLaneId(cfg.id)
+                        setEditingLabel(cfg.label || adapter.device)
+                      }}
+                      aria-label={g.mnEditLabel}
+                      className="icon-btn h-7 w-7 text-muted"
+                    >
+                      <Pencil size={11} />
+                    </button>
+                    <label className="flex cursor-pointer items-center gap-1.5 text-[10.5px] text-muted">
+                      <input
+                        type="checkbox"
+                        checked={isPhone}
+                        onChange={() => upsertLane({ ...cfg, phone: !isPhone })}
+                        className="h-3 w-3 accent-[var(--c-brand)]"
+                      />
+                      <span>{g.mnPhoneLabel}</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-1.5 text-[10.5px] text-muted">
+                      <input
+                        type="checkbox"
+                        checked={cfg.metered}
+                        onChange={() => upsertLane({ ...cfg, metered: !cfg.metered })}
+                        className="h-3 w-3 accent-[var(--c-brand)]"
+                      />
+                      <span>{g.mnMetered}</span>
+                    </label>
+                    <DecimalLimitInput
+                      valueBytes={cfg.maxSpeedBps}
+                      factor={MB}
+                      placeholder={g.mnSpeedCap}
+                      className="field h-7 w-24 px-2 text-[10.5px] tabular"
+                      onCommit={(bps) => upsertLane({ ...cfg, maxSpeedBps: bps })}
+                    />
+                    {cfg.metered ? (
+                      <DecimalLimitInput
+                        valueBytes={cfg.maxBytesPerTask}
+                        factor={MB}
+                        placeholder={g.mnTaskCap}
+                        className="field h-7 w-28 px-2 text-[10.5px] tabular"
+                        onCommit={(bytes) => upsertLane({ ...cfg, maxBytesPerTask: bytes })}
+                      />
+                    ) : null}
+                  </div>
+                  <LaneLimitsRow
+                    t={t}
+                    lane={cfg}
+                    usageRecord={merged.laneUsage?.[cfg.id]}
+                    onChange={upsertLane}
+                    onResetUsage={resetLaneUsage}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="mt-2 text-[10.5px] leading-relaxed text-faint">{g.multiNetworkNone}</p>
+        )}
+        <p className="mt-2 text-[10px] leading-relaxed text-faint">{g.mnDirectNote}</p>
+      </div>
+
+      {/* Proxy Lanes */}
+      <div className="border-t border-line/60 pt-3">
+        <div className="text-[11.5px] font-semibold text-muted">{g.mnProxyLanes}</div>
+        <p className="mt-0.5 text-[10px] leading-relaxed text-faint">{g.mnProxyLanesHint}</p>
+
+        {proxyLanes.length > 0 ? (
+          <div className="mt-2 space-y-1.5">
+            {proxyLanes.map((lane) => {
+              const parsed = parseProxy(lane.proxyUrl)
+              const endpoint =
+                parsed.ok && parsed.proxy ? proxyEndpoint(parsed.proxy) : lane.proxyUrl || ''
+              const isEditing = editingLaneId === lane.id
+              return (
+                <div
+                  key={lane.id}
+                  className={cn(
+                    'rounded-lg border px-3 py-2',
+                    lane.enabled ? 'border-brand/35 bg-brand/6' : 'border-line bg-elev/20 text-muted'
+                  )}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={lane.enabled}
+                    onChange={() => upsertLane({ ...lane, enabled: !lane.enabled })}
+                    aria-label={lane.label}
+                    className="h-3.5 w-3.5 accent-[var(--c-brand)]"
+                  />
+                  <span
+                    className={cn(
+                      'grid h-7 w-7 shrink-0 place-items-center rounded-md',
+                      lane.enabled ? 'bg-brand/12 text-brand' : 'bg-elev2 text-faint'
+                    )}
+                  >
+                    <AdapterIcon kind="proxy" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {isEditing ? (
+                      <span className="flex flex-col gap-1">
+                        <span className="flex items-center gap-1">
+                          <input
+                            value={editingLabel}
+                            onChange={(e) => setEditingLabel(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') commitLabelEdit(lane)
+                              if (e.key === 'Escape') {
+                                setEditingLaneId(null)
+                                setEditingLabel('')
+                                setEditingProxyUrl('')
+                              }
+                            }}
+                            placeholder={g.mnProxyLabelPlaceholder}
+                            autoFocus
+                            className="field h-6 w-full max-w-[200px] px-2 text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => commitLabelEdit(lane)}
+                            aria-label={g.mnSaveLabel}
+                            className="icon-btn h-6 w-6 text-ok"
+                          >
+                            <Check size={12} />
+                          </button>
+                        </span>
+                        <input
+                          value={editingProxyUrl}
+                          onChange={(e) => setEditingProxyUrl(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitLabelEdit(lane)
+                            if (e.key === 'Escape') {
+                              setEditingLaneId(null)
+                              setEditingLabel('')
+                              setEditingProxyUrl('')
+                            }
+                          }}
+                          placeholder={g.mnProxyUrlPlaceholder}
+                          aria-label={g.mnProxyUrlPlaceholder}
+                          className="field h-6 w-full max-w-[300px] px-2 font-mono text-[10.5px]"
+                          dir="ltr"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </span>
+                    ) : (
+                      <>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-[11.5px] font-medium text-ink">
+                            {lane.label}
+                          </span>
+                          <span className="chip py-0! text-[9.5px]!">
+                            {t.detail.laneBinding['proxy-tunnel']}
+                          </span>
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-faint" dir="ltr">
+                          {endpoint}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[10.5px] text-muted">
+                    <input
+                      type="checkbox"
+                      checked={lane.metered}
+                      onChange={() => upsertLane({ ...lane, metered: !lane.metered })}
+                      className="h-3 w-3 accent-[var(--c-brand)]"
+                    />
+                    <span>{g.mnMetered}</span>
+                  </label>
+                  <DecimalLimitInput
+                    valueBytes={lane.maxSpeedBps}
+                    factor={MB}
+                    placeholder={g.mnSpeedCap}
+                    className="field h-7 w-24 px-2 text-[10.5px] tabular"
+                    onCommit={(bps) => upsertLane({ ...lane, maxSpeedBps: bps })}
+                  />
+                  {lane.metered ? (
+                    <DecimalLimitInput
+                      valueBytes={lane.maxBytesPerTask}
+                      factor={MB}
+                      placeholder={g.mnTaskCap}
+                      className="field h-7 w-28 px-2 text-[10.5px] tabular"
+                      onCommit={(bytes) => upsertLane({ ...lane, maxBytesPerTask: bytes })}
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingLaneId(lane.id)
+                      setEditingLabel(lane.label)
+                      setEditingProxyUrl(lane.proxyUrl || '')
+                    }}
+                    aria-label={g.mnEditLabel}
+                    className="icon-btn h-7 w-7 text-muted"
+                  >
+                    <Pencil size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => duplicateLane(lane)}
+                    aria-label={g.mnDuplicateLane}
+                    className="icon-btn h-7 w-7 text-muted"
+                  >
+                    <Copy size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeLane(lane.id)}
+                    aria-label={g.mnRemoveLane}
+                    className="icon-btn h-7 w-7 text-bad"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                  </div>
+                  <LaneLimitsRow
+                    t={t}
+                    lane={lane}
+                    usageRecord={merged.laneUsage?.[lane.id]}
+                    onChange={upsertLane}
+                    onResetUsage={resetLaneUsage}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
+
+        <div className="mt-2 grid gap-1.5 sm:grid-cols-[160px_1fr_auto]">
+          <input
+            value={newLabel}
+            onChange={(e) => setNewLabel(e.target.value)}
+            placeholder={g.mnProxyLabelPlaceholder}
+            aria-label={g.mnProxyLabelPlaceholder}
+            className="field h-8 px-2.5 text-[11px]"
+          />
+          <input
+            value={newProxyUrl}
+            onChange={(e) => setNewProxyUrl(e.target.value)}
+            placeholder={g.mnProxyUrlPlaceholder}
+            aria-label={g.mnProxyUrlPlaceholder}
+            className={cn(
+              'field h-8 px-2.5 font-mono text-[11px]',
+              newProxyUrl.trim() && !parsedNewProxy.ok && 'border-bad/60'
+            )}
+            dir="ltr"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            onClick={addProxyLane}
+            disabled={!newProxyUrl.trim() || !parsedNewProxy.ok}
+            className="btn btn-soft h-8 px-3 text-[11px] disabled:opacity-40"
+          >
+            <Plus size={12} />
+            {g.mnAddLane}
+          </button>
+        </div>
+      </div>
+
+      {/* Opt-in Test Lanes (no background ping) */}
+      <div className="border-t border-line/60 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={customTestUrl}
+            onChange={(e) => setCustomTestUrl(e.target.value)}
+            placeholder={g.mnTestUrlPlaceholder}
+            aria-label={g.mnTestUrlPlaceholder}
+            className="field h-7 min-w-[180px] flex-1 px-2 font-mono text-[10.5px]"
+            dir="ltr"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            onClick={() => void runTest()}
+            disabled={testing}
+            className="btn btn-ghost h-7 shrink-0 px-2.5 text-[11px]"
+          >
+            {testing ? <Loader2 size={11} className="animate-spin" /> : <Activity size={11} />}
+            {testing ? g.mnTesting : g.mnTestLanes}
+          </button>
+        </div>
+        <p className="mt-1.5 text-[10px] text-faint">{g.mnTestNote}</p>
+        {testResult ? (
+          <div className="mt-2 rounded-lg border border-line/70 bg-panel/40 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={cn(
+                  'chip py-0! text-[10px]!',
+                  testResult.verdict === 'distinct-egress' && 'border-ok/35! text-ok!',
+                  testResult.verdict === 'possible-shared-wan' && 'border-warn/35! text-warn!',
+                  testResult.verdict === 'failed' && 'border-bad/35! text-bad!'
+                )}
+              >
+                {g.mnTestVerdicts[testResult.verdict]}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1">
+              {testResult.entries.map((entry) => (
+                <div
+                  key={entry.laneId}
+                  className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]"
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-medium text-ink">{entry.label}</span>
+                    {entry.ispName ? (
+                      <span className="chip border-brand/30! py-0! text-[9px]! text-brand!">
+                        {entry.ispName}
+                      </span>
+                    ) : null}
+                    {entry.bindingMode ? (
+                      <span className="chip py-0! text-[9px]!">
+                        {t.detail.laneBinding[entry.bindingMode]}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className="flex shrink-0 items-center gap-2 font-mono text-[10px] text-muted tabular"
+                    dir="ltr"
+                  >
+                    {entry.ok ? (
+                      <>
+                        <span>{entry.egressIp || g.mnTestReachable}</span>
+                        {entry.endpoint ? <span className="text-faint">{entry.endpoint}</span> : null}
+                        <span className="text-faint">{entry.latencyMs} ms</span>
+                      </>
+                    ) : (
+                      <span className="text-bad">{entry.error || 'Error'}</span>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}

@@ -25,6 +25,53 @@ export function formatSpeed(bytes: number): string {
   return `${formatBytes(bytes, 1)}/s`
 }
 
+/**
+ * Formats a group of byte amounts using ONE consistent binary (1024-based) unit matching `formatBytes`:
+ * - If any item is >= 1 GB, all items use GB with 1 decimal (e.g. `1.4 GB`, `0.6 GB`, `< 0.1 GB`).
+ * - Else if any item is >= 1 MB, all items use MB (1 decimal under 10 MB).
+ * - Else all items use KB.
+ */
+export function formatUnifiedVolumes(values: number[]): string[] {
+  const safe = values.map((v) => (Number.isFinite(v) && v > 0 ? v : 0))
+  const max = safe.length ? Math.max(...safe) : 0
+  const KIB = 1024
+  const MIB = KIB * 1024
+  const GIB = MIB * 1024
+  if (max >= GIB) {
+    return safe.map((v) => {
+      if (v <= 0) return '0 GB'
+      if (v < GIB * 0.05) return '< 0.1 GB'
+      return `${(v / GIB).toFixed(1)} GB`
+    })
+  }
+  if (max >= MIB) {
+    return safe.map((v) => {
+      if (v <= 0) return '0 MB'
+      if (v < MIB * 0.05) return '< 0.1 MB'
+      const mb = v / MIB
+      return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB`
+    })
+  }
+  return safe.map((v) => (v <= 0 ? '0 KB' : `${Math.max(1, Math.round(v / KIB))} KB`))
+}
+
+/** Largest-remainder integer percentages summing to 100 when total > 0. */
+export function allocatePercents(values: number[]): number[] {
+  const safe = values.map((v) => (Number.isFinite(v) && v > 0 ? v : 0))
+  const total = safe.reduce((acc, v) => acc + v, 0)
+  if (total <= 0) return safe.map(() => 0)
+  const raw = safe.map((v) => (v / total) * 100)
+  const floors = raw.map((x) => Math.floor(x))
+  let remainder = 100 - floors.reduce((acc, x) => acc + x, 0)
+  const order = raw
+    .map((x, idx) => ({ idx, frac: x - floors[idx] }))
+    .sort((a, b) => b.frac - a.frac)
+  for (let i = 0; i < order.length && remainder > 0; i++, remainder--) {
+    floors[order[i].idx]++
+  }
+  return floors
+}
+
 const LOCALES: Record<Lang, string> = {
   en: 'en-US',
   fa: 'fa-IR',
