@@ -369,15 +369,109 @@ export interface VpnStatus {
   checkedAt: number
 }
 
-/** A physical network adapter available for multi-network HTTP downloads. */
+export type NetworkLaneKind = 'direct' | 'proxy'
+export type NetworkTransport = 'physical' | 'vpn' | 'cellular' | 'unknown'
+export type LaneQuotaPeriod = 'daily' | 'weekly' | 'monthly'
+
+export interface LaneUsageRecord {
+  total: number
+  daily: number
+  /** Local YYYY-MM-DD key for `daily`. */
+  dailyKey: string
+  /** Weekly usage bytes (Monday-start local calendar week). Optional for legacy records. */
+  weekly?: number
+  /** Local YYYY-MM-DD key of the Monday starting the active week. */
+  weeklyKey?: string
+  monthly: number
+  /** Local YYYY-MM key (resetDay=1) or YYYY-MM-DD cycle start key (resetDay>1) for `monthly`. */
+  monthlyKey: string
+  /** Billing cycle reset day associated with `monthlyKey` so changing resetDay never wipes active usage. */
+  monthlyResetDay?: number
+  /** Free/off-peak bytes recorded outside paid quota accounting. */
+  offPeakTotal?: number
+  offPeakDaily?: number
+  offPeakWeekly?: number
+  offPeakMonthly?: number
+}
+
+export interface NetworkLane {
+  /** Stable key: interface name / usb:<serial> for direct lanes, generated id for proxy lanes. */
+  id: string
+  kind: NetworkLaneKind
+  transport: NetworkTransport
+  label: string
+  enabled: boolean
+  interfaceName?: string
+  interfaceIndex?: number
+  localAddress?: string
+  /** Optional IPv6 global address discovered on the same adapter (keeps source-ip mode bound for IPv6 targets). */
+  ipv6Address?: string
+  family?: 4 | 6
+  /** Internal tracking ID when a fallback default lane should still bill a physical adapter's quota. */
+  quotaTargetId?: string
+  proxyUrl?: string
+  metered: boolean
+  /** Treat this lane as a phone hotspot/tether (enables radio standby & optional cool-down). */
+  phone?: boolean
+  /** Bytes per second cap for this lane. 0 means unlimited. */
+  maxSpeedBps: number
+  /** Per-task byte budget for this lane. 0 means unlimited. */
+  maxBytesPerTask: number
+  /** Persistent data quota across all downloads for this lane. 0/undefined means unlimited. */
+  quotaLimitBytes?: number
+  /** Rollover window for `quotaLimitBytes` (defaults to 'monthly'). */
+  quotaPeriod?: LaneQuotaPeriod
+  /** Billing cycle reset day of month (1-31) when `quotaPeriod === 'monthly'`. Defaults to 1. */
+  quotaResetDay?: number
+  /** Exempt this lane from quota enforcement during the configured local night/off-peak window. */
+  quotaOffPeakEnabled?: boolean
+  /** Local HH:MM start of off-peak free window (default '02:00'). */
+  quotaOffPeakStart?: string
+  /** Local HH:MM end of off-peak free window (default '07:00'). Wraps past midnight if end < start. */
+  quotaOffPeakEnd?: string
+  /** Discovered hardware kind for clear UI identification (wifi / usb / ethernet / vpn / other). */
+  adapterKind?: NetworkAdapter['kind']
+  /** OS adapter hardware/driver description (e.g. SAMSUNG Mobile USB Remote NDIS...). */
+  description?: string
+  /** Active Wi-Fi network SSID when available. */
+  ssid?: string
+  /** Optional phone/device model reported by OS WPD/USB descriptors. */
+  modelName?: string
+}
+
+/** A network adapter discovered on this machine for multi-network HTTP downloads. */
 export interface NetworkAdapter {
-  /** Stable selection key: the adapter's local IPv4 address. */
+  /** Stable selection key: interface name or usb:<serial> (not IP address). */
   id: string
   device: string
   name: string
   address: string
-  family: 'IPv4'
-  kind: 'wifi' | 'ethernet' | 'other'
+  /** Optional IPv6 global address discovered on the same adapter. */
+  ipv6Address?: string
+  family: 'IPv4' | 'IPv6'
+  kind: 'wifi' | 'ethernet' | 'usb' | 'cellular' | 'vpn' | 'other'
+  /** OS interface index when available (for future strict interface binding). */
+  interfaceIndex?: number
+  /** IPv4 CIDR subnet (e.g. 192.168.1.0/24) for collision detection. */
+  subnet?: string
+  /** True when another active physical adapter shares the exact same IPv4 subnet. */
+  sameSubnetCollision?: boolean
+  /** True when the adapter appears to be a VPN/TUN/TAP virtual tunnel interface. */
+  virtualTunnel?: boolean
+  /** True when Windows/OS reports an active default IPv4 or IPv6 gateway on this adapter. */
+  hasGateway?: boolean
+  /** True when adapter description matches a phone hotspot / USB tether / WWAN modem. */
+  isPhone?: boolean
+  /** OS adapter driver/hardware description (helps distinguish USB-tethered phones from Ethernet). */
+  description?: string
+  /** Active Wi-Fi SSID when connected over wireless. */
+  ssid?: string
+  /** Optional phone/device model reported by OS WPD/USB descriptors. */
+  modelName?: string
+  /** DNS server IPs assigned to this adapter (used by 'network' internet check). */
+  dnsServers?: string[]
+  /** Stable USB serial for tethered devices whose MAC/interface name randomizes. */
+  usbSerial?: string
 }
 
 export interface SegmentState {
@@ -738,13 +832,21 @@ export interface UsageAmount {
   up: number
 }
 
+/** Per-lane downloaded bytes (with optional off-peak free night share). */
+export interface UsageLaneAmount {
+  down: number
+  offPeak?: number
+}
+
 /** Aggregated traffic for one local wall-clock hour. */
 export interface UsageHour {
   /** Unix ms at the start of the local hour. */
   t: number
   down: number
   up: number
-  /** Bytes by task kind (http, youtube, podcast, torrent, ftp). */
+  /** Download bytes recorded inside an off-peak free night window. */
+  offPeak?: number
+  /** Bytes by task kind (http, youtube, podcast, torrent, ftp, lms). */
   kinds: Record<string, UsageAmount>
   /** Bytes by completed file category. */
   categories: Record<string, UsageAmount>
@@ -752,6 +854,12 @@ export interface UsageHour {
   hosts: Record<string, UsageAmount>
   /** Bytes by download id, used to rank downloads within any period. */
   tasks: Record<string, UsageAmount>
+  /** Downloaded bytes by network lane id (capped to active lanes per hour for minimal footprint). */
+  lanes?: Record<string, UsageLaneAmount>
+  /** Per-task off-peak download bytes inside this hour (enables range-scoped "Free %" badges). */
+  taskOffPeak?: Record<string, number>
+  /** Per-task downloaded bytes by lane id inside this hour (enables range-scoped lane share badges). */
+  taskLanes?: Record<string, Record<string, number>>
 }
 
 /** Descriptive metadata for a download that appears in the usage log. */
@@ -763,6 +871,10 @@ export interface UsageTaskRecord {
   category: string
   down: number
   up: number
+  /** Download bytes recorded during off-peak free night hours. */
+  offPeak?: number
+  /** Cumulative downloaded bytes per network lane id. */
+  lanes?: Record<string, number>
   firstAt: number
   lastAt: number
 }
@@ -770,6 +882,10 @@ export interface UsageTaskRecord {
 export interface UsageSnapshot {
   hours: UsageHour[]
   tasks: UsageTaskRecord[]
+  /** Latest human-readable label for each recorded lane id. */
+  laneLabels?: Record<string, string>
+  /** Configured retention window in days (366). */
+  retentionDays?: number
   generatedAt: number
 }
 

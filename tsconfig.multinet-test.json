@@ -23,7 +23,12 @@
     "src/shared/types.ts",
     "src/main/deviceBinding.ts",
     "src/main/vpnDetector.ts",
+    "src/main/laneQuota.ts",
+    "src/main/usage.ts",
+    "src/main/engines/httpValidation.ts",
     "tests/deviceBinding.test.ts",
-    "tests/vpnDetector.test.ts"
+    "tests/vpnDetector.test.ts",
+    "tests/laneQuota.test.ts",
+    "tests/usageStore.test.ts"
   ]
 }
