@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path'
 import type { DownloadTask, Settings } from '@shared/types'
 import { DEFAULT_QUEUE_ID, makeDefaultQueue, normalizeQueues, resolveQueueId } from '@shared/queues'
 import { DEFAULT_MCP_PORT } from '@shared/mcp'
+import { normalizeBindingMode, normalizeNetworkLanes, normalizeVpnPolicy } from '@shared/network'
+import { normalizeLaneUsage } from './laneQuota'
 import { writeFileAtomic } from './engines/httpValidation'
 import { generateMcpToken } from './mcp/tokens'
 import { normalizeMcpSettings } from './mcp/settings'
@@ -57,6 +59,14 @@ export function defaultSettings(): Settings {
     mcpAllowDeleteFiles: false,
     multiNetwork: false,
     networkAdapters: [],
+    networkLanes: [],
+    vpnMultiNetworkPolicy: 'respect-vpn',
+    networkBindingMode: 'strict',
+    autoConcurrency: true,
+    phoneCooling: false,
+    phoneCoolMbps: 20,
+    showIspNames: false,
+    laneUsage: {},
     queues: [makeDefaultQueue()],
     defaultQueueId: DEFAULT_QUEUE_ID,
     focusMode: false,
@@ -101,6 +111,18 @@ export class Store {
       settings.podcastSubscriptions = Array.isArray(settings.podcastSubscriptions) ? settings.podcastSubscriptions : []
       settings.queues = normalizeQueues(settings.queues)
       settings.defaultQueueId = resolveQueueId(settings.queues, settings.defaultQueueId)
+      settings.vpnMultiNetworkPolicy = normalizeVpnPolicy(settings.vpnMultiNetworkPolicy)
+      settings.networkBindingMode = normalizeBindingMode(settings.networkBindingMode)
+      settings.autoConcurrency = settings.autoConcurrency !== false
+      settings.phoneCooling = settings.phoneCooling === true
+      settings.phoneCoolMbps =
+        typeof settings.phoneCoolMbps === 'number' &&
+        Number.isFinite(settings.phoneCoolMbps) &&
+        settings.phoneCoolMbps >= 1
+          ? Math.min(1000, Math.round(settings.phoneCoolMbps))
+          : 20
+      settings.showIspNames = settings.showIspNames === true
+      settings.laneUsage = normalizeLaneUsage(settings.laneUsage)
       settings.browserAutoStart = settings.browserAutoStart === true
       settings.browserAutoStartMaxMb =
         typeof settings.browserAutoStartMaxMb === 'number' &&
@@ -115,6 +137,10 @@ export class Store {
               .filter((x) => /^[a-z0-9]{1,12}$/.test(x))
           )].slice(0, 40)
         : ['pdf', 'doc', 'docx', 'zip', 'rar']
+      settings.networkLanes = normalizeNetworkLanes(
+        settings.networkLanes,
+        !Array.isArray(parsed.settings?.networkLanes) ? settings.proxy : undefined
+      )
       const tasks = (Array.isArray(parsed.tasks) ? parsed.tasks : []).map((task) => ({
         ...task,
         queueId: resolveQueueId(settings.queues, task.queueId)
@@ -161,7 +187,7 @@ export class Store {
 
   scheduleSave(delayMs = 700): void {
     this.dirty = true
-    if (this.timer || this.writingPromise) return
+    if (this.disposed || this.timer || this.writingPromise) return
     this.timer = setTimeout(() => {
       this.timer = null
       void this.flush()

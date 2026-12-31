@@ -229,8 +229,24 @@ export interface Settings {
   mcpAllowDeleteFiles: boolean
   /** Split HTTP connections across the selected physical network adapters. */
   multiNetwork: boolean
-  /** Local IPv4 addresses selected for multi-network downloads. Empty means all. */
+  /** Legacy local IPv4 addresses selected for multi-network downloads. Empty means all. */
   networkAdapters: string[]
+  /** Unified multi-network lane definitions (physical adapters and proxy endpoints). */
+  networkLanes: NetworkLane[]
+  /** Policy when a full-tunnel or unknown VPN route is detected. Defaults to 'respect-vpn'. */
+  vpnMultiNetworkPolicy: VpnMultiNetworkPolicy
+  /** Socket binding strategy for multi-network direct and remote proxy lanes. */
+  networkBindingMode: NetworkBindingMode
+  /** Dynamically scale per-lane stream count between 4 and max (metered-safe, disk-aware). */
+  autoConcurrency: boolean
+  /** Opt-in thermal care for phone hotspots/tethers (3m full burst, then cool cap). */
+  phoneCooling: boolean
+  /** Speed cap in Mbit/s applied while a phone lane is cooling down. */
+  phoneCoolMbps: number
+  /** Query shortened ISP names through each lane when clicking Test lanes. */
+  showIspNames: boolean
+  /** Persistent per-lane download byte counters (daily, monthly, total). */
+  laneUsage: Record<string, LaneUsageRecord>
   /** Named queues with optional schedules and per-queue concurrency limits. */
   queues: DownloadQueue[]
   /** Queue preselected when a new download is added. */
@@ -437,6 +453,92 @@ export interface NetworkLane {
   ssid?: string
   /** Optional phone/device model reported by OS WPD/USB descriptors. */
   modelName?: string
+}
+
+export type LaneHealth = 'probing' | 'healthy' | 'degraded' | 'cooldown' | 'offline'
+export type TaskLaneStatus = 'eligible' | 'active' | 'banned-for-task' | 'completed'
+export type LaneTestVerdict = 'possible-shared-wan' | 'distinct-egress' | 'inconclusive' | 'failed'
+
+export interface LaneTestEntry {
+  laneId: string
+  /** Optional physical lane ID billed for quota/off-peak when `laneId` is `'default'`. */
+  quotaTargetId?: string
+  label: string
+  kind: NetworkLaneKind
+  ok: boolean
+  latencyMs?: number
+  egressIp?: string
+  ispName?: string
+  endpoint?: string
+  bindingMode?: LaneEffectiveBinding
+  error?: string
+}
+
+export interface LaneTestResult {
+  verdict: LaneTestVerdict
+  entries: LaneTestEntry[]
+  testedAt: number
+}
+
+export interface LaneStreamTelemetry {
+  streamId: number
+  chunkId: string
+  kind: 'primary' | 'split'
+  speedBps: number
+  bytesDelivered: number
+  retries: number
+}
+
+export interface ChunkVisual {
+  index: number
+  start: number
+  end: number
+  downloaded: number
+  length: number
+  dominantLaneId?: string
+  lanes: Record<string, number>
+  state: 'queued' | 'active' | 'completed'
+}
+
+export interface LaneTelemetry {
+  laneId: string
+  /** Optional physical lane ID billed for quota/off-peak when `laneId` is `'default'`. */
+  quotaTargetId?: string
+  label: string
+  kind: NetworkLaneKind
+  transport: NetworkTransport
+  health: LaneHealth
+  taskStatus: TaskLaneStatus
+  bindingMode?: LaneEffectiveBinding
+  speedBps: number
+  bytesDownloaded: number
+  sharePercent: number
+  activeChunks: number
+  autoTarget?: number
+  retries: number
+  metered: boolean
+  meteredUsed?: number
+  meteredLimit?: number
+  isPhone?: boolean
+  cooling?: boolean
+  coolMbps?: number
+  weight?: number
+  adapterKind?: NetworkAdapter['kind']
+  description?: string
+  ssid?: string
+  modelName?: string
+  quotaUsed?: number
+  quotaLimit?: number
+  quotaPeriod?: LaneQuotaPeriod
+  quotaReached?: boolean
+  disconnected?: boolean
+  noInternet?: boolean
+  vpnBlocked?: boolean
+  taskLimitReached?: boolean
+  standby?: boolean
+  cooldownUntil?: number
+  lastError?: string
+  streams?: LaneStreamTelemetry[]
 }
 
 /** A network adapter discovered on this machine for multi-network HTTP downloads. */
