@@ -580,11 +580,11 @@ test('pulse_probe_url handles direct, video, manifest and magnet URLs safely', a
 test('pulse_probe_url returns actionable LMS results and rejects unsafe inputs', async () => {
   const manager = new FakeMcpManager({ lmsProbeResult: makeLmsReady() })
   const service = createPulseToolService(makeToolContext(manager))
-  const classinoUrl =
-    'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE'
+  const courseUrl =
+    'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE'
 
   const ready = parseJson(
-    await service.call('pulse_probe_url', { format: 'json', url: classinoUrl })
+    await service.call('pulse_probe_url', { format: 'json', url: courseUrl })
   )
   assert.equal(ready.kind, 'lms')
   assert.equal(ready.status, 'ready')
@@ -594,14 +594,14 @@ test('pulse_probe_url returns actionable LMS results and rejects unsafe inputs',
 
   manager.lmsProbeResult = {
     status: 'auth-required',
-    profileId: 'classino',
-    profileName: 'Classino',
-    host: 'panel.classino.com',
+    profileId: 'course',
+    profileName: 'Test course',
+    host: 'courses.example.test',
     reason: 'missing-account',
-    message: 'Sign in at https://panel.classino.com/login?token=SENTINEL_LMS_PAGE'
+    message: 'Sign in at https://courses.example.test/login?token=SENTINEL_LMS_PAGE'
   }
   const auth = parseJson(
-    await service.call('pulse_probe_url', { format: 'json', url: classinoUrl })
+    await service.call('pulse_probe_url', { format: 'json', url: courseUrl })
   )
   assert.equal(auth.kind, 'lms')
   assert.equal(auth.status, 'auth-required')
@@ -1287,10 +1287,10 @@ test('pulse_add_download selects video and manifest formats safely', async () =>
 })
 
 test('pulse_add_download handles LMS probes, quality selection and failures', async () => {
-  const classinoUrl =
-    'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE'
-  const safeClassino =
-    'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video'
+  const courseUrl =
+    'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE'
+  const safeCourse =
+    'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video'
   const manager = new FakeMcpManager({
     addResult: makeTask({
       id: 'added-lms',
@@ -1303,25 +1303,25 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
   const service = createPulseToolService(makeToolContext(manager))
 
   const ready = parseJson(
-    await service.call('pulse_add_download', { url: classinoUrl, format: 'json' })
+    await service.call('pulse_add_download', { url: courseUrl, format: 'json' })
   )
   assert.equal(ready.changed, true)
   assert.equal(ready.task.id, 'added-lms')
   assert.deepEqual(ready.selectedOption, { id: '720', label: '720p' })
   assert.equal(ready.probe.kind, 'lms')
   assert.equal(ready.probe.status, 'ready')
-  assert.equal(ready.probe.pageUrl, safeClassino)
+  assert.equal(ready.probe.pageUrl, safeCourse)
   assertNoSentinels(ready)
-  assert.deepEqual(manager.lmsProbeCalls, [classinoUrl])
+  assert.deepEqual(manager.lmsProbeCalls, [courseUrl])
   assert.deepEqual(manager.addedInputs[0], {
-    url: classinoUrl,
+    url: courseUrl,
     kind: 'lms',
     title: 'Lesson One',
     start: true,
     lms: {
-      profileId: 'classino',
-      pageUrl: safeClassino,
-      host: 'panel.classino.com',
+      profileId: 'course',
+      pageUrl: safeCourse,
+      host: 'courses.example.test',
       resourceId: '12345678-1234-1234-1234-123456789abc',
       quality: '720',
       qualityLabel: '720p'
@@ -1330,7 +1330,7 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
 
   const chosen = parseJson(
     await service.call('pulse_add_download', {
-      url: classinoUrl,
+      url: courseUrl,
       formatId: '1080',
       fileName: 'My Lesson.mp4',
       queueId: 'night',
@@ -1340,16 +1340,16 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
   )
   assert.deepEqual(chosen.selectedOption, { id: '1080', label: '1080p' })
   assert.deepEqual(manager.addedInputs[1], {
-    url: classinoUrl,
+    url: courseUrl,
     kind: 'lms',
     title: 'Lesson One',
     fileName: 'My Lesson',
     queueId: 'night',
     start: false,
     lms: {
-      profileId: 'classino',
-      pageUrl: safeClassino,
-      host: 'panel.classino.com',
+      profileId: 'course',
+      pageUrl: safeCourse,
+      host: 'courses.example.test',
       resourceId: '12345678-1234-1234-1234-123456789abc',
       quality: '1080',
       qualityLabel: '1080p'
@@ -1357,7 +1357,7 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
   })
 
   const unknown = await service.call('pulse_add_download', {
-    url: classinoUrl,
+    url: courseUrl,
     formatId: '4k',
     format: 'json'
   })
@@ -1369,13 +1369,13 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
 
   manager.lmsProbeResult = {
     status: 'auth-required',
-    profileId: 'classino',
-    profileName: 'Classino',
-    host: 'panel.classino.com',
+    profileId: 'course',
+    profileName: 'Test course',
+    host: 'courses.example.test',
     reason: 'missing-account',
-    message: 'Sign in at https://panel.classino.com/login?token=SENTINEL_LMS_PAGE'
+    message: 'Sign in at https://courses.example.test/login?token=SENTINEL_LMS_PAGE'
   }
-  const auth = await service.call('pulse_add_download', { url: classinoUrl, format: 'json' })
+  const auth = await service.call('pulse_add_download', { url: courseUrl, format: 'json' })
   expectError(auth, /Settings > Accounts/)
   assert.match(auth.text, /Sign in/)
   assertNoSentinels(auth.text)
@@ -1398,16 +1398,16 @@ test('pulse_add_download handles LMS probes, quality selection and failures', as
 
   manager.lmsProbeResult = {
     status: 'error',
-    host: 'panel.classino.com',
-    message: 'Course check failed at https://panel.classino.com/x?token=SENTINEL_LMS_PAGE'
+    host: 'courses.example.test',
+    message: 'Course check failed at https://courses.example.test/x?token=SENTINEL_LMS_PAGE'
   }
-  const failed = await service.call('pulse_add_download', { url: classinoUrl, format: 'json' })
+  const failed = await service.call('pulse_add_download', { url: courseUrl, format: 'json' })
   expectError(failed, /Course check failed/)
   assertNoSentinels(failed.text)
   assert.equal(manager.addedInputs.length, 2)
 
   manager.lmsProbeResult = makeLmsReady()
-  const markdown = await service.call('pulse_add_download', { url: classinoUrl })
+  const markdown = await service.call('pulse_add_download', { url: courseUrl })
   assert.equal(markdown.isError, false, markdown.text)
   assert.match(markdown.text, /Download added/i)
   assert.match(markdown.text, /Lesson One/)

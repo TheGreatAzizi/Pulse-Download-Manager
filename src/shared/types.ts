@@ -6,7 +6,7 @@
 export type TaskKind = 'http' | 'youtube' | 'podcast' | 'torrent' | 'ftp' | 'lms'
 
 export interface LmsTaskMeta {
-  /** Built-in profile id (for example classino) or capture for extension captures. */
+  /** Configurable custom-site profile id, or capture for extension captures. */
   profileId: string
   pageUrl: string
   host: string

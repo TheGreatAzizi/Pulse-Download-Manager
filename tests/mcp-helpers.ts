@@ -217,7 +217,7 @@ export function makeTasks(): DownloadTask[] {
     makeTask({
       id: 't4',
       kind: 'lms',
-      url: 'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_TASK_URL',
+      url: 'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_TASK_URL',
       name: 'Delta Lesson',
       fileName: 'delta.mp4',
       status: 'error',
@@ -236,9 +236,9 @@ export function makeTasks(): DownloadTask[] {
       headers: undefined,
       cookieJar: undefined,
       lms: {
-        profileId: 'classino',
-        pageUrl: 'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE',
-        host: 'panel.classino.com',
+        profileId: 'course',
+        pageUrl: 'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE',
+        host: 'courses.example.test',
         resourceId: '12345678-1234-1234-1234-123456789abc',
         quality: '720',
         qualityLabel: '720p',
@@ -361,12 +361,12 @@ export function makeYoutubeProbe(overrides: Partial<YoutubeProbe> = {}): Youtube
 export function makeLmsReady(overrides: Partial<Extract<LmsProbeResult, { status: 'ready' }>> = {}): LmsProbeResult {
   return {
     status: 'ready',
-    profileId: 'classino',
-    profileName: 'Classino',
-    host: 'panel.classino.com',
+    profileId: 'course',
+    profileName: 'Test course',
+    host: 'courses.example.test',
     resourceId: '12345678-1234-1234-1234-123456789abc',
     title: 'Lesson One',
-    pageUrl: 'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE',
+    pageUrl: 'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=SENTINEL_LMS_PAGE',
     qualities: [
       { id: '720', label: '720p' },
       { id: '1080', label: '1080p' }

@@ -12,20 +12,23 @@ import {
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000'
 
-test('lmsPageInfo recognizes Classino session pages and extracts the profile hint', () => {
+test('lmsPageInfo uses generic session recognition without a built-in profile hint', () => {
   assert.deepEqual(
-    lmsPageInfo(`https://panel.classino.com/my-courses/sessions/${UUID}/video`),
-    { host: 'panel.classino.com', resourceId: UUID, profileHint: 'classino' }
+    lmsPageInfo(`https://courses.example.test/my-courses/sessions/${UUID}/video`),
+    { host: 'courses.example.test', resourceId: UUID }
   )
   assert.deepEqual(
-    lmsPageInfo(`https://panel.classino.com/my-courses/sessions/${UUID}/video?t=12#top`),
-    { host: 'panel.classino.com', resourceId: UUID, profileHint: 'classino' }
+    lmsPageInfo(`https://courses.example.test/my-courses/sessions/${UUID}/video?t=12#top`),
+    { host: 'courses.example.test', resourceId: UUID }
   )
   assert.deepEqual(
-    lmsPageInfo(`https://panel.classino.com/my-courses/sessions/${UUID}`),
-    { host: 'panel.classino.com', resourceId: UUID, profileHint: 'classino' }
+    lmsPageInfo(`https://courses.example.test/my-courses/sessions/${UUID}`),
+    { host: 'courses.example.test', resourceId: UUID }
   )
-  assert.equal(isLmsPageUrl(`https://panel.classino.com/my-courses/sessions/${UUID}/video`), true)
+  assert.equal(
+    isLmsPageUrl(`https://courses.example.test/my-courses/sessions/${UUID}/video`),
+    true
+  )
 })
 
 test('lmsPageInfo recognizes generic session and lesson page shapes on any host', () => {
@@ -67,7 +70,7 @@ test('lmsPageInfo rejects file paths, short ids, missing suffixes and invalid UR
 
 test('isDirectBatchUrl excludes recognized LMS pages without changing existing behavior', () => {
   const lms = [
-    `https://panel.classino.com/my-courses/sessions/${UUID}/video`,
+    `https://courses.example.test/my-courses/sessions/${UUID}/video`,
     'https://courses.example.edu/classes/sessions/abc123/video',
     'https://courses.example.edu/lessons/lesson_42/watch'
   ]

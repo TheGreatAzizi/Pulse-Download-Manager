@@ -19,12 +19,12 @@ const shared = sandbox.PulseShared as {
   ): { pageUrl: string; host: string; streamUrl: string; manifest: string } | null
 }
 
-const CLASSINO_PAGE =
-  'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video'
+const UUID_PAGE =
+  'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video'
 const GENERIC_PAGE = 'https://lms.example.test/courses/sessions/abcd1234/video'
 
 test('extension isLmsPageUrl mirrors the shared recognition rules', () => {
-  assert.equal(shared.isLmsPageUrl(CLASSINO_PAGE), true)
+  assert.equal(shared.isLmsPageUrl(UUID_PAGE), true)
   assert.equal(shared.isLmsPageUrl(GENERIC_PAGE), true)
   assert.equal(shared.isLmsPageUrl('https://lms.example.test/lessons/abcd1234'), true)
   assert.equal(shared.isLmsPageUrl('https://lms.example.test/sessions/ab/video'), false)
@@ -62,7 +62,7 @@ test('extension lmsCaptureRequest marks only hls and mp4 captures on LMS pages',
   assert.equal(hls.streamUrl, 'https://cdn.test/master.m3u8')
   assert.equal(hls.manifest, 'hls')
 
-  const mp4 = shared.lmsCaptureRequest(CLASSINO_PAGE, {
+  const mp4 = shared.lmsCaptureRequest(UUID_PAGE, {
     url: 'https://cdn.test/movie.mp4',
     kind: 'mp4'
   })
@@ -100,12 +100,12 @@ test('cleanLmsCaptureMeta accepts valid page and stream pairs', () => {
 
 test('cleanLmsCaptureMeta derives the manifest when it is missing', () => {
   const mp4 = cleanLmsCaptureMeta({
-    pageUrl: CLASSINO_PAGE,
+    pageUrl: UUID_PAGE,
     streamUrl: 'https://cdn.test/movie.mp4?token=2'
   })
   assert.equal(mp4?.manifest, 'mp4')
   const hls = cleanLmsCaptureMeta({
-    pageUrl: CLASSINO_PAGE,
+    pageUrl: UUID_PAGE,
     streamUrl: 'https://cdn.test/watch/token123'
   })
   assert.equal(hls?.manifest, 'hls')

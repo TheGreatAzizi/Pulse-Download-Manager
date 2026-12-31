@@ -1,8 +1,11 @@
 ; Pulse custom NSIS hooks.
 ;
 ; app.setLoginItemSettings() creates a per-user Run entry named "Pulse".
-; Remove it during uninstall so Windows does not try to launch a missing app.
+; Remove it during a real uninstall, but keep it when this uninstaller is the
+; temporary step used by an in-place update.
 
 !macro customUnInstall
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Pulse"
+  ${ifNot} ${isUpdated}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Pulse"
+  ${endIf}
 !macroend

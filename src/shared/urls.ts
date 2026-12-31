@@ -15,8 +15,6 @@ const VIDEO_PLATFORM_HOSTS = [
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0', '[::]'])
 
-const CLASSINO_HOST = 'panel.classino.com'
-const CLASSINO_ID = /[0-9a-f]{8}-[0-9a-f-]{27,}/i
 const LMS_SESSION_SEGMENTS = new Set(['session', 'sessions', 'lesson', 'lessons'])
 const LMS_PAGE_SUFFIXES = new Set(['video', 'watch', 'play'])
 const LMS_ID_SEGMENT = /^[A-Za-z0-9_-]{4,}$/
@@ -99,10 +97,10 @@ function customResourceId(url: URL, rawSegments: string[]): string {
 }
 
 /**
- * Recognize a course session video page. Built-in profile hosts get a profile
- * hint; user-defined site matchers are checked by origin and optional path
- * pattern; other hosts are matched by the generic session/lesson URL shape so
- * the browser capture fallback can be offered without site-specific code.
+ * Recognize a course session video page. User-defined site matchers are checked
+ * by origin and optional path pattern; other hosts are matched by the generic
+ * session/lesson URL shape so the browser capture fallback can be offered
+ * without site-specific code.
  */
 export function lmsPageInfo(raw: string, customSites: LmsSiteMatcher[] = []): LmsPageInfo | null {
   if (!raw || raw.length > 4096) return null
@@ -119,16 +117,6 @@ export function lmsPageInfo(raw: string, customSites: LmsSiteMatcher[] = []): Lm
   const rawSegments = url.pathname.split('/').filter(Boolean).map(decodePathSegment)
   if (!rawSegments.length) return null
   if (FILE_EXTENSION_SEGMENT.test(rawSegments[rawSegments.length - 1])) return null
-
-  if (host === CLASSINO_HOST) {
-    const match = url.pathname.match(
-      /^\/my-courses\/sessions\/([0-9a-f]{8}-[0-9a-f-]{27,})(?:\/video)?\/?$/i
-    )
-    if (match) {
-      const resourceId = match[1].match(CLASSINO_ID)?.[0] || match[1]
-      return { host, resourceId, profileHint: 'classino' }
-    }
-  }
 
   const origin = url.origin.toLowerCase()
   for (const site of customSites) {

@@ -185,7 +185,7 @@ export function selectHlsVariant(variants: HlsVariant[], quality?: string): HlsV
 /**
  * Candidate URLs for a variant line. Covers standard relative resolution,
  * base-path joining, and preserving the master playlist query string, matching
- * the fallbacks used for signed Classino playlists.
+ * the fallbacks used for signed course-site playlists.
  */
 export function hlsVariantCandidates(baseUrl: string, variantUrl: string): string[] {
   const candidates: string[] = []

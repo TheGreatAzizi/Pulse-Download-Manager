@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { createClassinoProfile } from '../src/main/lms/classino.js'
 import { LmsAccountStore, type LmsCrypto } from '../src/main/lms/accounts.js'
 import { LmsError, type LmsProfile } from '../src/main/lms/types.js'
+import { createTestCourseProfile, TEST_COURSE_ORIGIN } from './lms-test-profile.js'
 
-const ORIGIN = 'https://panel.classino.com'
-const MOBILE = '09120000000'
+const USERNAME = 'course-user'
 const PASSWORD = 'secret-pass-123'
 const TOKEN = 'tok-should-never-hit-disk'
 
@@ -38,24 +37,24 @@ async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
 test('account store encrypts secrets, lists safe metadata and never writes plaintext', async () => {
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
-    const store = new LmsAccountStore(file, fakeCrypto(), [createClassinoProfile()])
+    const store = new LmsAccountStore(file, fakeCrypto(), [createTestCourseProfile()])
     const summary = await store.save({
-      profileId: 'classino',
-      fields: { mobile: MOBILE, password: PASSWORD }
+      profileId: 'test-course',
+      fields: { username: USERNAME, password: PASSWORD }
     })
-    assert.equal(summary.profileId, 'classino')
-    assert.equal(summary.origin, ORIGIN)
+    assert.equal(summary.profileId, 'test-course')
+    assert.equal(summary.origin, TEST_COURSE_ORIGIN)
     assert.ok(summary.displayId.includes('***'))
-    assert.notEqual(summary.displayId, MOBILE)
+    assert.notEqual(summary.displayId, USERNAME)
     assert.doesNotMatch(JSON.stringify(summary), new RegExp(PASSWORD))
     assert.equal((summary as unknown as Record<string, unknown>).password, undefined)
     assert.equal((summary as unknown as Record<string, unknown>).fields, undefined)
 
     const raw = await readFile(file, 'utf8')
-    assert.doesNotMatch(raw, new RegExp(MOBILE))
+    assert.doesNotMatch(raw, new RegExp(USERNAME))
     assert.doesNotMatch(raw, new RegExp(PASSWORD))
     assert.doesNotMatch(raw, new RegExp(TOKEN))
-    assert.doesNotMatch(raw, /"mobile"/)
+    assert.doesNotMatch(raw, /"username"/)
     assert.doesNotMatch(raw, /"password"/)
     const parsed = JSON.parse(raw) as { version: number; accounts: Array<{ encrypted: string }> }
     assert.equal(parsed.version, 1)
@@ -64,11 +63,11 @@ test('account store encrypts secrets, lists safe metadata and never writes plain
 
     const list = await store.list()
     assert.deepEqual(list, [summary])
-    assert.deepEqual(await store.getFields('classino', ORIGIN), {
-      mobile: MOBILE,
+    assert.deepEqual(await store.getFields('test-course', TEST_COURSE_ORIGIN), {
+      username: USERNAME,
       password: PASSWORD
     })
-    assert.equal(existsSync(join(homedir(), '.classino_dl_token')), false)
+    assert.equal(existsSync(join(homedir(), '.test-course_dl_token')), false)
   })
 })
 
@@ -76,12 +75,12 @@ test('account store refuses to save without secure storage and leaves no file', 
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
     for (const crypto of [fakeCrypto(false), null]) {
-      const store = new LmsAccountStore(file, crypto, [createClassinoProfile()])
+      const store = new LmsAccountStore(file, crypto, [createTestCourseProfile()])
       await assert.rejects(
         () =>
           store.save({
-            profileId: 'classino',
-            fields: { mobile: MOBILE, password: PASSWORD }
+            profileId: 'test-course',
+            fields: { username: USERNAME, password: PASSWORD }
           }),
         (error: unknown) =>
           error instanceof LmsError && error.kind === 'secure-storage-unavailable'
@@ -94,22 +93,22 @@ test('account store refuses to save without secure storage and leaves no file', 
 test('saving again replaces the one account for a profile and origin, preserving its id', async () => {
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
-    const store = new LmsAccountStore(file, fakeCrypto(), [createClassinoProfile()])
+    const store = new LmsAccountStore(file, fakeCrypto(), [createTestCourseProfile()])
     const first = await store.save({
-      profileId: 'classino',
-      fields: { mobile: MOBILE, password: PASSWORD }
+      profileId: 'test-course',
+      fields: { username: USERNAME, password: PASSWORD }
     })
     const second = await store.save({
-      profileId: 'classino',
-      fields: { mobile: '09121111111', password: 'new-password' }
+      profileId: 'test-course',
+      fields: { username: 'course-user-2', password: 'new-password' }
     })
     assert.equal(second.id, first.id)
     assert.ok(second.updatedAt >= first.updatedAt)
-    assert.equal(second.displayId.endsWith('1111'), true)
+    assert.equal(second.displayId.endsWith('2'), true)
     const list = await store.list()
     assert.equal(list.length, 1)
-    assert.deepEqual(await store.getFields('classino', ORIGIN), {
-      mobile: '09121111111',
+    assert.deepEqual(await store.getFields('test-course', TEST_COURSE_ORIGIN), {
+      username: 'course-user-2',
       password: 'new-password'
     })
     const parsed = JSON.parse(await readFile(file, 'utf8')) as { accounts: unknown[] }
@@ -121,7 +120,7 @@ test('removing an account deletes it and invalidates profile tokens through the 
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
     const invalidations: string[] = []
-    const base = createClassinoProfile()
+    const base = createTestCourseProfile()
     const profile: LmsProfile = {
       ...base,
       invalidateToken: (origin?: string) => {
@@ -130,13 +129,16 @@ test('removing an account deletes it and invalidates profile tokens through the 
       }
     }
     const store = new LmsAccountStore(file, fakeCrypto(), [profile])
-    await store.save({ profileId: 'classino', fields: { mobile: MOBILE, password: PASSWORD } })
+    await store.save({
+      profileId: 'test-course',
+      fields: { username: USERNAME, password: PASSWORD }
+    })
     assert.equal(invalidations.length, 1)
-    await store.remove('classino', ORIGIN)
+    await store.remove('test-course', TEST_COURSE_ORIGIN)
     assert.equal(invalidations.length, 2)
     assert.deepEqual(await store.list(), [])
-    assert.equal(await store.getFields('classino', ORIGIN), null)
-    await store.remove('classino', ORIGIN)
+    assert.equal(await store.getFields('test-course', TEST_COURSE_ORIGIN), null)
+    await store.remove('test-course', TEST_COURSE_ORIGIN)
   })
 })
 
@@ -144,17 +146,20 @@ test('decryption failure is a safe error and never falls back to plaintext', asy
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
     const good = fakeCrypto()
-    const store = new LmsAccountStore(file, good, [createClassinoProfile()])
-    await store.save({ profileId: 'classino', fields: { mobile: MOBILE, password: PASSWORD } })
+    const store = new LmsAccountStore(file, good, [createTestCourseProfile()])
+    await store.save({
+      profileId: 'test-course',
+      fields: { username: USERNAME, password: PASSWORD }
+    })
     const broken: LmsCrypto = {
       ...good,
       decryptString: () => {
         throw new Error('cannot decrypt')
       }
     }
-    const brokenStore = new LmsAccountStore(file, broken, [createClassinoProfile()])
+    const brokenStore = new LmsAccountStore(file, broken, [createTestCourseProfile()])
     await assert.rejects(
-      () => brokenStore.getFields('classino', ORIGIN),
+      () => brokenStore.getFields('test-course', TEST_COURSE_ORIGIN),
       (error: unknown) => error instanceof LmsError
     )
     const list = await brokenStore.list()
@@ -163,25 +168,45 @@ test('decryption failure is a safe error and never falls back to plaintext', asy
   })
 })
 
+test('account store removes accounts for a retired profile id even when no profile is registered', async () => {
+  await withTempDir(async (dir) => {
+    const file = join(dir, 'lms-accounts.json')
+    const store = new LmsAccountStore(file, fakeCrypto(), [createTestCourseProfile()])
+    await store.save({
+      profileId: 'test-course',
+      fields: { username: USERNAME, password: PASSWORD }
+    })
+    const parsed = JSON.parse(await readFile(file, 'utf8')) as {
+      version: number
+      accounts: Array<{ profileId: string }>
+    }
+    parsed.accounts[0].profileId = 'classino'
+    await writeFile(file, JSON.stringify(parsed), 'utf8')
+
+    await store.removeAllForProfile('classino')
+    assert.deepEqual(await store.list(), [])
+  })
+})
+
 test('account store rejects unknown profiles, invalid origins and missing fields', async () => {
   await withTempDir(async (dir) => {
     const file = join(dir, 'lms-accounts.json')
-    const store = new LmsAccountStore(file, fakeCrypto(), [createClassinoProfile()])
+    const store = new LmsAccountStore(file, fakeCrypto(), [createTestCourseProfile()])
     await assert.rejects(() =>
-      store.save({ profileId: 'unknown', fields: { mobile: MOBILE, password: PASSWORD } })
+      store.save({ profileId: 'unknown', fields: { username: USERNAME, password: PASSWORD } })
     )
     await assert.rejects(() =>
       store.save({
-        profileId: 'classino',
+        profileId: 'test-course',
         origin: 'https://evil.example',
-        fields: { mobile: MOBILE, password: PASSWORD }
+        fields: { username: USERNAME, password: PASSWORD }
       })
     )
     await assert.rejects(() =>
-      store.save({ profileId: 'classino', fields: { mobile: MOBILE } })
+      store.save({ profileId: 'test-course', fields: { username: USERNAME } })
     )
     await assert.rejects(() =>
-      store.save({ profileId: 'classino', fields: { mobile: '   ', password: PASSWORD } })
+      store.save({ profileId: 'test-course', fields: { username: '   ', password: PASSWORD } })
     )
   })
 })

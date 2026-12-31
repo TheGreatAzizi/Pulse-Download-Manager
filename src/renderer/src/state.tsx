@@ -123,7 +123,7 @@ interface AppContextValue {
   dismissToast: (id: string) => void
   maximized: boolean
   refreshTools: () => void
-  patchSettings: (patch: Partial<Settings>) => void
+  patchSettings: (patch: Partial<Settings>) => Promise<boolean>
   /** Unix ms when Pulse will shut down the computer, or null. */
   shutdownAt: number | null
   cancelShutdown: () => void
@@ -168,7 +168,7 @@ const fallbackSettings: Settings = {
   userAgent: '',
   autoResume: true,
   autoRetry: true,
-  launchAtStartup: true,
+  launchAtStartup: false,
   startMinimized: true,
   cookiesBrowser: '',
   cookiesFile: '',
@@ -284,10 +284,16 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     setSettingsOpen(open)
   }, [])
 
-  const patchSettings = useCallback((patch: Partial<Settings>) => {
+  const patchSettings = useCallback(async (patch: Partial<Settings>): Promise<boolean> => {
     setSettings((prev) => ({ ...prev, ...patch }))
-    void window.pulse.updateSettings(patch)
-  }, [])
+    try {
+      await window.pulse.updateSettings(patch)
+      return true
+    } catch {
+      pushToast('error', getDict(langRef.current).toast.settingsSaveFailed)
+      return false
+    }
+  }, [pushToast])
 
   const cancelShutdown = useCallback((): void => {
     setShutdownAt(null)

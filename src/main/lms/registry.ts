@@ -1,12 +1,9 @@
 import type { LmsAuthProfile, LmsCustomSite } from '../../shared/types.js'
 import type { LmsSiteMatcher } from '../../shared/urls.js'
-import { createClassinoProfile } from './classino.js'
 import { createCustomSiteProfile } from './customSite.js'
 import type { LmsProfile } from './types.js'
 
-/** Shared main-process profile instance keeps in-memory login tokens coherent. */
-const classino = createClassinoProfile()
-const builtIns: LmsProfile[] = [classino]
+/** Pulse ships no site-specific accounts; users add their own course sites. */
 let customProfiles: LmsProfile[] = []
 
 /** Rebuild user-defined profiles after the custom site store changes. */
@@ -15,7 +12,7 @@ export function refreshLmsCustomSites(sites: LmsCustomSite[]): void {
 }
 
 export function lmsProfiles(): LmsProfile[] {
-  return [...builtIns, ...customProfiles]
+  return [...customProfiles]
 }
 
 /** Compact matchers passed to the shared URL recognition helpers. */

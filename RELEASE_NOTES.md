@@ -1,8 +1,14 @@
-<!-- release-version: 1.0.84 -->
+<!-- release-version: 1.0.85 -->
 ## What's Changed
 
-- **Custom course sites:** Add your own course site in Settings, Accounts, Custom course sites with a display name, lesson URL or `*` pattern, login URL, username and password field names, and optional extra fields. Pulse signs in with a form POST, reuses the session, scans the lesson page for HLS or MP4 media, and falls back to browser capture when discovery finds no usable stream.
-- **Scoped sessions and accounts:** Custom site credentials use the encrypted account store and stay out of exports, task state, diagnostics, and Pulse Sync. Session cookies are sent only to configured site origins, including login redirects, HLS playlists, variants, and segments, and never to third party media hosts.
-- **Clearer course site experience:** The built-in course profile is now labeled Course site in English, Persian, Japanese, and Russian and hides the site address. Course site labels, messages, and documentation are updated across all four languages.
-- **Chrome Web Store:** Added Chrome Web Store links and badges to all READMEs, the download table and the localized website pages, so the browser extension can be installed with one click from the Chrome Web Store or from the release ZIP, with updated browser extension install instructions.
-- **Testing:** Add coverage for custom site definitions, form login, session cookie scoping across HLS variants and segments, account storage, and the neutral course site labels.
+- **Settings durability:** User settings now persist reliably across every app update. Auto-start, download queues, and all preferences survive updates, crashes, and system restarts.
+- **Auto-start defaults to off:** New installations and corrupted state files no longer enable auto-start by accident. Users must explicitly enable it in Settings.
+- **State backup and recovery:** Pulse now keeps a `pulse-state.json.bak` backup and automatically recovers from corrupt primary state files.
+- **Durable save acknowledgements:** Settings updates, imports, and MCP token rotation now wait for disk persistence before returning. The UI only shows "Settings saved" after the write succeeds.
+- **Retry beyond five attempts:** Failed writes now keep retrying with exponential backoff instead of giving up after five attempts.
+- **NSIS update guard:** The Windows Run registry entry is preserved during in-place updates and only deleted on a real uninstall.
+- **Removed built-in Classino profile:** The hard-coded Classino course site profile is removed. Users must add their own course sites in Settings, Accounts, Custom course sites.
+- **Legacy account cleanup:** Existing saved accounts for the retired built-in profile id are removed during manager initialization.
+- **Generic URL recognition:** Session and lesson URL shapes are recognized generically across all hosts without site-specific code.
+- **Custom course sites remain:** User-defined course sites with encrypted credentials, form login, session cookie scoping, and browser capture fallback continue to work as before.
+- **Testing:** Added comprehensive settings durability tests covering state backup, corrupt file recovery, retry behavior, and concurrent writes. Replaced Classino test fixtures with generic test profiles.

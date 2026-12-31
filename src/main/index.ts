@@ -261,7 +261,9 @@ async function bootstrap(): Promise<void> {
   configureProxy(store.settings.proxy)
   nativeTheme.themeSource = store.settings.theme
   launchHidden = store.settings.startMinimized && process.argv.includes('--hidden')
-  void applyLaunchAtStartup(store.settings.launchAtStartup, store.settings.startMinimized)
+  // Reconcile the OS login item with the persisted setting before the UI can
+  // show or change it. A saved "off" choice must remove a stale Run entry.
+  await applyLaunchAtStartup(store.settings.launchAtStartup, store.settings.startMinimized)
 
   manager = new DownloadManager({ store, usage, emit: send })
   await manager.init()

@@ -94,7 +94,7 @@ function makeTask(dir: string, options: TestTaskOptions = {}): DownloadTask {
     order: 1,
     queueId: 'default',
     lms: {
-      profileId: 'classino',
+      profileId: 'test-course',
       pageUrl: 'https://lms.example.test/courses/sessions/abcd1234/video',
       host: 'lms.example.test',
       resourceId: 'abcd1234',

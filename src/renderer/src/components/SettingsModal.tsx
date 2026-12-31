@@ -244,7 +244,7 @@ export function SettingsModal(): React.JSX.Element {
 
   const proxyActive = proxy.ok && !!proxy.proxy
 
-  const save = (): void => {
+  const save = async (): Promise<void> => {
     if (!proxy.ok) {
       pushToast('error', t.settings.proxy.errors[proxy.error])
       setTab('proxy')
@@ -264,7 +264,8 @@ export function SettingsModal(): React.JSX.Element {
     if ('proxy' in draft) {
       payload.proxy = proxy.proxy?.url ?? ''
     }
-    patchSettings(payload)
+    const saved = await patchSettings(payload)
+    if (!saved) return
     void loadDict(merged.language).then((d) => pushToast('success', d.toast.settingsSaved))
     setSettingsOpen(false)
   }
@@ -699,8 +700,7 @@ export function SettingsModal(): React.JSX.Element {
     )
     const busyState = accountBusy[profile.id]
     const message = accountMessages[profile.id]
-    const displayName =
-      profile.id === 'classino' ? t.settings.accounts.courseSiteName : profile.name
+    const displayName = profile.name
     return (
       <section key={profile.id} className="rounded-xl border border-line bg-elev/25 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -2049,13 +2049,6 @@ export function SettingsModal(): React.JSX.Element {
                   <AlertTriangle size={14} />
                   {t.settings.accounts.loadFailed}
                 </div>
-              ) : null}
-
-              {!accountsLoading &&
-              !accountsLoadError &&
-              !accountProfiles.some((profile) => !profile.isCustom) &&
-              !customSites.length ? (
-                <p className="text-[11px] text-faint">{t.settings.accounts.loadFailed}</p>
               ) : null}
 
               {accountProfiles

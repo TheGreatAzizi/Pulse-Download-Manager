@@ -57,8 +57,9 @@ export type LmsAddValidation =
 
 /**
  * Validate and normalize the LMS metadata attached to an add-download request.
- * Profile tasks are re-matched through the built-in registry so the stored
- * metadata is authoritative; capture tasks only need a valid page and stream URL.
+ * Profile tasks are re-matched through the configured custom-site registry so
+ * the stored metadata is authoritative; capture tasks only need a valid page
+ * and stream URL.
  */
 export function validateLmsAddInput(rawUrl: string, input: AddDownloadInput): LmsAddValidation {
   const meta = input.lms
@@ -124,7 +125,7 @@ export function validateLmsAddInput(rawUrl: string, input: AddDownloadInput): Lm
       ok: false,
       message: meta.profileId.startsWith('custom:')
         ? 'This custom course site was removed. Add it again in Settings, Accounts or capture the stream from the browser extension.'
-        : 'No built-in sign-in profile matches this course site. Use the browser extension to capture the stream instead.'
+        : 'No configured course site matches this page. Add it in Settings, Accounts or use the browser extension to capture the stream instead.'
     }
   }
   return {

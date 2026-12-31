@@ -231,8 +231,14 @@ export function registerIpc(
 
   handle(IP.updateSettings, async (patch: Partial<Settings>) => {
     const settings = manager.updateSettings(patch)
-    browser.onSettings(settings)
-    await mcp.onSettings(settings)
+    let saved = true
+    try {
+      browser.onSettings(settings)
+      await mcp.onSettings(settings)
+    } finally {
+      saved = await manager.persistSettings()
+    }
+    if (!saved) throw new Error('Settings could not be saved on this device.')
     return settings
   })
 
@@ -242,13 +248,24 @@ export function registerIpc(
 
   handle(IP.mcpRotateToken, async () => {
     const settings = manager.updateSettings({ mcpToken: generateMcpToken() })
-    await mcp.onSettings(settings)
+    let saved = true
+    try {
+      await mcp.onSettings(settings)
+    } finally {
+      saved = await manager.persistSettings()
+    }
+    if (!saved) throw new Error('Settings could not be saved on this device.')
     return settings
   })
 
   handleQuiet(IP.cancelShutdown, () => manager.cancelShutdown())
 
-  handle(IP.setSpeedLimit, (bytes: number) => manager.setSpeedLimit(bytes))
+  handle(IP.setSpeedLimit, async (bytes: number) => {
+    manager.updateSettings({ globalSpeedLimit: Math.max(0, bytes) })
+    if (!(await manager.persistSettings())) {
+      throw new Error('Settings could not be saved on this device.')
+    }
+  })
 
   handle(IP.installYtDlp, () => manager.installYtdlp())
 
@@ -377,8 +394,14 @@ export function registerIpc(
     // Strict allowlist: never import executable paths (ytDlpPath, ffmpegPath), credential files,
     // GitHub tokens, or destination directories from untrusted JSON.
     const settings = manager.updateSettings(pickImportableSettings(parsed.settings))
-    browser.onSettings(settings)
-    await mcp.onSettings(settings)
+    let saved = true
+    try {
+      browser.onSettings(settings)
+      await mcp.onSettings(settings)
+    } finally {
+      saved = await manager.persistSettings()
+    }
+    if (!saved) throw new Error('Settings could not be saved on this device.')
     return settings
   })
 
@@ -395,7 +418,14 @@ export function registerIpc(
     updater.download(info, (received, total) => send({ type: 'update:progress', received, total }))
   )
 
-  handleQuiet(IP.installUpdate, () => updater.install())
+  handleQuiet(IP.installUpdate, async () => {
+    // The installer replaces files as soon as the app exits. Persist the latest
+    // settings before spawning it so an update can never roll them back.
+    if (!(await manager.persistSettings())) {
+      throw new Error('Settings could not be saved before the update.')
+    }
+    await updater.install()
+  })
 
   handleQuiet(IP.revealUpdate, () => updater.reveal())
 
@@ -429,11 +459,15 @@ export function registerIpc(
       adapterDescriptions: descriptions
     })
   })
-  handle(IP.resetLaneUsage, (laneId: unknown, period?: unknown) => {
+  handle(IP.resetLaneUsage, async (laneId: unknown, period?: unknown) => {
     if (typeof laneId !== 'string' || !laneId.trim()) return manager.settings()
     const validPeriod =
       period === 'daily' || period === 'weekly' || period === 'monthly' ? period : 'monthly'
-    return manager.resetLaneUsage(laneId.trim(), validPeriod)
+    const settings = manager.resetLaneUsage(laneId.trim(), validPeriod)
+    if (!(await manager.persistSettings())) {
+      throw new Error('Settings could not be saved on this device.')
+    }
+    return settings
   })
   handle(IP.testNetworkLanes, (draft: unknown) => {
     const resolved = resolveLaneTestDraft(manager.settings(), draft)

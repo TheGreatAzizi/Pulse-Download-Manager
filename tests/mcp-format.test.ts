@@ -261,14 +261,14 @@ test('classifyMcpUrl identifies magnets, LMS pages, manifests, video and direct 
   assert.equal(JSON.stringify(magnet).includes('SENTINEL_TRACKER'), false)
   assert.equal(JSON.stringify(magnet).includes('magnet:?'), false)
 
-  const classino = classifyMcpUrl(
-    'https://panel.classino.com/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=x'
+  const course = classifyMcpUrl(
+    'https://courses.example.test/my-courses/sessions/12345678-1234-1234-1234-123456789abc/video?token=x'
   )
-  assert.equal(classino.kind, 'lms')
-  if (classino.kind === 'lms') {
-    assert.equal(classino.page.host, 'panel.classino.com')
-    assert.equal(classino.page.resourceId, '12345678-1234-1234-1234-123456789abc')
-    assert.equal(classino.page.profileHint, 'classino')
+  assert.equal(course.kind, 'lms')
+  if (course.kind === 'lms') {
+    assert.equal(course.page.host, 'courses.example.test')
+    assert.equal(course.page.resourceId, '12345678-1234-1234-1234-123456789abc')
+    assert.equal(course.page.profileHint, undefined)
   }
 
   const genericLms = classifyMcpUrl('https://lms.example.test/courses/sessions/abcd1234/video')

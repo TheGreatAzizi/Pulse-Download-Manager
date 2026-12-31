@@ -272,8 +272,6 @@
     return true
   }
 
-  const LMS_CLASSINO_PATH =
-    /^\/my-courses\/sessions\/[0-9a-f]{8}-[0-9a-f-]{27,}(?:\/video)?\/?$/i
   const LMS_SESSION_SEGMENTS = ['session', 'sessions', 'lesson', 'lessons']
   const LMS_PAGE_SUFFIXES = ['video', 'watch', 'play']
   const LMS_ID_SEGMENT = /^[A-Za-z0-9_-]{4,}$/
@@ -296,7 +294,6 @@
     const segments = url.pathname.split('/').filter(Boolean)
     if (!segments.length) return false
     if (LMS_FILE_SEGMENT.test(segments[segments.length - 1])) return false
-    if (host === 'panel.classino.com' && LMS_CLASSINO_PATH.test(url.pathname)) return true
     const lower = segments.map((segment) => segment.toLowerCase())
     for (let index = 0; index < lower.length - 1; index++) {
       if (!LMS_SESSION_SEGMENTS.includes(lower[index])) continue

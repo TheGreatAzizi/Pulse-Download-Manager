@@ -8,7 +8,7 @@ import test from 'node:test'
 import type { DownloadTask, LmsCustomSite, LmsCustomSiteInput } from '../src/shared/types.js'
 import { isLmsPageUrl, lmsPageInfo, lmsPatternMatches } from '../src/shared/urls.js'
 import { LmsAccountStore, type LmsCrypto } from '../src/main/lms/accounts.js'
-import { createClassinoProfile } from '../src/main/lms/classino.js'
+import { createTestCourseProfile } from './lms-test-profile.js'
 import {
   createCustomSiteProfile,
   discoverMediaUrls,
@@ -558,7 +558,7 @@ test('custom site accounts support optional fields and live profile lists', asyn
     const site = { ...SITE }
     const custom = createCustomSiteProfile(site)
     const file = join(dir, 'lms-accounts.json')
-    const store = new LmsAccountStore(file, fakeCrypto(), [createClassinoProfile()])
+    const store = new LmsAccountStore(file, fakeCrypto(), [createTestCourseProfile()])
     await assert.rejects(() =>
       store.save({
         profileId: custom.id,
@@ -566,7 +566,7 @@ test('custom site accounts support optional fields and live profile lists', asyn
         fields: { student_id: 'ali', pass: 'secret' }
       })
     )
-    store.setProfiles([createClassinoProfile(), custom])
+    store.setProfiles([createTestCourseProfile(), custom])
     const saved = await store.save({
       profileId: custom.id,
       origin: site.origins[0],
@@ -600,18 +600,15 @@ test('custom site accounts support optional fields and live profile lists', asyn
   })
 })
 
-test('registry exposes custom sites live and de-brands the built-in profile', async () => {
+test('registry exposes user-defined course sites and ships no built-in account', async () => {
   try {
     refreshLmsCustomSites([])
-    const builtIn = lmsAuthProfiles().find((profile) => profile.id === 'classino')
-    assert.ok(builtIn)
-    assert.equal(builtIn.name, 'Course site')
-    assert.equal(builtIn.hideOrigin, true)
-    assert.equal(lmsProfiles()[0].name, 'Course site')
+    assert.deepEqual(lmsAuthProfiles(), [])
+    assert.deepEqual(lmsProfiles(), [])
 
     refreshLmsCustomSites([SITE])
     const profiles = lmsAuthProfiles()
-    assert.equal(profiles.length, 2)
+    assert.equal(profiles.length, 1)
     const descriptor = profiles.find((profile) => profile.id === 'custom:site1')
     assert.ok(descriptor)
     assert.equal(descriptor.name, 'Learn Hub')

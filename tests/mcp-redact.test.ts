@@ -169,9 +169,9 @@ function sensitiveTask(): DownloadTask {
       remoteSize: 400
     },
     lms: {
-      profileId: 'classino',
-      pageUrl: 'https://panel.classino.com/courses/sessions/abc/video?token=SENTINEL_LMS_PAGE',
-      host: 'panel.classino.com',
+      profileId: 'course',
+      pageUrl: 'https://courses.example.test/courses/sessions/abc/video?token=SENTINEL_LMS_PAGE',
+      host: 'courses.example.test',
       resourceId: 'abc',
       quality: '720',
       qualityLabel: '720p',
@@ -270,7 +270,7 @@ test('task projections omit every sensitive field and key', () => {
   assert.equal(summary.progress, 0.4)
   assert.equal(summary.error, 'Failed at https://cdn.example.test/stream Authorization: [redacted]')
   assert.equal(detail.url, 'https://example.test/files/sample.bin')
-  assert.equal(detail.lms?.pageUrl, 'https://panel.classino.com/courses/sessions/abc/video')
+  assert.equal(detail.lms?.pageUrl, 'https://courses.example.test/courses/sessions/abc/video')
   assert.equal(detail.ftp?.remotePath, '/remote/file.bin?token=[redacted]')
   assert.equal(detail.torrent?.files[0]?.name, 'video/movie.mkv')
   assert.equal(detail.torrent?.selectedFiles, 1)
@@ -402,28 +402,28 @@ test('YouTube probe projection omits thumbnails, entries and request secrets', (
 test('LMS probe projections add safe next steps and strip signed URLs', () => {
   const ready: LmsProbeResult = {
     status: 'ready',
-    profileId: 'classino',
-    profileName: 'Classino',
-    host: 'panel.classino.com',
+    profileId: 'course',
+    profileName: 'Test course',
+    host: 'courses.example.test',
     resourceId: 'abc',
     title: 'Lesson One',
-    pageUrl: 'https://panel.classino.com/courses/sessions/abc/video?token=SENTINEL_LMS_PAGE',
+    pageUrl: 'https://courses.example.test/courses/sessions/abc/video?token=SENTINEL_LMS_PAGE',
     qualities: [{ id: '720', label: '720p' }],
     defaultQuality: '720',
     usedSavedAccount: true
   }
   const projectedReady = projectLmsProbe(ready)
   assert.equal(projectedReady.status, 'ready')
-  assert.equal(projectedReady.pageUrl, 'https://panel.classino.com/courses/sessions/abc/video')
+  assert.equal(projectedReady.pageUrl, 'https://courses.example.test/courses/sessions/abc/video')
   assert.equal(JSON.stringify(projectedReady).includes('SENTINEL_LMS_PAGE'), false)
 
   const auth: LmsProbeResult = {
     status: 'auth-required',
-    profileId: 'classino',
-    profileName: 'Classino',
-    host: 'panel.classino.com',
+    profileId: 'course',
+    profileName: 'Test course',
+    host: 'courses.example.test',
     reason: 'missing-account',
-    message: 'Sign in at https://panel.classino.com/login?token=SENTINEL_LMS_PAGE'
+    message: 'Sign in at https://courses.example.test/login?token=SENTINEL_LMS_PAGE'
   }
   const projectedAuth = projectLmsProbe(auth)
   assert.equal(projectedAuth.status, 'auth-required')

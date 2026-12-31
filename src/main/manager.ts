@@ -130,13 +130,6 @@ const LMS_SAFE_STORAGE: LmsCrypto = {
   decryptString: (value: Buffer) => safeStorage.decryptString(value)
 }
 
-const COURSE_SITE_NAMES: Record<Language, string> = {
-  en: 'Course site',
-  fa: 'سایت دوره',
-  ja: 'コースサイト',
-  ru: 'Сайт курса'
-}
-
 const ACTIVE: TaskStatus[] = ['connecting', 'downloading', 'verifying']
 const RESUMABLE: TaskStatus[] = ['paused', 'error', 'canceled']
 const AUTO_RETRY_DELAYS_MS = [15_000, 45_000, 120_000, 300_000, 600_000]
@@ -334,6 +327,7 @@ export class DownloadManager implements EngineHost {
   private ytdlpNotified = ''
   private shutdownTimer: NodeJS.Timeout | null = null
   private shutdownSeenCompleted = false
+  private autostartApply: Promise<void> = Promise.resolve()
 
   private quotaMonth(): string {
     const now = new Date()
@@ -475,6 +469,9 @@ export class DownloadManager implements EngineHost {
   }
 
   async init(): Promise<void> {
+    // The former built-in Classino profile is no longer registered. Remove its
+    // saved account so users must add and describe their own course site.
+    await this.lmsAccountStore.removeAllForProfile('classino').catch(() => undefined)
     await this.refreshLmsSites().catch(() => undefined)
     const saved = this.store.tasks
     const autoResume = this.store.settings.autoResume
@@ -960,13 +957,6 @@ export class DownloadManager implements EngineHost {
     return this.lmsAccountStore.remove(profileId, origin)
   }
 
-  private lmsDisplayName(profile: LmsProfile): string {
-    if (profile.id === 'classino') {
-      return COURSE_SITE_NAMES[this.store.settings.language] || COURSE_SITE_NAMES.en
-    }
-    return profile.name
-  }
-
   /**
    * Verifies saved or provided credentials without ever echoing secrets.
    * A failed sign-in clears the in-memory token so the next attempt logs in
@@ -996,7 +986,7 @@ export class DownloadManager implements EngineHost {
         profile.invalidateToken(origin)
         return { ok: false, message: result.message }
       }
-      return { ok: true, message: `${this.lmsDisplayName(profile)} sign-in succeeded.` }
+      return { ok: true, message: `${profile.name} sign-in succeeded.` }
     } catch (err) {
       profile.invalidateToken(origin)
       return { ok: false, message: (err as Error).message || 'Sign-in failed.' }
@@ -1004,9 +994,9 @@ export class DownloadManager implements EngineHost {
   }
 
   /**
-   * Checks a course video page: built-in profiles verify a saved account and
+   * Checks a course video page: configured profiles verify a saved account and
    * report the session title and qualities; other recognized sites direct the
-   * user to the browser extension capture flow.
+   * user to a custom site or the browser extension capture flow.
    */
   async probeLms(url: string): Promise<LmsProbeResult> {
     const info = lmsPageInfo(url, lmsCustomMatchers())
@@ -1035,8 +1025,7 @@ export class DownloadManager implements EngineHost {
       }
     }
     const { profile, match } = found
-    const displayName = this.lmsDisplayName(profile)
-    const base = { profileId: profile.id, profileName: displayName, host }
+    const base = { profileId: profile.id, profileName: profile.name, host }
     let fields: Record<string, string> | null = null
     try {
       fields = await this.lmsAccountStore.getFields(profile.id, match.origin)
@@ -1056,7 +1045,7 @@ export class DownloadManager implements EngineHost {
         status: 'auth-required',
         ...base,
         reason: 'missing-account',
-        message: `Sign in to ${displayName} in Settings, Accounts to download this session.`
+        message: `Sign in to ${profile.name} in Settings, Accounts to download this session.`
       }
     }
     try {
@@ -1082,7 +1071,7 @@ export class DownloadManager implements EngineHost {
       return {
         status: 'ready',
         profileId: profile.id,
-        profileName: displayName,
+        profileName: profile.name,
         host,
         resourceId: match.resourceId,
         title: data.title || buildLmsFileName(null, defaultQuality, { prefix: 'course' }),
@@ -2486,7 +2475,10 @@ export class DownloadManager implements EngineHost {
       void this.refreshTools()
     }
     if (patch.launchAtStartup !== undefined || patch.startMinimized !== undefined) {
-      void applyLaunchAtStartup(settings.launchAtStartup, settings.startMinimized)
+      const previous = this.autostartApply
+      this.autostartApply = previous
+        .catch(() => undefined)
+        .then(() => applyLaunchAtStartup(settings.launchAtStartup, settings.startMinimized))
     }
     if (patch.theme !== undefined) {
       nativeTheme.themeSource = settings.theme
@@ -2506,6 +2498,15 @@ export class DownloadManager implements EngineHost {
     this.emit({ type: 'settings', settings })
     this.emitStats(true)
     return settings
+  }
+
+  /**
+   * Wait for queued OS autostart changes and write persisted state to disk.
+   * IPC handlers use this so a successful response means the setting is durable.
+   */
+  async persistSettings(): Promise<boolean> {
+    await this.autostartApply
+    return this.store.flush()
   }
 
   updateTorrentRss(feeds: Settings['torrentRssFeeds']): void {

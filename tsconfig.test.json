@@ -38,6 +38,7 @@
     "tests/vpnDetector.test.ts",
     "tests/laneQuota.test.ts",
     "tests/usageStore.test.ts",
+    "tests/settings-durability.test.ts",
     "tests/networkProxy.test.ts",
     "tests/httpEngine.test.ts",
     "tests/schedulers.test.ts",

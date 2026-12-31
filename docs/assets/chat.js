@@ -663,7 +663,7 @@
     'downloads': /direct download|download link|download links|\bqueue\b|schedule|resume|pause|speed limit|slow|bandwidth|batch|retry|expired|multi.?connection|connection|folder|organize|delete.*file|remove.*file|دانلود مستقیم|لینک|صف|زمان.?بندی|ادامه|مکث|توقف|سرعت|کند|محدودیت|تلاش مجدد|منقضی|پوشه|دسته.?بندی|چند اتصال|حذف|直接ダウンロード|リンク|キュー|スケジュール|再開|一時停止|速度|遅い|制限|再試行|期限切れ|接続|フォルダ|整理|削除|прям.*загруз|ссылк|очеред|расписан|возобнов|пауз|скорост|медлен|лимит|повтор|истек|подключен|папк|сортиров|удал/,
     'video': /youtube|yt.?dlp|video|audio|\bmp3\b|playlist|subtitle|thumbnail|format|quality|resolution|1000|یوتیوب|ویدیو|ویدئو|فیلم|صدا|اهنگ|موسیقی|پلی.?لیست|زیرنویس|تصویر بندانگشتی|کیفیت|فرمت|رزولوشن|سایت|動画|音声|mp3|プレイリスト|字幕|サムネイル|画質|形式|解像度|サイト|ютуб|видео|ролик|аудио|звук|музык|mp3|плейлист|субтитр|обложк|качеств|формат|разрешен|сайт/,
     'streams': /\bhls\b|\bdash\b|m3u8|\bmpd\b|stream|live|manifest|استریم|پخش|لایو|زنده|ストリーム|ライブ|поток|стрим|прям.*эфир/,
-    'lms': /\blms\b|classino|course|lesson|دوره|درس|کلاس|コース|レッスン|講座|курс|урок|занят/,
+    'lms': /\blms\b|course|lesson|دوره|درس|کلاس|コース|レッスン|講座|курс|урок|занят/,
     'mcp': /\bmcp\b|model context protocol/,
     'torrents': /torrent|magnet|seed|peer|watch|rss|nyaa|تورنت|مگنت|بذر|همتا|دیده.?بانی|واچ|نیا|トレント|マグネット|シード|ピア|ウォッチ|nyaa|торрент|магнит|сид|пир|наблюд|nyaa/,
     'ftp': /ftp|افتی.?پی/,
