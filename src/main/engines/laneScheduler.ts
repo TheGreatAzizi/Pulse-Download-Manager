@@ -200,7 +200,7 @@ export class FairShareLaneBalancer {
         st.heatMs = 0
         st.cooling = false
       } else {
-        // Once cooling has started, ALWAYS drain heat until rested — otherwise a coolRateBps
+        // Once cooling has started, ALWAYS drain heat until rested; otherwise a coolRateBps
         // cap (e.g. 20 Mbps) stays >= COOL_WORKING_RATIO * coolRateBps (16 Mbps) and locks
         // the phone lane in cooling forever.
         if (st.cooling) {

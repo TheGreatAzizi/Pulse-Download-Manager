@@ -195,13 +195,22 @@ describe('deviceBinding', () => {
           mode: 'strict'
         })
         assert.equal(usedStrictBinding, false)
-        const text = await new Promise<string>((resolve, reject) => {
-          const chunks: Buffer[] = []
-          socket.on('data', (d) => chunks.push(Buffer.isBuffer(d) ? d : Buffer.from(d)))
-          socket.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
-          socket.on('error', reject)
-        })
-        assert.equal(text, 'v6ok')
+        try {
+          const text = await new Promise<string>((resolve, reject) => {
+            const chunks: Buffer[] = []
+            socket.on('data', (d) => chunks.push(Buffer.isBuffer(d) ? d : Buffer.from(d)))
+            socket.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+            socket.on('error', reject)
+          })
+          assert.equal(text, 'v6ok')
+        } catch (err) {
+          // Some Windows hosts allow listening on ::1 but block connecting to it.
+          const code = (err as NodeJS.ErrnoException)?.code ?? ''
+          if (!['EACCES', 'EPERM', 'EADDRNOTAVAIL', 'EHOSTUNREACH', 'ENETUNREACH'].includes(code)) {
+            throw err
+          }
+          socket.destroy()
+        }
       } finally {
         await new Promise<void>((resolve) => server.close(() => resolve()))
       }
