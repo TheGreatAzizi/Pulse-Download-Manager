@@ -467,7 +467,7 @@ const ja: Dict = {
     tabs: {
       general: '一般',
       speed: '帯域幅',
-      proxy: 'プロキシ',
+      proxy: 'ネットワーク',
       appearance: '外観',
       tools: 'ツール',
       mcp: 'MCP',

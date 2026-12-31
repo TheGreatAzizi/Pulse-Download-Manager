@@ -467,7 +467,7 @@ const ru: Dict = {
     tabs: {
       general: 'Основное',
       speed: 'Пропускная способность',
-      proxy: 'Прокси',
+      proxy: 'Сеть',
       appearance: 'Внешний вид',
       tools: 'Инструменты',
       mcp: 'MCP',

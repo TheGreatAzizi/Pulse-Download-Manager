@@ -470,7 +470,7 @@ const en = {
     tabs: {
       general: 'General',
       speed: 'Bandwidth',
-      proxy: 'Proxy',
+      proxy: 'Network',
       appearance: 'Appearance',
       tools: 'Tools',
       mcp: 'MCP',

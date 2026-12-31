@@ -982,29 +982,6 @@ export function SettingsModal(): React.JSX.Element {
                 </Group>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-line">
-                <ToggleRow
-                  title={t.settings.general.multiNetwork}
-                  hint={
-                    proxyActive
-                      ? t.settings.general.multiNetworkProxy
-                      : t.settings.general.multiNetworkHint
-                  }
-                  checked={merged.multiNetwork}
-                  onChange={(v) => set('multiNetwork', v)}
-                />
-                {merged.multiNetwork ? (
-                  <MultiNetworkSettings
-                    t={t}
-                    merged={merged}
-                    adapters={adapters}
-                    refreshAdapters={refreshAdapters}
-                    set={set}
-                    pushToast={pushToast}
-                  />
-                ) : null}
-              </div>
-
               <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line">
                 <ToggleRow
                   title={t.settings.general.autoResume}
@@ -1236,6 +1213,29 @@ export function SettingsModal(): React.JSX.Element {
                     {t.settings.proxy.examples}
                   </div>
                 </div>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-line">
+                <ToggleRow
+                  title={t.settings.general.multiNetwork}
+                  hint={
+                    proxyActive
+                      ? t.settings.general.multiNetworkProxy
+                      : t.settings.general.multiNetworkHint
+                  }
+                  checked={merged.multiNetwork}
+                  onChange={(v) => set('multiNetwork', v)}
+                />
+                {merged.multiNetwork ? (
+                  <MultiNetworkSettings
+                    t={t}
+                    merged={merged}
+                    adapters={adapters}
+                    refreshAdapters={refreshAdapters}
+                    set={set}
+                    pushToast={pushToast}
+                  />
+                ) : null}
               </div>
             </div>
           ) : null}

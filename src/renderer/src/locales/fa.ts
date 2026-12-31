@@ -470,7 +470,7 @@ const fa: Dict = {
     tabs: {
       general: 'عمومی',
       speed: 'پهنای باند',
-      proxy: 'پروکسی',
+      proxy: 'شبکه',
       appearance: 'ظاهر',
       tools: 'ابزارها',
       mcp: 'MCP',
