@@ -214,6 +214,7 @@ v1.0.84 のファイルを直接ダウンロードできます。新しいリリ
 <tr><td>macOS</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-macos-arm64.dmg"><img src="https://img.shields.io/badge/DMG-Arm64-24292f?logo=apple&amp;logoColor=white" alt="macOS DMG Arm64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-macos-x64.dmg"><img src="https://img.shields.io/badge/DMG-x64-24292f?logo=apple&amp;logoColor=white" alt="macOS DMG x64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-macos-arm64.zip"><img src="https://img.shields.io/badge/ZIP-Arm64-24292f?logo=apple&amp;logoColor=white" alt="macOS ZIP Arm64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-macos-x64.zip"><img src="https://img.shields.io/badge/ZIP-x64-24292f?logo=apple&amp;logoColor=white" alt="macOS ZIP x64"></a></td></tr>
 <tr><td>Linux</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-x86_64.AppImage"><img src="https://img.shields.io/badge/AppImage-x86__64-d1580a?logo=linux&amp;logoColor=white" alt="AppImage x86_64"></a><br><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-1.0.84-amd64.deb"><img src="https://img.shields.io/badge/DEB-amd64-a80030?logo=debian&amp;logoColor=white" alt="DEB amd64"></a></td></tr>
 <tr><td>Chrome / Edge</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-Chrome-Extension-1.0.84.zip"><img src="https://img.shields.io/badge/Extension-4285f4?logo=googlechrome&amp;logoColor=white" alt="Chrome / Edge extension"></a></td></tr>
+<tr><td>Chrome / Edge (Web Store)</td><td><a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Chrome Web Store"></a></td></tr>
 <tr><td>Firefox</td><td><a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases/download/v1.0.84/Pulse-Firefox-Extension-1.0.84.zip"><img src="https://img.shields.io/badge/Extension-ff7139?logo=firefox&amp;logoColor=white" alt="Firefox extension"></a></td></tr>
 </tbody>
 </table>
@@ -224,7 +225,7 @@ v1.0.84 のファイルを直接ダウンロードできます。新しいリリ
 - **Windows:** **Setup** は自動起動のオプションとスタートメニュー・デスクトップのショートカットを含むインストーラーです。**Portable** はインストール不要で実行できます。**x64** は Intel と AMD、**Arm64** は Windows on Arm、**Universal** は両方に対応します（ファイルサイズは大きくなります）。
 - **macOS:** **DMG** はインストーラー、**ZIP** は DMG インストーラーを含まないアプリのアーカイブです。**Arm64** は Apple Silicon 用、**x64** は Intel Mac 用です。
 - **Linux:** **AppImage** は Arch を含むほとんどのディストリビューションで動作します。`chmod +x` で実行可能にしてください。**DEB** は Debian と Ubuntu 用です。
-- **Chrome / Edge:** ZIP を展開して unpacked で読み込みます。**Firefox:** `about:debugging` から一時的に読み込みます。
+- **Chrome / Edge:** [Chrome Web Store](https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf) からワンクリックでインストールするか、ZIP を展開して unpacked で読み込みます。**Firefox:** `about:debugging` から一時的に読み込みます。
 
 **注意事項**
 
