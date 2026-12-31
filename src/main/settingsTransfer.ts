@@ -48,6 +48,8 @@ const SECRET_EXPORT_KEYS = [
   'githubToken',
   'lmsAccounts',
   'lmsAccount',
+  'lmsCustomSites',
+  'customSites',
   'accounts',
   'passwords',
   'password',

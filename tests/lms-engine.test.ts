@@ -442,6 +442,72 @@ test('LMS engine selects the lowest HLS variant for 360 and the highest for capt
   }
 })
 
+test('LMS engine scopes Cookie headers to allowed origins across HLS variants and segments', async () => {
+  const sameOriginCookies: Record<string, string | undefined> = {}
+  const cdnCookies: Record<string, string | undefined> = {}
+  const mainSegment = segment('MAIN')
+  const cdnSegment = segment('CDN')
+  let cdnUrl = ''
+  let mainUrl = ''
+  const cdn = await startServer((req, res, url) => {
+    cdnCookies[url.pathname] = req.headers.cookie
+    if (url.pathname === '/cdn/variant.m3u8') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' })
+      res.end(mediaPlaylist([`${mainUrl}/same/segment.ts`, `${cdnUrl}/cdn/segment.ts`]))
+      return
+    }
+    if (url.pathname === '/cdn/segment.ts') {
+      res.end(cdnSegment)
+      return
+    }
+    res.writeHead(404).end()
+  })
+  cdnUrl = cdn.url
+  const main = await startServer((req, res, url) => {
+    sameOriginCookies[url.pathname] = req.headers.cookie
+    if (url.pathname === '/master.m3u8') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' })
+      res.end(
+        masterPlaylist([
+          { path: `${cdnUrl}/cdn/variant.m3u8`, bandwidth: 1_000_000, height: 360 }
+        ])
+      )
+      return
+    }
+    if (url.pathname === '/same/segment.ts') {
+      res.end(mainSegment)
+      return
+    }
+    res.writeHead(404).end()
+  })
+  mainUrl = main.url
+  try {
+    await withTempDir(async (dir) => {
+      const task = makeTask(dir, { lms: { quality: '360' } })
+      const { handle } = makeHandle(task)
+      const { resolver } = makeResolver({
+        url: `${mainUrl}/master.m3u8`,
+        headers: { Cookie: 'sid=fixture', Referer: `${mainUrl}/watch/1` },
+        manifest: 'hls',
+        cookieOrigins: [mainUrl]
+      })
+      const engine = new LmsEngine(makeHost(), resolver, {
+        fetch: (url, init) => fetch(url, init)
+      })
+      await engine.start(handle, false)
+      assert.equal(task.status, 'completed')
+      assert.deepEqual(await readFile(task.filePath!), Buffer.concat([mainSegment, cdnSegment]))
+      assert.equal(sameOriginCookies['/master.m3u8'], 'sid=fixture')
+      assert.equal(sameOriginCookies['/same/segment.ts'], 'sid=fixture')
+      assert.equal(cdnCookies['/cdn/variant.m3u8'], undefined)
+      assert.equal(cdnCookies['/cdn/segment.ts'], undefined)
+    })
+  } finally {
+    await main.close()
+    await cdn.close()
+  }
+})
+
 test('LMS engine retries truncated HLS segments and succeeds on a later attempt', async () => {
   const payload = segment('RETRY-SEGMENT')
   let segmentRequests = 0

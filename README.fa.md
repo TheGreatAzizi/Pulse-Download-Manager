@@ -27,6 +27,7 @@
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/forks"><img src="https://img.shields.io/github/forks/TheGreatAzizi/Pulse-Download-Manager?style=for-the-badge&amp;label=forks&amp;color=2563eb" alt="فورک‌ها"></a>
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager"><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2FTheGreatAzizi%2FPulse-Download-Manager&amp;label=repo%20views&amp;countColor=%232563eb&amp;style=for-the-badge" alt="بازدیدهای مخزن"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2563eb?style=for-the-badge" alt="مجوز: GPL-3.0-or-later"></a>
+  <a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="دانلود افزونه از Chrome Web Store"></a>
 </p>
 
 <p align="center">
@@ -299,6 +300,8 @@ Pulse رایگان و متن‌باز است و توسعه آن در وقت آز
 
 Pulse یک افزونه Manifest V3 برای Chrome، Edge و Firefox ارائه می‌دهد. مانند یک افزونه کلاسیک مدیر دانلود کار می‌کند: دانلودها را به Pulse می‌سپارد، اقدامات کلیک راست را اضافه می‌کند، استریم‌های رسانه را ضبط می‌کند و پیشرفت زنده را در پنجره بازشو نشان می‌دهد. پنجره بازشو و صفحه گزینه‌ها از همان پالت روشن اپ دسکتاپ استفاده می‌کنند.
 
+<p><a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="دانلود افزونه از Chrome Web Store"></a></p>
+
 ### چه کار می‌کند
 
 - **تصاحب دانلود:** دانلودهای جدید مرورگر در خود مرورگر لغو می‌شوند و همراه با کوکی‌ها، referrer و user agent در Pulse در صف قرار می‌گیرند. تصاحب دانلود هنگام راه‌اندازی مجدد مرورگر، ورودی‌های تاریخچه تکمیل‌شده یا کهنه را نادیده می‌گیرد.
@@ -313,7 +316,7 @@ Pulse یک افزونه Manifest V3 برای Chrome، Edge و Firefox ارائه
 
 ### نصب
 
-می‌توانید افزونه را از نسخه همراه Pulse یا از ZIP انتشار بارگذاری کنید. ابتدا در Pulse **Settings → Tools → Browser extension** را باز کنید و **Enable browser integration** را روشن کنید. Pulse روی پورت‌های `19527` تا `19530` در `127.0.0.1` گوش می‌دهد.
+برای Chrome و Edge، افزونه را با یک کلیک از [Chrome Web Store](https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf) نصب کنید. می‌توانید افزونه را از نسخه همراه Pulse یا از ZIP انتشار هم بارگذاری کنید. ابتدا در Pulse **Settings → Tools → Browser extension** را باز کنید و **Enable browser integration** را روشن کنید. Pulse روی پورت‌های `19527` تا `19530` در `127.0.0.1` گوش می‌دهد.
 
 #### Chrome و Edge
 
@@ -406,8 +409,9 @@ Pulse می‌تواند ویدیوی HTTP Live Streaming (HLS) و MPEG-DASH را
 
 Pulse می‌تواند ویدیوهای محافظت‌شده دوره را از سایت‌های آموزشی پشتیبانی‌شده دانلود کند، وقتی از قبل به درس دسترسی دارید. فقط درس‌هایی را ذخیره کنید که اجازه دانلودشان را دارید.
 
-- **حساب‌های دوره:** **Settings → Accounts** را باز کنید تا یک ورود برای سایت پشتیبانی‌شده اضافه کنید (در حال حاضر Classino داخلی است)، سپس **Save account** و **Test sign-in** را انتخاب کنید. اطلاعات ورود در `lms-accounts.json` با ذخیره‌سازی امن سیستم‌عامل رمزنگاری می‌شوند، پس از ذخیره دیگر نمایش داده نمی‌شوند و از خروجی و ورودی تنظیمات، وضعیت وظیفه، تشخیص‌ها و Pulse Sync مستثنا هستند. اگر ذخیره‌سازی امن در دسترس نباشد، Pulse به‌جای نوشتن متن ساده، از ذخیره حساب خودداری می‌کند.
-- **لینک درس:** یک URL صفحهٔ درس پشتیبانی‌شده را در **New download → Direct link** جای‌گذاری کنید. Pulse صفحه را بررسی می‌کند و کیفیت‌های موجود مانند `360p (MD)`، `720p (HD)` و `1080p (FHD)` به‌همراه یک نام فایل قابل‌ویرایش را نشان می‌دهد. اگر صفحه به ورود نیاز داشته باشد، Pulse شما را به **Settings → Accounts** راهنمایی می‌کند؛ اگر نمایهٔ داخلی منطبقی وجود نداشته باشد، ضبط از مرورگر را درخواست می‌کند.
+- **حساب‌های دوره:** **Settings → Accounts** را باز کنید و **Course accounts** را پیدا کنید. نمایهٔ داخلی **سایت دوره** پس از **Save account** و **Test sign-in** با حساب ذخیره‌شده کار می‌کند. برای افزودن سایت دوره دیگر، **سایت‌های دوره سفارشی** را باز کنید، **افزودن سایت** را انتخاب کنید و نام سایت، نشانی یا الگوی صفحه درس، نشانی ورود، نام فیلدهای ورود و هر فیلد اضافی اختیاری را وارد کنید. سایت را ذخیره کنید، سپس حساب آن را ذخیره و آزمایش کنید.
+- **سایت‌های دوره سفارشی:** در نشانی صفحه درس از `*` به‌عنوان جایگزین استفاده کنید، مثلاً `https://example.com/course/*`. Pulse با یک درخواست POST فرم وارد می‌شود، نشست را در حافظه نگه می‌دارد و صفحه درس واردشده را برای رسانه HLS یا MP4 بررسی می‌کند. یافتن رسانه تلاش بهترین‌کوشش است؛ وقتی سایت استریم را با جاوااسکریپت می‌سازد یا رسانه قابل‌استفاده‌ای ارائه نمی‌دهد، از ضبط مرورگر استفاده کنید. تعریف سایت‌ها بدون رمز عبور در `lms-custom-sites.json` ذخیره می‌شود. اطلاعات ورود در `lms-accounts.json` با ذخیره‌سازی امن سیستم‌عامل رمزنگاری می‌شوند، پس از ذخیره دیگر نمایش داده نمی‌شوند و از خروجی و ورودی تنظیمات، وضعیت وظیفه، تشخیص‌ها و Pulse Sync مستثنا هستند. اگر ذخیره‌سازی امن در دسترس نباشد، Pulse به‌جای نوشتن متن ساده، از ذخیره حساب خودداری می‌کند.
+- **لینک درس:** یک URL صفحهٔ درس پشتیبانی‌شده را در **New download → Direct link** جای‌گذاری کنید. Pulse صفحه را بررسی می‌کند و کیفیت‌های موجود مانند `360p (MD)`، `720p (HD)` و `1080p (FHD)` به‌همراه یک نام فایل قابل‌ویرایش را نشان می‌دهد. اگر صفحه به ورود نیاز داشته باشد، Pulse شما را به **Settings → Accounts** راهنمایی می‌کند؛ اگر نمایهٔ داخلی یا سفارشی منطبقی وجود نداشته باشد، ضبط از مرورگر را درخواست می‌کند.
 - **ضبط با مرورگر:** با افزونهٔ فعال Pulse، درس را در مرورگر پخش کنید و استریم HLS یا MP4 ضبط‌شده را از پنجرهٔ بازشوی افزونه بفرستید. ضبط بدون حساب ذخیره‌شده کار می‌کند و دانلود را خودکار به فهرست شما اضافه می‌کند.
 - **موتور بومی:** دانلودهای دوره از موتور داخلی Pulse به‌جای yt-dlp استفاده می‌کنند. استریم‌های شفاف HLS و MP4، ادامهٔ دانلود با Range برای MP4، تا 4 تلاش دوباره برای بخش‌های ناموفق HLS با فاصله‌های 3، 6، 9 و 12 ثانیه، وضعیت بخش‌های قابل‌استفادهٔ دوباره و تبدیل اختیاری خروجی HLS به MP4 با ffmpeg را پشتیبانی می‌کند. نام‌های پیش‌فرض از عنوان درس و کیفیت ساخته می‌شوند، مانند `عنوان-درس_720p`.
 - **محدودیت‌ها:** DASH، AES-128، SAMPLE-AES، استریم‌های محافظت‌شده با DRM و سایر قالب‌های رمزنگاری‌شده رد می‌شوند. Pulse دور زدن DRM یا کنترل‌های دسترسی را انجام نمی‌دهد. لینک‌های ضبط‌شده منقضی می‌شوند؛ اگر وظیفه ضبط تازه‌ای بخواهد، درس را دوباره پخش کنید و دوباره ضبط کنید.

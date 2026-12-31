@@ -60,6 +60,8 @@ export interface LmsStreamResolution {
   url: string
   headers: Record<string, string>
   manifest: 'hls' | 'mp4'
+  /** Origins allowed to receive the session Cookie header during playback fetches. */
+  cookieOrigins?: string[]
 }
 
 export interface LmsProfile {
@@ -68,6 +70,12 @@ export interface LmsProfile {
   origins: string[]
   fixedOrigin: boolean
   fields: LmsAuthField[]
+  /** Path glob for user-defined site profiles. */
+  pagePattern?: string
+  /** True for user-defined site profiles. */
+  isCustom?: boolean
+  /** Hide the site address in built-in profile cards to avoid branding. */
+  hideOrigin?: boolean
   match(raw: string): LmsMatchedPage | null
   login(input: LmsLoginInput): Promise<LmsLoginResult>
   probe(ctx: LmsProfileContext): Promise<LmsProbeData>

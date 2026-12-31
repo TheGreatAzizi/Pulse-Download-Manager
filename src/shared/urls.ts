@@ -29,6 +29,13 @@ export interface LmsPageInfo {
   profileHint?: string
 }
 
+/** Minimal site description used to recognize user-defined course pages. */
+export interface LmsSiteMatcher {
+  id: string
+  origins: string[]
+  pagePattern?: string
+}
+
 function decodePathSegment(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -37,12 +44,67 @@ function decodePathSegment(value: string): string {
   }
 }
 
+function normalizeSiteOrigin(value: string): string | null {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    return url.origin.toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Match a pathname against a simple glob pattern. `*` matches any characters.
+ * A pattern without a wildcard matches that exact path, with or without a
+ * trailing slash.
+ */
+export function lmsPatternMatches(pathname: string, pattern: string): boolean {
+  const rawPattern = String(pattern || '').trim()
+  if (!rawPattern) return false
+  const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`
+  let normalized = rawPattern.startsWith('/') ? rawPattern : `/${rawPattern}`
+  if (!normalized.includes('*')) {
+    normalized = normalized.length > 1 ? normalized.replace(/\/+$/, '') : normalized
+    return cleanPath === normalized || cleanPath === `${normalized}/`
+  }
+  let source = ''
+  for (const character of normalized) {
+    if (character === '*') source += '.*'
+    else source += character.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+  }
+  return new RegExp(`^${source}$`).test(cleanPath)
+}
+
+function genericLmsResourceId(rawSegments: string[]): string | null {
+  if (!rawSegments.length) return null
+  if (FILE_EXTENSION_SEGMENT.test(rawSegments[rawSegments.length - 1])) return null
+  const lower = rawSegments.map((segment) => segment.toLowerCase())
+  for (let index = 0; index < lower.length - 1; index++) {
+    if (!LMS_SESSION_SEGMENTS.has(lower[index])) continue
+    const resourceId = rawSegments[index + 1]
+    if (!LMS_ID_SEGMENT.test(resourceId)) continue
+    const after = lower.length - (index + 2)
+    if (after === 0) return resourceId
+    if (after === 1 && LMS_PAGE_SUFFIXES.has(lower[index + 2])) return resourceId
+  }
+  return null
+}
+
+function customResourceId(url: URL, rawSegments: string[]): string {
+  const generic = genericLmsResourceId(rawSegments)
+  if (generic) return generic
+  const last = rawSegments[rawSegments.length - 1] || 'page'
+  return last.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 128) || 'page'
+}
+
 /**
  * Recognize a course session video page. Built-in profile hosts get a profile
- * hint; other hosts are matched by the generic session/lesson URL shape so the
- * browser capture fallback can be offered without site-specific code.
+ * hint; user-defined site matchers are checked by origin and optional path
+ * pattern; other hosts are matched by the generic session/lesson URL shape so
+ * the browser capture fallback can be offered without site-specific code.
  */
-export function lmsPageInfo(raw: string): LmsPageInfo | null {
+export function lmsPageInfo(raw: string, customSites: LmsSiteMatcher[] = []): LmsPageInfo | null {
   if (!raw || raw.length > 4096) return null
   let url: URL
   try {
@@ -68,20 +130,29 @@ export function lmsPageInfo(raw: string): LmsPageInfo | null {
     }
   }
 
-  const lower = rawSegments.map((segment) => segment.toLowerCase())
-  for (let index = 0; index < lower.length - 1; index++) {
-    if (!LMS_SESSION_SEGMENTS.has(lower[index])) continue
-    const resourceId = rawSegments[index + 1]
-    if (!LMS_ID_SEGMENT.test(resourceId)) continue
-    const after = lower.length - (index + 2)
-    if (after === 0) return { host, resourceId }
-    if (after === 1 && LMS_PAGE_SUFFIXES.has(lower[index + 2])) return { host, resourceId }
+  const origin = url.origin.toLowerCase()
+  for (const site of customSites) {
+    const origins = site.origins
+      .map(normalizeSiteOrigin)
+      .filter((value): value is string => Boolean(value))
+    if (!origins.includes(origin)) continue
+    const patternMatch = site.pagePattern ? lmsPatternMatches(url.pathname, site.pagePattern) : false
+    const genericId = genericLmsResourceId(rawSegments)
+    if (!patternMatch && !genericId) continue
+    return {
+      host,
+      resourceId: customResourceId(url, rawSegments),
+      profileHint: site.id
+    }
   }
+
+  const resourceId = genericLmsResourceId(rawSegments)
+  if (resourceId) return { host, resourceId }
   return null
 }
 
-export function isLmsPageUrl(raw: string): boolean {
-  return lmsPageInfo(raw) !== null
+export function isLmsPageUrl(raw: string, customSites: LmsSiteMatcher[] = []): boolean {
+  return lmsPageInfo(raw, customSites) !== null
 }
 
 /** Maximum number of links accepted in one batch. */

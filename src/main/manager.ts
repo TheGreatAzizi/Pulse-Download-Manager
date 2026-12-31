@@ -19,6 +19,8 @@ import type {
   LmsAccountSummary,
   LmsAccountTestResult,
   LmsAuthProfile,
+  LmsCustomSite,
+  LmsCustomSiteInput,
   LmsProbeResult,
   LocalDirEntry,
   LocalDirResult,
@@ -57,7 +59,9 @@ import { compareVersions } from './updater'
 import { parseProxy } from '@shared/proxy'
 import { isLmsPageUrl, lmsPageInfo, manifestKind } from '@shared/urls'
 import { LmsEngine } from './lms/engine'
+import type { LmsProfile } from './lms/types'
 import { LmsAccountStore, type LmsCrypto } from './lms/accounts'
+import { LmsCustomSiteStore } from './lms/customSites'
 import { validateMcpSettingsPatch } from './mcp/settings'
 import { lmsDeleteTargets } from './lms/engineHelpers'
 import { buildLmsFileName } from './lms/names'
@@ -71,7 +75,9 @@ import {
   findLmsProfile,
   findLmsProfileForUrl,
   lmsAuthProfiles,
-  lmsProfiles as allLmsProfiles
+  lmsCustomMatchers,
+  lmsProfiles as allLmsProfiles,
+  refreshLmsCustomSites
 } from './lms/registry'
 import { normalizeQueues, queueWindow, resolveQueueId } from '@shared/queues'
 import { getNyaaFeed } from './nyaa'
@@ -115,6 +121,13 @@ const LMS_SAFE_STORAGE: LmsCrypto = {
   },
   encryptString: (value: string) => safeStorage.encryptString(value),
   decryptString: (value: Buffer) => safeStorage.decryptString(value)
+}
+
+const COURSE_SITE_NAMES: Record<Language, string> = {
+  en: 'Course site',
+  fa: 'سایت دوره',
+  ja: 'コースサイト',
+  ru: 'Сайт курса'
 }
 
 const ACTIVE: TaskStatus[] = ['connecting', 'downloading', 'verifying']
@@ -266,6 +279,7 @@ export class DownloadManager implements EngineHost {
   readonly ftp: FtpEngine
   readonly lmsEngine: LmsEngine
   readonly lmsAccountStore: LmsAccountStore
+  readonly lmsCustomSiteStore: LmsCustomSiteStore
   readonly throttle = new GlobalThrottle()
   private emit: (event: MainEvent) => void
   private tasks = new Map<string, DownloadTask>()
@@ -370,6 +384,9 @@ export class DownloadManager implements EngineHost {
     this.youtube = new YoutubeEngine(this)
     this.torrent = new TorrentEngine(this)
     this.ftp = new FtpEngine(this)
+    this.lmsCustomSiteStore = new LmsCustomSiteStore(
+      join(app.getPath('userData'), 'lms-custom-sites.json')
+    )
     this.lmsAccountStore = new LmsAccountStore(
       join(app.getPath('userData'), 'lms-accounts.json'),
       LMS_SAFE_STORAGE,
@@ -441,6 +458,7 @@ export class DownloadManager implements EngineHost {
   }
 
   async init(): Promise<void> {
+    await this.refreshLmsSites().catch(() => undefined)
     const saved = this.store.tasks
     const autoResume = this.store.settings.autoResume
     for (const raw of saved) {
@@ -805,6 +823,12 @@ export class DownloadManager implements EngineHost {
     return this.ftp.list(input)
   }
 
+  private async refreshLmsSites(): Promise<void> {
+    const sites = await this.lmsCustomSiteStore.list()
+    refreshLmsCustomSites(sites)
+    this.lmsAccountStore.setProfiles(allLmsProfiles())
+  }
+
   lmsProfiles(): LmsAuthProfile[] {
     return lmsAuthProfiles()
   }
@@ -813,12 +837,48 @@ export class DownloadManager implements EngineHost {
     return this.lmsAccountStore.list()
   }
 
+  async lmsCustomSites(): Promise<LmsCustomSite[]> {
+    return this.lmsCustomSiteStore.list()
+  }
+
+  async lmsSaveCustomSite(input: LmsCustomSiteInput): Promise<LmsCustomSite> {
+    const previous = input.id
+      ? (await this.lmsCustomSiteStore.list()).find((site) => site.id === input.id)
+      : undefined
+    const saved = await this.lmsCustomSiteStore.save(input)
+    if (previous) {
+      for (const oldOrigin of previous.origins) {
+        if (saved.origins.includes(oldOrigin)) continue
+        await this.lmsAccountStore
+          .remove(`custom:${saved.id}`, oldOrigin)
+          .catch(() => undefined)
+      }
+    }
+    await this.refreshLmsSites()
+    return saved
+  }
+
+  async lmsRemoveCustomSite(id: string): Promise<void> {
+    const trimmed = String(id || '').trim()
+    if (!trimmed) return
+    await this.lmsCustomSiteStore.remove(trimmed)
+    await this.lmsAccountStore.removeAllForProfile(`custom:${trimmed}`).catch(() => undefined)
+    await this.refreshLmsSites()
+  }
+
   async lmsSaveAccount(input: LmsAccountInput): Promise<LmsAccountSummary> {
     return this.lmsAccountStore.save(input)
   }
 
   async lmsRemoveAccount(profileId: string, origin: string): Promise<void> {
     return this.lmsAccountStore.remove(profileId, origin)
+  }
+
+  private lmsDisplayName(profile: LmsProfile): string {
+    if (profile.id === 'classino') {
+      return COURSE_SITE_NAMES[this.store.settings.language] || COURSE_SITE_NAMES.en
+    }
+    return profile.name
   }
 
   /**
@@ -850,7 +910,7 @@ export class DownloadManager implements EngineHost {
         profile.invalidateToken(origin)
         return { ok: false, message: result.message }
       }
-      return { ok: true, message: `${profile.name} sign-in succeeded.` }
+      return { ok: true, message: `${this.lmsDisplayName(profile)} sign-in succeeded.` }
     } catch (err) {
       profile.invalidateToken(origin)
       return { ok: false, message: (err as Error).message || 'Sign-in failed.' }
@@ -863,7 +923,7 @@ export class DownloadManager implements EngineHost {
    * user to the browser extension capture flow.
    */
   async probeLms(url: string): Promise<LmsProbeResult> {
-    const info = lmsPageInfo(url)
+    const info = lmsPageInfo(url, lmsCustomMatchers())
     let host = 'unknown'
     try {
       host = new URL(url).hostname.toLowerCase()
@@ -885,11 +945,12 @@ export class DownloadManager implements EngineHost {
         host,
         pageUrl: url,
         message:
-          'No built-in sign-in profile matches this course site. Use the Pulse browser extension to capture the stream from the page.'
+          'No supported course site profile matches this page. Add a custom site in Settings, Accounts or use the Pulse browser extension to capture the stream from the page.'
       }
     }
     const { profile, match } = found
-    const base = { profileId: profile.id, profileName: profile.name, host }
+    const displayName = this.lmsDisplayName(profile)
+    const base = { profileId: profile.id, profileName: displayName, host }
     let fields: Record<string, string> | null = null
     try {
       fields = await this.lmsAccountStore.getFields(profile.id, match.origin)
@@ -909,7 +970,7 @@ export class DownloadManager implements EngineHost {
         status: 'auth-required',
         ...base,
         reason: 'missing-account',
-        message: `Sign in to ${profile.name} in Settings, Accounts to download this session.`
+        message: `Sign in to ${displayName} in Settings, Accounts to download this session.`
       }
     }
     try {
@@ -935,10 +996,10 @@ export class DownloadManager implements EngineHost {
       return {
         status: 'ready',
         profileId: profile.id,
-        profileName: profile.name,
+        profileName: displayName,
         host,
         resourceId: match.resourceId,
-        title: data.title || buildLmsFileName(null, defaultQuality, { prefix: profile.id }),
+        title: data.title || buildLmsFileName(null, defaultQuality, { prefix: 'course' }),
         pageUrl: match.pageUrl,
         qualities: data.qualities,
         defaultQuality,
@@ -1001,7 +1062,7 @@ export class DownloadManager implements EngineHost {
 
     // Course video pages and captured LMS streams never enter the HTTP or
     // yt-dlp engines; they need validated LMS metadata instead.
-    if (input.kind === 'lms' || input.lms || isLmsPageUrl(url)) {
+    if (input.kind === 'lms' || input.lms || isLmsPageUrl(url, lmsCustomMatchers())) {
       return this.addLmsTask(url, input)
     }
 

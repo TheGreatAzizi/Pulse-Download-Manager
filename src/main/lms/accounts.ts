@@ -58,11 +58,16 @@ function displayIdFromFields(fields: Record<string, string>): string {
 export class LmsAccountStore {
   private readonly file: string
   private readonly crypto: LmsCrypto | null
-  private readonly profiles: LmsProfile[]
+  private profiles: LmsProfile[]
 
   constructor(filePath: string, crypto: LmsCrypto | null, profiles: LmsProfile[]) {
     this.file = filePath
     this.crypto = crypto
+    this.profiles = profiles
+  }
+
+  /** Refresh the live profile list after custom course sites change. */
+  setProfiles(profiles: LmsProfile[]): void {
     this.profiles = profiles
   }
 
@@ -91,7 +96,10 @@ export class LmsAccountStore {
     for (const field of profile.fields) {
       const raw = input?.[field.key]
       const value = typeof raw === 'string' ? (field.type === 'text' ? raw.trim() : raw) : ''
-      if (!value || !value.trim()) throw new Error('Fill in all account fields.')
+      if (!value || !value.trim()) {
+        if (field.optional) continue
+        throw new Error('Fill in all required account fields.')
+      }
       fields[field.key] = value
     }
     return fields
@@ -245,5 +253,15 @@ export class LmsAccountStore {
     if (data.accounts.length === before) return
     await this.write(data)
     profile.invalidateToken(normalized)
+  }
+
+  /** Remove every saved account belonging to a profile, such as a deleted custom site. */
+  async removeAllForProfile(profileId: string): Promise<void> {
+    const data = await this.load()
+    const before = data.accounts.length
+    data.accounts = data.accounts.filter((account) => account.profileId !== profileId)
+    if (data.accounts.length === before) return
+    await this.write(data)
+    this.profileById(profileId)?.invalidateToken()
   }
 }

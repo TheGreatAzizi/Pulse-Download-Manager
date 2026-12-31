@@ -51,6 +51,7 @@ import {
   isDirectBatchUrl,
   isLmsPageUrl,
   manifestKind,
+  type LmsSiteMatcher,
   type UrlPatternKind
 } from '@shared/urls'
 import { useApp } from '../state'
@@ -186,6 +187,7 @@ export function AddDownloadModal(): React.JSX.Element {
   const [fileName, setFileName] = useState('')
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [lms, setLms] = useState<LmsProbeResult | null>(null)
+  const [lmsSites, setLmsSites] = useState<LmsSiteMatcher[]>([])
   const [lmsQuality, setLmsQuality] = useState('')
   const [lmsNameEdited, setLmsNameEdited] = useState(false)
   const [yt, setYt] = useState<YoutubeProbe | null>(null)
@@ -262,8 +264,25 @@ export function AddDownloadModal(): React.JSX.Element {
     closeAdd()
   }
 
+  const loadLmsSites = async (): Promise<LmsSiteMatcher[]> => {
+    try {
+      const profiles = await window.pulse.lmsProfiles()
+      const sites: LmsSiteMatcher[] = profiles.map((profile) => ({
+        id: profile.id,
+        origins: profile.origins,
+        pagePattern: profile.pagePattern
+      }))
+      setLmsSites(sites)
+      return sites
+    } catch {
+      return lmsSites
+    }
+  }
+
   useEffect(() => {
     if (!addOpen) return
+    setLmsSites([])
+    void loadLmsSites()
     setError(null)
     setProbe(null)
     setLms(null)
@@ -346,7 +365,8 @@ export function AddDownloadModal(): React.JSX.Element {
       setError(t.add.errorUrl)
       return
     }
-    const coursePage = isLmsPageUrl(target)
+    const sites = await loadLmsSites()
+    const coursePage = isLmsPageUrl(target, sites)
     setAnalyzing(true)
     setError(null)
     setProbe(null)
@@ -851,7 +871,8 @@ export function AddDownloadModal(): React.JSX.Element {
           setBusy(false)
           return
         }
-        if (isLmsPageUrl(target)) {
+        const sites = await loadLmsSites()
+        if (isLmsPageUrl(target, sites)) {
           if (!lms || lms.status !== 'ready') {
             setError(t.add.lms.probeRequired)
             setBusy(false)
@@ -993,7 +1014,7 @@ export function AddDownloadModal(): React.JSX.Element {
   const selectedOption = yt?.formats.find((f) => f.id === selectedFormat)
   const videoFormats = yt?.formats.filter((f) => !f.audioOnly) || []
   const audioFormats = yt?.formats.filter((f) => f.audioOnly) || []
-  const courseUrl = isLmsPageUrl(url.trim())
+  const courseUrl = isLmsPageUrl(url.trim(), lmsSites)
   const courseReady = lms?.status === 'ready'
   const courseFormVisible = !courseUrl || courseReady
   const ftpInvalid = !ftpHost.trim() ||

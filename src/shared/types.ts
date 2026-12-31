@@ -26,6 +26,8 @@ export interface LmsAuthField {
   autocomplete: string
   /** Key in the renderer translation table. */
   labelKey: string
+  /** Optional fields may be left empty when saving or testing an account. */
+  optional?: boolean
 }
 
 export interface LmsAuthProfile {
@@ -34,6 +36,40 @@ export interface LmsAuthProfile {
   origins: string[]
   fixedOrigin: boolean
   fields: LmsAuthField[]
+  /** Path glob for user-defined sites. */
+  pagePattern?: string
+  /** True for user-defined sites rather than built-in profiles. */
+  isCustom?: boolean
+  /** Built-in profiles hide their site address in the UI to avoid branding. */
+  hideOrigin?: boolean
+}
+
+export interface LmsCustomSiteField {
+  key: string
+  optional: boolean
+}
+
+export interface LmsCustomSite {
+  id: string
+  name: string
+  origins: string[]
+  pagePattern?: string
+  loginUrl: string
+  usernameField: string
+  passwordField: string
+  extraFields: LmsCustomSiteField[]
+  createdAt: number
+  updatedAt: number
+}
+
+export interface LmsCustomSiteInput {
+  id?: string
+  name: string
+  pageUrl: string
+  loginUrl: string
+  usernameField: string
+  passwordField: string
+  extraFields?: Array<{ key: string; optional?: boolean }>
 }
 
 export interface LmsAccountSummary {
@@ -1092,6 +1128,9 @@ export interface PulseAPI {
   lmsSaveAccount(input: LmsAccountInput): Promise<LmsAccountSummary>
   lmsRemoveAccount(profileId: string, origin: string): Promise<void>
   lmsTestAccount(input: LmsAccountInput): Promise<LmsAccountTestResult>
+  lmsCustomSites(): Promise<LmsCustomSite[]>
+  lmsSaveCustomSite(input: LmsCustomSiteInput): Promise<LmsCustomSite>
+  lmsRemoveCustomSite(id: string): Promise<void>
   addDownload(input: AddDownloadInput): Promise<DownloadTask>
   addTorrent(input: AddTorrentInput): Promise<DownloadTask>
   probeFtp(input: FtpConnectInput): Promise<FtpProbeResult>

@@ -29,6 +29,7 @@ try {
       join(outDir, 'tests/lms-export.test.js'),
       join(outDir, 'tests/lms-engine.test.js'),
       join(outDir, 'tests/lms-manager.test.js'),
+      join(outDir, 'tests/lms-custom-sites.test.js'),
       join(outDir, 'tests/lms-capture.test.js'),
       join(outDir, 'tests/mcp-settings.test.js'),
       join(outDir, 'tests/mcp-redact.test.js'),

@@ -26,15 +26,38 @@ import {
   type LmsOutputPaths
 } from './engineHelpers.js'
 
+export interface LmsResolvedStream {
+  url: string
+  headers: Record<string, string>
+  manifest: 'hls' | 'mp4'
+  /** When set, the Cookie header is sent only to these origins. */
+  cookieOrigins?: string[]
+}
+
 export interface LmsResolver {
-  resolve(
-    task: DownloadTask,
-    signal: AbortSignal
-  ): Promise<{
-    url: string
-    headers: Record<string, string>
-    manifest: 'hls' | 'mp4'
-  }>
+  resolve(task: DownloadTask, signal: AbortSignal): Promise<LmsResolvedStream>
+}
+
+function cookieFilteredHeaders(
+  url: string,
+  headers: Record<string, string>,
+  cookieOrigins?: string[]
+): Record<string, string> {
+  if (!cookieOrigins) return headers
+  let origin = ''
+  try {
+    origin = new URL(url).origin.toLowerCase()
+  } catch {
+    return headers
+  }
+  const allowed = new Set(cookieOrigins.map((value) => value.toLowerCase()))
+  if (allowed.has(origin)) return headers
+  const filtered: Record<string, string> = {}
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() === 'cookie') continue
+    filtered[name] = value
+  }
+  return filtered
 }
 
 export interface LmsEngineOptions {
@@ -368,12 +391,13 @@ export class LmsEngine {
 
   private async startMp4(
     handle: LmsTaskHandle,
-    stream: { url: string; manifest: 'hls' | 'mp4' },
+    stream: LmsResolvedStream,
     headers: Record<string, string>,
     resume: boolean
   ): Promise<void> {
     const task = handle.task
     const capture = isCaptureTask(task)
+    const baseHeaders = cookieFilteredHeaders(stream.url, headers, stream.cookieOrigins)
     const paths = await reserveLmsOutput(task.dir, task.fileName, task.filePath)
     const finalPath = paths.mp4Path
     try {
@@ -411,7 +435,7 @@ export class LmsEngine {
       let response: Response | null = null
       for (let attempt = 0; attempt < 3 && !response; attempt++) {
         if (handle.signal.aborted) throw abortError()
-        const requestHeaders: Record<string, string> = { ...headers }
+        const requestHeaders: Record<string, string> = { ...baseHeaders }
         if (startAt > 0) requestHeaders.Range = `bytes=${startAt}-`
         let candidate: Response
         try {
@@ -577,13 +601,14 @@ export class LmsEngine {
   private async fetchPlaylistText(
     url: string,
     headers: Record<string, string>,
-    handle: LmsTaskHandle
+    handle: LmsTaskHandle,
+    cookieOrigins?: string[]
   ): Promise<{ text: string; finalUrl: string }> {
     let response: Response
     try {
       response = await this.fetchImpl(url, {
         method: 'GET',
-        headers,
+        headers: cookieFilteredHeaders(url, headers, cookieOrigins),
         signal: handle.signal,
         redirect: 'follow'
       })
@@ -614,9 +639,10 @@ export class LmsEngine {
     url: string,
     headers: Record<string, string>,
     handle: LmsTaskHandle,
+    cookieOrigins: string[] | undefined,
     depth = 0
   ): Promise<{ playlist: HlsMediaPlaylist; url: string }> {
-    const { text, finalUrl } = await this.fetchPlaylistText(url, headers, handle)
+    const { text, finalUrl } = await this.fetchPlaylistText(url, headers, handle, cookieOrigins)
     const parsed: HlsPlaylist = parseHlsPlaylist(text, finalUrl)
     if (parsed.kind === 'media') return { playlist: parsed, url: finalUrl }
     if (depth >= 3) {
@@ -628,7 +654,7 @@ export class LmsEngine {
     let lastError: unknown = null
     for (const candidate of candidates) {
       try {
-        return await this.loadMediaPlaylist(candidate, headers, handle, depth + 1)
+        return await this.loadMediaPlaylist(candidate, headers, handle, cookieOrigins, depth + 1)
       } catch (error) {
         if (error instanceof CaptureExpiredError) throw error
         if (error instanceof HlsUnsupportedError && error.code === 'encrypted') throw error
@@ -643,13 +669,14 @@ export class LmsEngine {
 
   private async startHls(
     handle: LmsTaskHandle,
-    stream: { url: string; manifest: 'hls' | 'mp4' },
+    stream: LmsResolvedStream,
     headers: Record<string, string>,
     resume: boolean
   ): Promise<void> {
     const task = handle.task
     const quality = task.lms?.quality || ''
-    const resolved = await this.loadMediaPlaylist(stream.url, headers, handle)
+    const cookieOrigins = stream.cookieOrigins
+    const resolved = await this.loadMediaPlaylist(stream.url, headers, handle, cookieOrigins)
     const playlist = resolved.playlist
     const stateHash = playlistHash(playlist)
     const paths = await reserveLmsOutput(task.dir, task.fileName, task.filePath)
@@ -715,7 +742,8 @@ export class LmsEngine {
             headers,
             handle,
             1,
-            undefined
+            undefined,
+            cookieOrigins
           )
         }
       }
@@ -750,7 +778,8 @@ export class LmsEngine {
           headers,
           handle,
           this.segmentMinBytes,
-          onProgress
+          onProgress,
+          cookieOrigins
         )
         completedSizes[index] = size
         completedCount++
@@ -874,9 +903,11 @@ export class LmsEngine {
     headers: Record<string, string>,
     handle: LmsTaskHandle,
     minBytes: number,
-    onProgress?: (bytes: number) => void
+    onProgress?: (bytes: number) => void,
+    cookieOrigins?: string[]
   ): Promise<number> {
     const capture = isCaptureTask(handle.task)
+    const requestHeaders = cookieFilteredHeaders(url, headers, cookieOrigins)
     const delays = this.retryDelaysMs.slice(0, 4)
     const maxAttempts = Math.max(1, Math.min(5, delays.length + 1))
     let lastError: unknown = null
@@ -889,7 +920,7 @@ export class LmsEngine {
         try {
           response = await this.fetchImpl(url, {
             method: 'GET',
-            headers,
+            headers: requestHeaders,
             signal: handle.signal,
             redirect: 'follow'
           })

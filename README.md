@@ -27,6 +27,7 @@
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/forks"><img src="https://img.shields.io/github/forks/TheGreatAzizi/Pulse-Download-Manager?style=for-the-badge&amp;label=forks&amp;color=2563eb" alt="Forks"></a>
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager"><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2FTheGreatAzizi%2FPulse-Download-Manager&amp;label=repo%20views&amp;countColor=%232563eb&amp;style=for-the-badge" alt="Repo views"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2563eb?style=for-the-badge" alt="License: GPL-3.0-or-later"></a>
+  <a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Download the extension from the Chrome Web Store"></a>
 </p>
 
 <p align="center">
@@ -293,6 +294,8 @@ FTP links can also be pasted into the **Direct link** tab. Pulse detects `ftp://
 
 Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It works like a classic download manager extension: it hands downloads to Pulse, adds right-click actions, captures media streams, and shows live progress from the popup. The popup and options page use the same light palette as the desktop app.
 
+<p><a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Download the extension from the Chrome Web Store"></a></p>
+
 ### What it does
 
 - **Download takeover:** new browser downloads are cancelled in the browser and queued in Pulse with cookies, referrer and user agent. Takeover ignores completed or stale history entries when the browser restarts.
@@ -307,7 +310,7 @@ Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It works like 
 
 ### Install
 
-You can load the extension from the copy bundled with Pulse or from the release ZIP. First open **Settings → Tools → Browser extension** in Pulse and turn on **Enable browser integration**. Pulse listens on `127.0.0.1` ports `19527` to `19530`.
+For Chrome and Edge, install the extension in one click from the [Chrome Web Store](https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf). You can also load the extension from the copy bundled with Pulse or from the release ZIP. First open **Settings → Tools → Browser extension** in Pulse and turn on **Enable browser integration**. Pulse listens on `127.0.0.1` ports `19527` to `19530`.
 
 #### Chrome and Edge
 
@@ -398,8 +401,9 @@ HLS/DASH downloads require `yt-dlp` and `ffmpeg`. Pulse can install yt-dlp from 
 
 Pulse can download protected course videos from supported learning sites when you already have access to the lesson. Only save lessons you are allowed to download.
 
-- **Course accounts:** open **Settings → Accounts** to add a sign-in for a supported site (Classino is currently built in), then choose **Save account** and **Test sign-in**. Credentials are encrypted with system secure storage in `lms-accounts.json`, never shown again after saving, and excluded from settings export and import, task state, diagnostics and Pulse Sync. If secure storage is unavailable, Pulse refuses to save the account instead of writing plain text.
-- **Lesson link:** paste a supported lesson page URL in **New download → Direct link**. Pulse checks the page and shows available qualities such as `360p (MD)`, `720p (HD)` and `1080p (FHD)` plus an editable file name. If the page needs a sign-in, Pulse points you to **Settings → Accounts**; if no built-in profile matches, it asks for browser capture.
+- **Course accounts:** open **Settings → Accounts** and find **Course accounts**. The built-in **Course site** profile works with its saved account after you choose **Save account** and **Test sign-in**. To add another course site, open **Custom course sites**, choose **Add site**, and enter the site name, lesson page URL or pattern, sign-in URL, sign-in field names and any optional extra fields. Save the site, then save and test its account.
+- **Custom course sites:** use `*` as a wildcard in the lesson page URL, for example `https://example.com/course/*`. Pulse signs in with a form POST, caches the session in memory and scans the signed-in lesson page for HLS or MP4 media. Media discovery is best-effort; when a site builds the stream in JavaScript or exposes no usable media, use browser capture. Site definitions are stored without passwords in `lms-custom-sites.json`. Credentials are encrypted with system secure storage in `lms-accounts.json`, never shown again after saving, and excluded from settings export and import, task state, diagnostics and Pulse Sync. If secure storage is unavailable, Pulse refuses to save the account instead of writing plain text.
+- **Lesson link:** paste a supported lesson page URL in **New download → Direct link**. Pulse checks the page and shows available qualities such as `360p (MD)`, `720p (HD)` and `1080p (FHD)` plus an editable file name. If the page needs a sign-in, Pulse points you to **Settings → Accounts**; if no built-in or custom profile matches, it asks for browser capture.
 - **Browser capture:** with the Pulse extension enabled, play the lesson in your browser and send the captured HLS or MP4 stream from the extension popup. Capture works without a saved account and adds the download to your list automatically.
 - **Native engine:** course downloads use Pulse's built-in engine instead of yt-dlp. It supports clear HLS and MP4, Range resume for MP4, up to 4 retries for failed HLS segments with waits of 3, 6, 9 and 12 seconds, reusable segment state, and optional ffmpeg remuxing of HLS output to MP4. Default file names use the lesson title and quality, such as `Lesson title_720p`.
 - **Limits:** DASH, AES-128, SAMPLE-AES, DRM-protected streams and other encrypted formats are rejected. Pulse does not bypass DRM or access controls. Captured links expire; if the task asks for a fresh capture, play the lesson again and recapture it.

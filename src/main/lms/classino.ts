@@ -151,18 +151,18 @@ async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json()
   } catch {
-    throw new LmsError('bad-response', 'Classino returned an invalid response.')
+    throw new LmsError('bad-response', 'The course site returned an invalid response.')
   }
 }
 
 function statusError(status: number, what: string): LmsError {
   if (status === 401 || status === 403) {
-    return new LmsError('invalid-credentials', `Classino did not allow access to this ${what}.`, status)
+    return new LmsError('invalid-credentials', `The course site did not allow access to this ${what}.`, status)
   }
   if (status === 404) {
-    return new LmsError('not-found', `Classino ${what} was not found.`, status)
+    return new LmsError('not-found', `The course site ${what} was not found.`, status)
   }
-  return new LmsError('server', `Classino returned HTTP ${status} for the ${what}.`, status)
+  return new LmsError('server', `The course site returned HTTP ${status} for the ${what}.`, status)
 }
 
 export interface ClassinoProfileOptions {
@@ -175,9 +175,10 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
 
   const profile: LmsProfile = {
     id: 'classino',
-    name: 'Classino',
+    name: 'Course site',
     origins: [CLASSINO_ORIGIN],
     fixedOrigin: true,
+    hideOrigin: true,
     fields: CLASSINO_FIELDS,
 
     match(raw: string): LmsMatchedPage | null {
@@ -214,7 +215,7 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
           signal: input.signal
         })
       } catch {
-        return { ok: false, reason: 'network', message: 'Could not reach Classino.' }
+        return { ok: false, reason: 'network', message: 'Could not reach the course site.' }
       }
       if (!response.ok) {
         if ([400, 401, 403, 422].includes(response.status)) {
@@ -227,14 +228,14 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
         return {
           ok: false,
           reason: 'network',
-          message: `Classino sign-in failed (HTTP ${response.status}).`
+          message: `Course site sign-in failed (HTTP ${response.status}).`
         }
       }
       let data: unknown
       try {
         data = await response.json()
       } catch {
-        return { ok: false, reason: 'network', message: 'Classino sign-in returned an invalid response.' }
+        return { ok: false, reason: 'network', message: 'Course site sign-in returned an invalid response.' }
       }
       const token =
         data && typeof data === 'object' && typeof (data as Record<string, unknown>).token === 'string'
@@ -244,7 +245,7 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
         return {
           ok: false,
           reason: 'network',
-          message: 'Classino sign-in response did not include a token.'
+          message: 'Course site sign-in response did not include a token.'
         }
       }
       tokens.set(tokenKey(input.origin), token)
@@ -310,9 +311,9 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
       return await fetchImpl(url, { ...init, signal })
     } catch (error) {
       if (signal?.aborted) {
-        throw new LmsError('network', 'Classino request was canceled.')
+        throw new LmsError('network', 'The request was canceled.')
       }
-      throw new LmsError('network', 'Could not reach Classino.')
+      throw new LmsError('network', 'Could not reach the course site.')
     }
   }
 
@@ -369,7 +370,7 @@ export function createClassinoProfile(options: ClassinoProfileOptions = {}): Lms
         tokens.delete(key)
         throw new LmsError(
           'invalid-credentials',
-          'Classino rejected the saved account.',
+          'The course site rejected the saved account.',
           401
         )
       }

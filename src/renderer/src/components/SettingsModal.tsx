@@ -20,7 +20,9 @@ import {
   Monitor,
   Moon,
   Network,
+  Pencil,
   Plug,
+  Plus,
   RefreshCw,
   Settings2,
   ShieldCheck,
@@ -31,6 +33,7 @@ import {
 import type {
   LmsAccountSummary,
   LmsAuthProfile,
+  LmsCustomSite,
   McpStatus,
   OrganizeRule,
   Settings,
@@ -46,6 +49,27 @@ import { Logo, Toggle } from './primitives'
 import { cn } from '../lib/format'
 
 type Tab = SettingsTab
+
+interface CustomSiteFormState {
+  id?: string
+  name: string
+  pageUrl: string
+  loginUrl: string
+  usernameField: string
+  passwordField: string
+  extraFields: Array<{ key: string; optional: boolean }>
+}
+
+function emptyCustomSiteForm(): CustomSiteFormState {
+  return {
+    name: '',
+    pageUrl: '',
+    loginUrl: '',
+    usernameField: '',
+    passwordField: '',
+    extraFields: []
+  }
+}
 
 function originKey(value: string): string {
   try {
@@ -98,6 +122,14 @@ export function SettingsModal(): React.JSX.Element {
   const [accountMessages, setAccountMessages] = useState<
     Record<string, { level: 'ok' | 'error'; text: string } | undefined>
   >({})
+  const [customSites, setCustomSites] = useState<LmsCustomSite[]>([])
+  const [siteForm, setSiteForm] = useState<CustomSiteFormState | null>(null)
+  const [siteSaving, setSiteSaving] = useState(false)
+  const [siteRemovingId, setSiteRemovingId] = useState<string | null>(null)
+  const [siteMessage, setSiteMessage] = useState<{
+    level: 'ok' | 'error'
+    text: string
+  } | null>(null)
   const [mcpStatus, setMcpStatus] = useState<McpStatus | null>(null)
   const [mcpStatusLoading, setMcpStatusLoading] = useState(false)
   const [mcpStatusFailed, setMcpStatusFailed] = useState(false)
@@ -125,11 +157,18 @@ export function SettingsModal(): React.JSX.Element {
     let alive = true
     setAccountsLoading(true)
     setAccountsLoadError(false)
-    Promise.all([window.pulse.lmsProfiles(), window.pulse.lmsAccounts()])
-      .then(([profiles, list]) => {
+    setSiteForm(null)
+    setSiteMessage(null)
+    Promise.all([
+      window.pulse.lmsProfiles(),
+      window.pulse.lmsAccounts(),
+      window.pulse.lmsCustomSites().catch(() => [] as LmsCustomSite[])
+    ])
+      .then(([profiles, list, sites]) => {
         if (!alive) return
         setAccountProfiles(profiles)
         setAccounts(list)
+        setCustomSites(sites)
         setAccountOrigins((prev) => {
           const next = { ...prev }
           for (const profile of profiles) {
@@ -375,7 +414,21 @@ export function SettingsModal(): React.JSX.Element {
 
   const reloadAccounts = async (): Promise<void> => {
     try {
-      setAccounts(await window.pulse.lmsAccounts())
+      const [profiles, list, sites] = await Promise.all([
+        window.pulse.lmsProfiles(),
+        window.pulse.lmsAccounts(),
+        window.pulse.lmsCustomSites()
+      ])
+      setAccountProfiles(profiles)
+      setAccounts(list)
+      setCustomSites(sites)
+      setAccountOrigins((prev) => {
+        const next = { ...prev }
+        for (const profile of profiles) {
+          if (next[profile.id] === undefined) next[profile.id] = profile.origins[0] || ''
+        }
+        return next
+      })
     } catch {
       setAccountsLoadError(true)
     }
@@ -416,7 +469,10 @@ export function SettingsModal(): React.JSX.Element {
   const saveAccount = async (profile: LmsAuthProfile): Promise<void> => {
     const values = accountFields[profile.id] || {}
     const origin = accountOriginFor(profile)
-    if (!origin || profile.fields.some((field) => !String(values[field.key] || '').trim())) {
+    if (
+      !origin ||
+      profile.fields.some((field) => !field.optional && !String(values[field.key] || '').trim())
+    ) {
       setAccountMessage(profile.id, 'error', t.settings.accounts.fillAll)
       pushToast('error', t.settings.accounts.fillAll)
       return
@@ -461,7 +517,10 @@ export function SettingsModal(): React.JSX.Element {
       return
     }
     const provided = profile.fields.some((field) => String(values[field.key] || '').trim())
-    if (provided && profile.fields.some((field) => !String(values[field.key] || '').trim())) {
+    if (
+      provided &&
+      profile.fields.some((field) => !field.optional && !String(values[field.key] || '').trim())
+    ) {
       setAccountMessage(profile.id, 'error', t.settings.accounts.fillAll)
       pushToast('error', t.settings.accounts.fillAll)
       return
@@ -513,6 +572,291 @@ export function SettingsModal(): React.JSX.Element {
     } finally {
       setAccountBusy((prev) => ({ ...prev, [profile.id]: undefined }))
     }
+  }
+
+  const openNewSiteForm = (): void => {
+    setSiteForm(emptyCustomSiteForm())
+    setSiteMessage(null)
+  }
+
+  const openEditSiteForm = (site: LmsCustomSite): void => {
+    setSiteForm({
+      id: site.id,
+      name: site.name,
+      pageUrl: `${site.origins[0] || ''}${site.pagePattern || ''}`,
+      loginUrl: site.loginUrl,
+      usernameField: site.usernameField,
+      passwordField: site.passwordField,
+      extraFields: site.extraFields.map((field) => ({ ...field }))
+    })
+    setSiteMessage(null)
+  }
+
+  const updateSiteForm = (patch: Partial<CustomSiteFormState>): void => {
+    setSiteForm((prev) => (prev ? { ...prev, ...patch } : prev))
+  }
+
+  const updateExtraSiteField = (
+    index: number,
+    patch: Partial<{ key: string; optional: boolean }>
+  ): void => {
+    setSiteForm((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        extraFields: prev.extraFields.map((field, i) =>
+          i === index ? { ...field, ...patch } : field
+        )
+      }
+    })
+  }
+
+  const addExtraSiteField = (): void => {
+    setSiteForm((prev) =>
+      prev
+        ? { ...prev, extraFields: [...prev.extraFields, { key: '', optional: false }] }
+        : prev
+    )
+  }
+
+  const removeExtraSiteField = (index: number): void => {
+    setSiteForm((prev) =>
+      prev ? { ...prev, extraFields: prev.extraFields.filter((_, i) => i !== index) } : prev
+    )
+  }
+
+  const saveCustomSite = async (): Promise<void> => {
+    if (!siteForm || siteSaving) return
+    if (
+      !siteForm.name.trim() ||
+      !siteForm.pageUrl.trim() ||
+      !siteForm.loginUrl.trim() ||
+      !siteForm.usernameField.trim() ||
+      !siteForm.passwordField.trim()
+    ) {
+      setSiteMessage({ level: 'error', text: t.settings.accounts.siteFieldsRequired })
+      return
+    }
+    setSiteSaving(true)
+    setSiteMessage(null)
+    try {
+      await window.pulse.lmsSaveCustomSite({
+        id: siteForm.id,
+        name: siteForm.name.trim(),
+        pageUrl: siteForm.pageUrl.trim(),
+        loginUrl: siteForm.loginUrl.trim(),
+        usernameField: siteForm.usernameField.trim(),
+        passwordField: siteForm.passwordField.trim(),
+        extraFields: siteForm.extraFields
+          .filter((field) => field.key.trim())
+          .map((field) => ({ key: field.key.trim(), optional: field.optional }))
+      })
+      await reloadAccounts()
+      setSiteForm(null)
+      setSiteMessage({ level: 'ok', text: t.settings.accounts.siteSavedMessage })
+      pushToast('success', t.settings.accounts.siteSavedMessage)
+    } catch {
+      setSiteMessage({ level: 'error', text: t.settings.accounts.siteSaveFailed })
+      pushToast('error', t.settings.accounts.siteSaveFailed)
+    } finally {
+      setSiteSaving(false)
+    }
+  }
+
+  const removeCustomSite = async (site: LmsCustomSite): Promise<void> => {
+    if (siteRemovingId) return
+    if (
+      !window.confirm(
+        t.settings.accounts.removeSiteConfirm.replace('{name}', site.name)
+      )
+    ) {
+      return
+    }
+    setSiteRemovingId(site.id)
+    setSiteMessage(null)
+    try {
+      await window.pulse.lmsRemoveCustomSite(site.id)
+      if (siteForm?.id === site.id) setSiteForm(null)
+      const accountKey = `custom:${site.id}`
+      setAccountFields((prev) => {
+        if (!(accountKey in prev)) return prev
+        const next = { ...prev }
+        delete next[accountKey]
+        return next
+      })
+      setAccountMessages((prev) => {
+        if (!(accountKey in prev)) return prev
+        const next = { ...prev }
+        delete next[accountKey]
+        return next
+      })
+      await reloadAccounts()
+      setSiteMessage({ level: 'ok', text: t.settings.accounts.siteRemovedMessage })
+      pushToast('success', t.settings.accounts.siteRemovedMessage)
+    } catch {
+      setSiteMessage({ level: 'error', text: t.settings.accounts.siteRemoveFailed })
+      pushToast('error', t.settings.accounts.siteRemoveFailed)
+    } finally {
+      setSiteRemovingId(null)
+    }
+  }
+
+  const renderAccountCard = (profile: LmsAuthProfile): React.JSX.Element => {
+    const values = accountFields[profile.id] || {}
+    const originValue = profile.fixedOrigin
+      ? profile.origins[0] || ''
+      : accountOrigins[profile.id] ?? profile.origins[0] ?? ''
+    const saved = accounts.find(
+      (item) => item.profileId === profile.id && originKey(item.origin) === originKey(originValue)
+    )
+    const busyState = accountBusy[profile.id]
+    const message = accountMessages[profile.id]
+    const displayName =
+      profile.id === 'classino' ? t.settings.accounts.courseSiteName : profile.name
+    return (
+      <section key={profile.id} className="rounded-xl border border-line bg-elev/25 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[13px] font-semibold">
+              <KeyRound size={14} className="text-brand" />
+              {displayName}
+            </div>
+            {profile.fixedOrigin && !profile.hideOrigin ? (
+              <div className="mt-0.5 text-[10px] text-faint" dir="ltr">
+                {originValue}
+              </div>
+            ) : null}
+          </div>
+          <div className="text-end">
+            <span
+              className={cn(
+                'chip py-0! text-[9.5px]!',
+                saved ? 'border-ok/25! text-ok!' : 'text-faint!'
+              )}
+            >
+              {saved ? t.settings.accounts.statusSaved : t.settings.accounts.statusEmpty}
+            </span>
+            <div className="mt-1 text-[10px] text-muted">
+              {saved ? t.settings.accounts.savedAs.replace('{id}', saved.displayId) : ''}
+            </div>
+          </div>
+        </div>
+
+        {!profile.fixedOrigin ? (
+          <label className="mt-3 block">
+            <span className="mb-1 block text-[11px] text-faint">
+              {t.settings.accounts.origin}
+            </span>
+            <input
+              value={originValue}
+              onChange={(e) =>
+                setAccountOrigins((prev) => ({ ...prev, [profile.id]: e.target.value }))
+              }
+              placeholder="https://example.com"
+              className="field h-9 w-full px-3 text-[12px]"
+              dir="ltr"
+              disabled={!!busyState}
+              spellCheck={false}
+            />
+          </label>
+        ) : null}
+
+        <div
+          className={cn(
+            'mt-3 grid gap-3',
+            profile.fields.length > 1 ? 'sm:grid-cols-2' : ''
+          )}
+        >
+          {profile.fields.map((field) => {
+            const baseLabel =
+              t.settings.accounts.fields[field.key as keyof typeof t.settings.accounts.fields] ||
+              field.key
+            const fieldLabel = field.optional
+              ? `${baseLabel} (${t.settings.accounts.optionalShort})`
+              : baseLabel
+            return (
+              <label key={field.key} className="block">
+                <span className="mb-1 block text-[11px] text-faint">{fieldLabel}</span>
+                <input
+                  type={field.type === 'password' ? 'password' : 'text'}
+                  value={values[field.key] || ''}
+                  onChange={(e) => setAccountValue(profile.id, field.key, e.target.value)}
+                  autoComplete={field.autocomplete}
+                  className="field h-9 w-full px-3 text-[12px]"
+                  dir="ltr"
+                  disabled={!!busyState}
+                  spellCheck={false}
+                />
+              </label>
+            )
+          })}
+        </div>
+
+        <p className="mt-2.5 flex items-start gap-1.5 text-[10px] leading-relaxed text-faint">
+          <Info size={11} className="mt-[1px] shrink-0" />
+          {t.settings.accounts.passwordReentry}
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-primary h-8 px-3 text-[10.5px]"
+            onClick={() => void saveAccount(profile)}
+            disabled={!!busyState}
+          >
+            {busyState === 'save' ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : (
+              <Check size={13} />
+            )}
+            {busyState === 'save'
+              ? t.settings.accounts.saving
+              : t.settings.accounts.save}
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft h-8 px-3 text-[10.5px]"
+            onClick={() => void testAccount(profile)}
+            disabled={!!busyState}
+          >
+            {busyState === 'test' ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : (
+              <ShieldCheck size={13} />
+            )}
+            {busyState === 'test'
+              ? t.settings.accounts.testing
+              : t.settings.accounts.test}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost ms-auto h-8 px-3 text-[10.5px] text-bad"
+            onClick={() => void removeAccount(profile, saved)}
+            disabled={!saved || !!busyState}
+          >
+            {busyState === 'remove' ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : (
+              <Trash2 size={13} />
+            )}
+            {t.settings.accounts.remove}
+          </button>
+        </div>
+
+        {message ? (
+          <div
+            className={cn(
+              'mt-2.5 rounded-lg border px-2.5 py-2 text-[10.5px] leading-relaxed',
+              message.level === 'ok'
+                ? 'border-ok/25 bg-ok/8 text-ok'
+                : 'border-bad/25 bg-bad/8 text-bad'
+            )}
+          >
+            {message.text}
+          </div>
+        ) : null}
+      </section>
+    )
   }
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
@@ -1774,164 +2118,268 @@ export function SettingsModal(): React.JSX.Element {
                 </div>
               ) : null}
 
-              {!accountsLoading && !accountsLoadError && !accountProfiles.length ? (
+              {!accountsLoading &&
+              !accountsLoadError &&
+              !accountProfiles.some((profile) => !profile.isCustom) &&
+              !customSites.length ? (
                 <p className="text-[11px] text-faint">{t.settings.accounts.loadFailed}</p>
               ) : null}
 
-              {accountProfiles.map((profile) => {
-                const values = accountFields[profile.id] || {}
-                const originValue = profile.fixedOrigin
-                  ? profile.origins[0] || ''
-                  : accountOrigins[profile.id] ?? profile.origins[0] ?? ''
-                const saved = accounts.find(
-                  (item) =>
-                    item.profileId === profile.id && originKey(item.origin) === originKey(originValue)
-                )
-                const busyState = accountBusy[profile.id]
-                const message = accountMessages[profile.id]
-                return (
-                  <section key={profile.id} className="rounded-xl border border-line bg-elev/25 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-[13px] font-semibold">
-                          <KeyRound size={14} className="text-brand" />
-                          {profile.name}
-                        </div>
-                        {profile.fixedOrigin ? (
-                          <div className="mt-0.5 text-[10px] text-faint" dir="ltr">
-                            {originValue}
-                          </div>
-                        ) : null}
-                      </div>
-                      <div className="text-end">
-                        <span
-                          className={cn(
-                            'chip py-0! text-[9.5px]!',
-                            saved ? 'border-ok/25! text-ok!' : 'text-faint!'
-                          )}
-                        >
-                          {saved ? t.settings.accounts.statusSaved : t.settings.accounts.statusEmpty}
-                        </span>
-                        <div className="mt-1 text-[10px] text-muted">
-                          {saved ? t.settings.accounts.savedAs.replace('{id}', saved.displayId) : ''}
-                        </div>
-                      </div>
-                    </div>
+              {accountProfiles
+                .filter((profile) => !profile.isCustom)
+                .map((profile) => renderAccountCard(profile))}
 
-                    {!profile.fixedOrigin ? (
-                      <label className="mt-3 block">
+              <div className="space-y-3 rounded-xl border border-line/70 bg-elev/15 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="text-[13px] font-semibold">
+                      {t.settings.accounts.customSitesTitle}
+                    </h4>
+                    <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                      {t.settings.accounts.customSitesDescription}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-soft h-8 px-3 text-[10.5px]"
+                    onClick={openNewSiteForm}
+                    disabled={siteSaving || !!siteRemovingId}
+                  >
+                    <Plus size={13} />
+                    {t.settings.accounts.addSite}
+                  </button>
+                </div>
+
+                {siteMessage ? (
+                  <div
+                    className={cn(
+                      'rounded-lg border px-2.5 py-2 text-[10.5px] leading-relaxed',
+                      siteMessage.level === 'ok'
+                        ? 'border-ok/25 bg-ok/8 text-ok'
+                        : 'border-bad/25 bg-bad/8 text-bad'
+                    )}
+                  >
+                    {siteMessage.text}
+                  </div>
+                ) : null}
+
+                {siteForm ? (
+                  <div className="space-y-3 rounded-xl border border-line bg-elev/25 p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
                         <span className="mb-1 block text-[11px] text-faint">
-                          {t.settings.accounts.origin}
+                          {t.settings.accounts.siteName}
                         </span>
                         <input
-                          value={originValue}
-                          onChange={(e) =>
-                            setAccountOrigins((prev) => ({ ...prev, [profile.id]: e.target.value }))
-                          }
-                          placeholder="https://example.com"
+                          value={siteForm.name}
+                          onChange={(e) => updateSiteForm({ name: e.target.value })}
+                          placeholder={t.settings.accounts.siteNamePlaceholder}
                           className="field h-9 w-full px-3 text-[12px]"
-                          dir="ltr"
-                          disabled={!!busyState}
+                          disabled={siteSaving}
                           spellCheck={false}
                         />
                       </label>
-                    ) : null}
-
-                    <div
-                      className={cn(
-                        'mt-3 grid gap-3',
-                        profile.fields.length > 1 ? 'sm:grid-cols-2' : ''
-                      )}
-                    >
-                      {profile.fields.map((field) => {
-                        const fieldLabel =
-                          t.settings.accounts.fields[
-                            field.key as keyof typeof t.settings.accounts.fields
-                          ] || field.key
-                        return (
-                          <label key={field.key} className="block">
-                            <span className="mb-1 block text-[11px] text-faint">{fieldLabel}</span>
-                            <input
-                              type={field.type === 'password' ? 'password' : 'text'}
-                              value={values[field.key] || ''}
-                              onChange={(e) => setAccountValue(profile.id, field.key, e.target.value)}
-                              autoComplete={field.autocomplete}
-                              className="field h-9 w-full px-3 text-[12px]"
-                              dir="ltr"
-                              disabled={!!busyState}
-                              spellCheck={false}
-                            />
-                          </label>
-                        )
-                      })}
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] text-faint">
+                          {t.settings.accounts.loginUrl}
+                        </span>
+                        <input
+                          value={siteForm.loginUrl}
+                          onChange={(e) => updateSiteForm({ loginUrl: e.target.value })}
+                          placeholder="https://example.com/login"
+                          className="field h-9 w-full px-3 text-[12px]"
+                          dir="ltr"
+                          disabled={siteSaving}
+                          spellCheck={false}
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
+                        <span className="mb-1 block text-[11px] text-faint">
+                          {t.settings.accounts.pageUrl}
+                        </span>
+                        <input
+                          value={siteForm.pageUrl}
+                          onChange={(e) => updateSiteForm({ pageUrl: e.target.value })}
+                          placeholder="https://example.com/course/*"
+                          className="field h-9 w-full px-3 text-[12px]"
+                          dir="ltr"
+                          disabled={siteSaving}
+                          spellCheck={false}
+                        />
+                        <span className="mt-1 block text-[10px] leading-relaxed text-faint">
+                          {t.settings.accounts.pageUrlHint}
+                        </span>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] text-faint">
+                          {t.settings.accounts.usernameField}
+                        </span>
+                        <input
+                          value={siteForm.usernameField}
+                          onChange={(e) => updateSiteForm({ usernameField: e.target.value })}
+                          placeholder="username"
+                          className="field h-9 w-full px-3 text-[12px]"
+                          dir="ltr"
+                          disabled={siteSaving}
+                          spellCheck={false}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] text-faint">
+                          {t.settings.accounts.passwordField}
+                        </span>
+                        <input
+                          value={siteForm.passwordField}
+                          onChange={(e) => updateSiteForm({ passwordField: e.target.value })}
+                          placeholder="password"
+                          className="field h-9 w-full px-3 text-[12px]"
+                          dir="ltr"
+                          disabled={siteSaving}
+                          spellCheck={false}
+                        />
+                      </label>
                     </div>
 
-                    <p className="mt-2.5 flex items-start gap-1.5 text-[10px] leading-relaxed text-faint">
-                      <Info size={11} className="mt-[1px] shrink-0" />
-                      {t.settings.accounts.passwordReentry}
-                    </p>
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-faint">
+                          {t.settings.accounts.extraFields}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost h-7 px-2 text-[10px]"
+                          onClick={addExtraSiteField}
+                          disabled={siteSaving}
+                        >
+                          <Plus size={12} />
+                          {t.settings.accounts.addExtraField}
+                        </button>
+                      </div>
+                      {siteForm.extraFields.length ? (
+                        <div className="mt-2 space-y-2">
+                          {siteForm.extraFields.map((extra, index) => (
+                            <div key={index} className="flex flex-wrap items-center gap-2">
+                              <input
+                                value={extra.key}
+                                onChange={(e) =>
+                                  updateExtraSiteField(index, { key: e.target.value })
+                                }
+                                placeholder={t.settings.accounts.fieldName}
+                                className="field h-8 min-w-0 flex-1 px-2.5 text-[11.5px]"
+                                dir="ltr"
+                                disabled={siteSaving}
+                                spellCheck={false}
+                              />
+                              <label className="flex items-center gap-1.5 text-[10.5px] text-muted">
+                                <input
+                                  type="checkbox"
+                                  checked={extra.optional}
+                                  onChange={(e) =>
+                                    updateExtraSiteField(index, { optional: e.target.checked })
+                                  }
+                                  disabled={siteSaving}
+                                />
+                                {t.settings.accounts.optionalField}
+                              </label>
+                              <button
+                                type="button"
+                                className="btn btn-ghost h-8 px-2 text-[10.5px] text-bad"
+                                onClick={() => removeExtraSiteField(index)}
+                                disabled={siteSaving}
+                              >
+                                <Trash2 size={12} />
+                                {t.settings.accounts.removeField}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         className="btn btn-primary h-8 px-3 text-[10.5px]"
-                        onClick={() => void saveAccount(profile)}
-                        disabled={!!busyState}
+                        onClick={() => void saveCustomSite()}
+                        disabled={siteSaving}
                       >
-                        {busyState === 'save' ? (
+                        {siteSaving ? (
                           <Loader2 size={12} className="animate-spin" />
                         ) : (
                           <Check size={13} />
                         )}
-                        {busyState === 'save'
+                        {siteSaving
                           ? t.settings.accounts.saving
-                          : t.settings.accounts.save}
+                          : t.settings.accounts.saveSite}
                       </button>
                       <button
                         type="button"
                         className="btn btn-soft h-8 px-3 text-[10.5px]"
-                        onClick={() => void testAccount(profile)}
-                        disabled={!!busyState}
+                        onClick={() => {
+                          setSiteForm(null)
+                          setSiteMessage(null)
+                        }}
+                        disabled={siteSaving}
                       >
-                        {busyState === 'test' ? (
-                          <Loader2 size={12} className="animate-spin" />
-                        ) : (
-                          <ShieldCheck size={13} />
-                        )}
-                        {busyState === 'test'
-                          ? t.settings.accounts.testing
-                          : t.settings.accounts.test}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost ms-auto h-8 px-3 text-[10.5px] text-bad"
-                        onClick={() => void removeAccount(profile, saved)}
-                        disabled={!saved || !!busyState}
-                      >
-                        {busyState === 'remove' ? (
-                          <Loader2 size={12} className="animate-spin" />
-                        ) : (
-                          <Trash2 size={13} />
-                        )}
-                        {t.settings.accounts.remove}
+                        {t.settings.accounts.cancel}
                       </button>
                     </div>
+                  </div>
+                ) : null}
 
-                    {message ? (
-                      <div
-                        className={cn(
-                          'mt-2.5 rounded-lg border px-2.5 py-2 text-[10.5px] leading-relaxed',
-                          message.level === 'ok'
-                            ? 'border-ok/25 bg-ok/8 text-ok'
-                            : 'border-bad/25 bg-bad/8 text-bad'
-                        )}
-                      >
-                        {message.text}
+                {customSites.map((site) => {
+                  const profile = accountProfiles.find((item) => item.id === `custom:${site.id}`)
+                  const removing = siteRemovingId === site.id
+                  return (
+                    <div
+                      key={site.id}
+                      className="space-y-2 rounded-xl border border-line/70 bg-elev/20 p-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-[12.5px] font-semibold">
+                            <Globe2 size={13} className="text-brand" />
+                            {site.name}
+                          </div>
+                          <div className="mt-0.5 break-all text-[10px] text-faint" dir="ltr">
+                            {site.origins[0]}
+                            {site.pagePattern || ''}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="btn btn-ghost h-8 px-2.5 text-[10.5px]"
+                            onClick={() => openEditSiteForm(site)}
+                            disabled={siteSaving || !!siteRemovingId}
+                          >
+                            <Pencil size={12} />
+                            {t.settings.accounts.editSite}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost h-8 px-2.5 text-[10.5px] text-bad"
+                            onClick={() => void removeCustomSite(site)}
+                            disabled={siteSaving || !!siteRemovingId}
+                          >
+                            {removing ? (
+                              <Loader2 size={12} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={12} />
+                            )}
+                            {t.settings.accounts.removeSite}
+                          </button>
+                        </div>
                       </div>
-                    ) : null}
-                  </section>
-                )
-              })}
+                      {profile ? renderAccountCard(profile) : null}
+                    </div>
+                  )
+                })}
+
+                {!customSites.length && !siteForm ? (
+                  <p className="text-[11px] text-faint">{t.settings.accounts.noCustomSites}</p>
+                ) : null}
+              </div>
             </div>
           ) : null}
 

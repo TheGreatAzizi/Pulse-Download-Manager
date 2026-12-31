@@ -27,6 +27,7 @@
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/forks"><img src="https://img.shields.io/github/forks/TheGreatAzizi/Pulse-Download-Manager?style=for-the-badge&amp;label=forks&amp;color=2563eb" alt="フォーク数"></a>
   <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager"><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2FTheGreatAzizi%2FPulse-Download-Manager&amp;label=repo%20views&amp;countColor=%232563eb&amp;style=for-the-badge" alt="リポジトリ閲覧数"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2563eb?style=for-the-badge" alt="ライセンス: GPL-3.0-or-later"></a>
+  <a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Chrome Web Store から拡張機能をダウンロード"></a>
 </p>
 
 <p align="center">
@@ -298,6 +299,8 @@ FTP リンクは **Direct link** タブに貼り付けることもできます�
 
 Pulse には、Chrome、Edge、Firefox 用の Manifest V3 拡張機能が付属しています。従来のダウンロードマネージャー拡張機能と同様に動作し、ダウンロードを Pulse に渡し、右クリックのアクションを追加し、メディアストリームをキャプチャし、ポップアップにライブの進行状況を表示します。ポップアップとオプションページは、デスクトップアプリと同じ明るい配色を使用します。
 
+<p><a href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download-4285F4?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Chrome Web Store から拡張機能をダウンロード"></a></p>
+
 ### できること
 
 - **ダウンロードの引き継ぎ：** ブラウザで新しいダウンロードがキャンセルされ、Cookie、リファラー、ユーザーエージェントとともに Pulse のキューに追加されます。引き継ぎは、ブラウザの再起動時に完了済みまたは古い履歴エントリを無視します。
@@ -312,7 +315,7 @@ Pulse には、Chrome、Edge、Firefox 用の Manifest V3 拡張機能が付属�
 
 ### インストール
 
-Pulse に同梱されたコピー、またはリリースの ZIP から拡張機能を読み込めます。まず Pulse で **Settings → Tools → Browser extension** を開き、**Enable browser integration** をオンにします。Pulse は `127.0.0.1` のポート `19527` から `19530` で待ち受けます。
+Chrome と Edge では、[Chrome Web Store](https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf) からワンクリックで拡張機能をインストールできます。Pulse に同梱されたコピー、またはリリースの ZIP から読み込むこともできます。まず Pulse で **Settings → Tools → Browser extension** を開き、**Enable browser integration** をオンにします。Pulse は `127.0.0.1` のポート `19527` から `19530` で待ち受けます。
 
 #### Chrome と Edge
 
@@ -399,8 +402,9 @@ HLS/DASH のダウンロードには `yt-dlp` と `ffmpeg` が必要です。Pul
 
 Pulse は、対応する学習サイトでレッスンにすでにアクセスできる場合、保護されたコース動画をダウンロードできます。ダウンロードを許可されているレッスンだけ保存してください。
 
-- **コースアカウント：** **Settings → Accounts** を開いて、対応サイトのログインを追加します（現在は Classino のみ内蔵）。その後 **Save account** と **Test sign-in** を選びます。認証情報は OS のセキュアストレージで `lms-accounts.json` に暗号化され、保存後は再表示されず、設定のエクスポートとインポート、タスク状態、診断、Pulse Sync から除外されます。セキュアストレージが使えない場合、Pulse は平文を書く代わりにアカウントの保存を拒否します。
-- **レッスンリンク：** 対応レッスンページの URL を **New download → Direct link** に貼り付けます。Pulse はページを確認し、`360p (MD)`、`720p (HD)`、`1080p (FHD)` などの利用可能な品質と、編集可能なファイル名を表示します。ページがログインを要求する場合は **Settings → Accounts** へ誘導します。内蔵プロファイルが一致しない場合は、ブラウザキャプチャを要求します。
+- **コースアカウント：** **Settings → Accounts** を開き、**Course accounts** を探します。内蔵の **コースサイト** プロファイルは、**Save account** と **Test sign-in** を選ぶと保存済みアカウントで動作します。別のコースサイトを追加するには、**カスタムコースサイト** を開いて **サイトを追加** を選び、サイト名、レッスンページの URL またはパターン、ログイン URL、ログインフィールド名、必要な追加フィールドを入力します。サイトを保存してから、そのアカウントを保存してテストします。
+- **カスタムコースサイト：** レッスンページの URL では `*` をワイルドカードとして使えます。例: `https://example.com/course/*`。Pulse はフォーム POST でログインし、セッションをメモリにキャッシュし、ログイン済みレッスンページから HLS または MP4 メディアを探します。メディア検出はベストエフォートです。サイトが JavaScript でストリームを組み立てる場合や、使えるメディアを公開していない場合は、ブラウザキャプチャを使ってください。サイト定義はパスワードなしで `lms-custom-sites.json` に保存されます。認証情報は OS のセキュアストレージで `lms-accounts.json` に暗号化され、保存後は再表示されず、設定のエクスポートとインポート、タスク状態、診断、Pulse Sync から除外されます。セキュアストレージが使えない場合、Pulse は平文を書く代わりにアカウントの保存を拒否します。
+- **レッスンリンク：** 対応レッスンページの URL を **New download → Direct link** に貼り付けます。Pulse はページを確認し、`360p (MD)`、`720p (HD)`、`1080p (FHD)` などの利用可能な品質と、編集可能なファイル名を表示します。ページがログインを要求する場合は **Settings → Accounts** へ誘導します。内蔵またはカスタムプロファイルが一致しない場合は、ブラウザキャプチャを要求します。
 - **ブラウザキャプチャ：** Pulse 拡張機能を有効にしてレッスンが再生できる状態で、拡張機能のポップアップからキャプチャした HLS または MP4 ストリームを送信します。キャプチャは保存済みアカウントなしでも動作し、ダウンロードが一覧に自動で追加されます。
 - **ネイティブエンジン：** コースダウンロードは yt-dlp ではなく Pulse 内蔵エンジンを使います。クリアな HLS と MP4、MP4 の Range レジューム、失敗した HLS セグメントの最大 4 回の再試行（待機は 3、6、9、12 秒）、再利用可能なセグメント状態、ffmpeg があれば HLS 出力から MP4 へのオプションの Remux に対応します。既定のファイル名はレッスン名と品質から作られ、`レッスン名_720p` のような形になります。
 - **制限：** DASH、AES-128、SAMPLE-AES、DRM 保護ストリーム、その他の暗号化形式は拒否されます。Pulse は DRM やアクセス制御を回避しません。キャプチャしたリンクは期限が切れます。新しいキャプチャを求められたら、レッスンをもう一度再生して再キャプチャしてください。

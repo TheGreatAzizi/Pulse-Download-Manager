@@ -12,6 +12,7 @@ import type {
   DownloadTask,
   FtpConnectInput,
   LmsAccountInput,
+  LmsCustomSiteInput,
   MainEvent,
   McpClientConfigs,
   McpStatus,
@@ -164,6 +165,12 @@ export function registerIpc(
   )
 
   handle(IP.lmsTestAccount, (input: LmsAccountInput) => manager.lmsTestAccount(input))
+
+  handle(IP.lmsCustomSites, () => manager.lmsCustomSites())
+
+  handle(IP.lmsSaveCustomSite, (input: LmsCustomSiteInput) => manager.lmsSaveCustomSite(input))
+
+  handle(IP.lmsRemoveCustomSite, (id: string) => manager.lmsRemoveCustomSite(id))
 
   handle(IP.addDownload, (input: AddDownloadInput) => manager.addDownload(input))
 

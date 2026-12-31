@@ -484,30 +484,41 @@
 <p>対応する学習サイトでレッスンにすでにアクセスできる場合、Pulse は保護されたコース動画を準備してダウンロードできます。ダウンロードが許可されているコンテンツだけ保存し、各サイトの利用規約を守ってください。</p>
 <h3>サポートされるもの</h3>
 <ul>
-<li><strong>内蔵の学習サイトプロファイル:</strong> 現在は Classino のみ内蔵プロバイダーです。<code>https://panel.classino.com/my-courses/sessions/&lt;id&gt;/video</code> のようなレッスンページに一致します。</li>
+<li><strong>内蔵コースサイトプロファイル:</strong> Pulse には <strong>Settings → Accounts</strong> で <strong>コースサイト</strong> として表示される内蔵プロファイルが 1 つあります。保存済みアカウントでレッスンページを解決し、サイトのアドレスはアプリ内に表示されません。</li>
+<li><strong>カスタムコースサイト:</strong> 他のコースサイトは <strong>Settings → Accounts</strong> で、レッスンページの URL またはワイルドカードパターン、ログイン URL、フォームのフィールド名、任意の追加フィールドを指定して追加できます。Pulse はログインし、セッションをメモリにキャッシュし、レッスンページから HLS または MP4 メディアを探します。検出はベストエフォートです。</li>
 <li><strong>ストリームの種類:</strong> クリアな HLS と MP4 ストリーム。DASH、AES-128、SAMPLE-AES、DRM 保護ストリーム、その他の暗号化形式は拒否されます。</li>
-<li><strong>ブラウザキャプチャのフォールバック:</strong> 内蔵プロファイルがないサイトでも、Pulse ブラウザ拡張機能で動作できます。レッスンが再生できる状態で、拡張機能に HLS または MP4 ストリームをキャプチャさせます。</li>
+<li><strong>ブラウザキャプチャのフォールバック:</strong> 内蔵プロファイルもカスタムプロファイルもないサイトでも、Pulse ブラウザ拡張機能で動作できます。レッスンが再生できる状態で、拡張機能に HLS または MP4 ストリームをキャプチャさせます。</li>
 </ul>
 <div class="doc-note">Pulse は DRM、ペイウォール、サイトのアクセス制御を回避しません。レッスンが DRM を使っている場合、またはアカウントが再生できない場合、Pulse はダウンロードできません。</div>
 <h3>コースアカウントを保存する</h3>
 <ol>
 <li><strong>Settings → Accounts</strong> を開き、<strong>Course accounts</strong> を探します。</li>
-<li>学習サイトのサインイン詳細を入力します。Classino の場合は、携帯番号とパスワードを入力します。</li>
+<li>内蔵の <strong>コースサイト</strong> プロファイルには学習サイトのサインイン詳細を入力し、別のサイトでは先にカスタムサイトを追加します。</li>
 <li><strong>Save account</strong> を選び、その後 <strong>Test sign-in</strong> でログインを確認します。</li>
 </ol>
 <p>アカウントは OS のセキュアストレージ（Electron <code>safeStorage</code>）で暗号化され、Electron の <code>userData</code> フォルダーにある <code>lms-accounts.json</code> に書き込まれます。Pulse は平文にはフォールバックしません。システムでセキュアストレージが使えない場合、アカウントの保存は明確なメッセージで拒否されます。保存済みパスワードは再表示されません。アカウントを変更するには、パスワードを再入力してから保存します。アカウントを削除するとローカルファイルから削除されます。</p>
 <p>コースアカウントはこのデバイスに残ります。設定のエクスポートとインポート、タスク状態、診断、Pulse Sync から除外されます。ブラウザ拡張機能のキャプチャフローは保存済みアカウントなしでも動作します。</p>
+<h3>カスタムコースサイトを追加する</h3>
+<ol>
+<li><strong>Settings → Accounts</strong> を開き、<strong>カスタムコースサイト</strong> を探します。</li>
+<li><strong>サイトを追加</strong> を選び、サイト名とレッスンページの URL またはパターンを入力します。<code>*</code> をワイルドカードとして使えます。例: <code>https://example.com/course/*</code>。サイトのアドレスはこの URL から取得され、そのパスがページパターンになります。</li>
+<li>ログイン URL と、サイトのログインフォームがユーザー名とパスワードに使うフィールド名を入力します。</li>
+<li>フォームが必要とする追加のログインフィールドを追加し、空欄でもよいフィールドには <strong>任意</strong> を付けます。Pulse はフィールドをフォーム POST としてログイン URL に送信します。</li>
+<li><strong>サイトを保存</strong> を選び、サイトのカードでアカウントを保存してテストします。サイトを削除すると、その保存済みアカウントも削除されます。</li>
+</ol>
+<p>サイト定義はパスワードなしで Electron の <code>userData</code> フォルダーにある <code>lms-custom-sites.json</code> に保存されます。認証情報は <code>lms-accounts.json</code> に暗号化されたまま残ります。カスタムサイトの定義とアカウントは、設定のエクスポートとインポート、タスク状態、診断、Pulse Sync から除外されます。</p>
+<p>自動メディア検出はベストエフォートです。ログイン後、Pulse はレッスンページの HTML とインラインプレーヤーデータを読み、<code>.m3u8</code> と <code>.mp4</code> のリンクを探し、最大 5 つの HLS プレイリストを調べてバリアントを確認します。ログイン後、キャッシュされたセッション Cookie は設定したサイトのオリジンにだけ送信され、第三者のメディアホストには送信されません。JavaScript だけでストリームを組み立てるページや、使えるメディアがないページはブラウザキャプチャにフォールバックします。</p>
 <h3>ページリンクからレッスンをダウンロードする</h3>
 <ol>
 <li>レッスンのページリンクをコピーします（署名付きストリーム URL ではありません）。<strong>New download</strong> の <strong>Direct link</strong> フィールドに貼り付けます。</li>
 <li>Pulse はページを確認します。状態が準備完了になると、<code>360p (MD)</code>、<code>720p (HD)</code>、<code>1080p (FHD)</code> のような利用可能な品質と、編集可能なファイル名を表示します。</li>
-<li>品質を選んでダウンロードを開始します。既定のファイル名はレッスン名と品質から作られ、`レッスン名_720p` のような形になります。タイトルが利用できない場合、Pulse は短い <code>classino-xxxxxxxx</code> 名にフォールバックします。</li>
+<li>品質を選んでダウンロードを開始します。既定のファイル名はレッスン名と品質から作られ、`レッスン名_720p` のような形になります。タイトルが利用できない場合、Pulse は短い <code>course-xxxxxxxx</code> 名にフォールバックします。</li>
 </ol>
 <p>リンクに注意が必要場合、Pulse は次にすべきことを説明します:</p>
 <table class="doc-table">
 <tr><th>状態</th><th>意味</th><th>次のステップ</th></tr>
 <tr><td><strong>サインインが必要</strong></td><td>ページに保存済みアカウントがない、認証情報が拒否された、またはアカウントを使えない。</td><td><strong>Settings → Accounts</strong> でアカウントを追加または更新し、リンクを再確認します。</td></tr>
-<tr><td><strong>ブラウザキャプチャが必要</strong></td><td>内蔵プロファイルがサイトと一致しない、またはストリームが直接マニフェストとして公開されていない。</td><td>ブラウザ拡張機能をインストールし、レッスンを再生してストリームをキャプチャします。</td></tr>
+<tr><td><strong>ブラウザキャプチャが必要</strong></td><td>内蔵プロファイルもカスタムプロファイルもサイトと一致しない、カスタムサイトが削除された、またはストリームが直接マニフェストとして公開されていない。</td><td><strong>Settings → Accounts → カスタムコースサイト</strong> でサイトを追加するか、ブラウザ拡張機能をインストールし、レッスンを再生してストリームをキャプチャします。</td></tr>
 <tr><td><strong>エラー</strong></td><td>サイトに到達できない、またはリンクが認識されたコースページではない。</td><td>接続を確認し、レッスンページのリンクを再貼り付けします。</td></tr>
 </table>
 <p>リンクチェックが準備完了になる前に、コースダウンロードを送信することはできません。アカウント追加やキャプチャ完了後にリンクを再確認すると、品質リストが更新されます。</p>
@@ -529,7 +540,8 @@
 <ul>
 <li><strong>ストリーム URL ではなくレッスンページリンクを使う:</strong> アカウントベースのダウンロードにはコースページアドレスを貼り付けます。署名付きストリーム URL はすぐ期限が切れ、安定した入力ではありません。</li>
 <li><strong>キャプチャ前に再生する:</strong> 拡張機能はページが実際に要求したストリームだけキャプチャできます。再生を開始し、数秒待ってから送信します。</li>
-<li><strong>Classino の直接リンク:</strong> 内蔵プロファイルは保存済みアカウントでレッスンを解決します。ページが DASH または暗号化ストリームだけを提供する場合、ダウンロードは回避されず拒否されます。</li>
+<li><strong>コースサイトプロファイル:</strong> 内蔵プロファイルと各カスタムサイトは、そのサイトの保存済みアカウントでレッスンを解決します。ページが DASH または暗号化ストリームだけを提供する場合、ダウンロードは回避されず拒否されます。</li>
+<li><strong>カスタムサイトの検出はベストエフォート:</strong> 使えるストリームが見つからない場合は、同じページを繰り返さず、レッスンを再生してブラウザ拡張機能でキャプチャします。</li>
 <li><strong>アカウントを秘密にする:</strong> 設定エクスポートにはコースアカウントやパスワードは含まれませんし、マシンでセキュアストレージが利用可能である必要があります。</li>
 </ul>
     </section>
@@ -736,6 +748,8 @@
 
     <section class="doc-section reveal" id="extension"><h2>ブラウザ拡張機能</h2>
 <p>Pulse には Chrome、Edge、Firefox 向けの Manifest V3 拡張機能が付属します。ダウンロードを Pulse に渡し、右クリックメニューを追加し、メディアストリームをキャプチャし、ポップアップでライブ進捗を表示します。まず Pulse の <strong>Settings → Tools → Browser extension</strong> を開き、<strong>Enable browser integration</strong> をオンにします。Pulse はローカル WebSocket ブリッジで <code>127.0.0.1</code> のポート <code>19527</code> から <code>19530</code> をリッスンします。</p>
+<div class="doc-cws"><a class="cws-badge" href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 24 5.81 13.5A21 21 0 0 1 42.19 13.5Z"/><path fill="#FBBC05" d="M24 24 42.19 13.5A21 21 0 0 1 24 45Z"/><path fill="#34A853" d="M24 24 24 45A21 21 0 0 1 5.81 13.5Z"/><circle cx="24" cy="24" r="11" fill="#fff"/><circle cx="24" cy="24" r="8.5" fill="#4285F4"/></svg><span><small>入手先</small><strong>Chrome Web Store</strong></span></a></div>
+<p>Chrome と Edge で最も簡単にインストールするには Chrome Web Store を使います。同梱版またはリリース ZIP から手動で読み込む場合：</p>
 <h3>Chrome と Edge にインストール</h3>
 <ol>
 <li>拡張機能ファイルを取得します: Pulse で <strong>Open extension folder</strong> または <strong>Copy path</strong> をクリックするか、<a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases">リリースページ</a>から <code>Pulse-Chrome-Extension-*.zip</code> をダウンロードして展開します。</li>

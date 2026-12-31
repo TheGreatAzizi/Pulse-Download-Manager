@@ -352,30 +352,41 @@ open /Applications/Pulse.app</code></pre>
 <p>Pulse can prepare and download protected course videos when you already have access to the lesson on a supported learning site. Only download content you are allowed to save, and respect each site's terms of use.</p>
 <h3>What is supported</h3>
 <ul>
-<li><strong>Built-in learning site profile:</strong> Classino is currently the only built-in provider. It matches lesson pages such as <code>https://panel.classino.com/my-courses/sessions/&lt;id&gt;/video</code>.</li>
+<li><strong>Built-in course site profile:</strong> Pulse includes one built-in profile, shown as <strong>Course site</strong> in <strong>Settings → Accounts</strong>. It resolves its lesson pages with your saved account, and its site address is hidden in the app.</li>
+<li><strong>Custom course sites:</strong> add any other course site in <strong>Settings → Accounts</strong> with its lesson page URL or wildcard pattern, sign-in URL, form field names and optional extra fields. Pulse signs in, caches the session in memory and looks for HLS or MP4 media on the lesson page. Discovery is best-effort.</li>
 <li><strong>Stream types:</strong> clear HLS and MP4 streams. DASH, AES-128, SAMPLE-AES, DRM-protected streams and other encrypted formats are rejected.</li>
-<li><strong>Browser capture fallback:</strong> sites without a built-in profile can still work through the Pulse browser extension. Play the lesson in your browser and let the extension capture the HLS or MP4 stream.</li>
+<li><strong>Browser capture fallback:</strong> sites without a built-in or custom profile can still work through the Pulse browser extension. Play the lesson in your browser and let the extension capture the HLS or MP4 stream.</li>
 </ul>
 <div class="doc-note">Pulse does not bypass DRM, paywalls or site access controls. If the lesson uses DRM, or your account cannot play it, Pulse cannot download it.</div>
 <h3>Save a course account</h3>
 <ol>
 <li>Open <strong>Settings → Accounts</strong> and find <strong>Course accounts</strong>.</li>
-<li>Enter the learning site's sign-in details. For Classino, enter the mobile number and password.</li>
+<li>Enter the learning site's sign-in details for the built-in <strong>Course site</strong> profile, or add a custom site first.</li>
 <li>Choose <strong>Save account</strong>, then <strong>Test sign-in</strong> to verify the login.</li>
 </ol>
 <p>Accounts are encrypted with the operating system's secure storage (Electron <code>safeStorage</code>) and written to <code>lms-accounts.json</code> in Electron's <code>userData</code> folder. Pulse never falls back to plain text: if secure storage is unavailable on the system, saving an account is refused with a clear message. Saved passwords are never shown again. To change an account, re-enter its password, then save. Removing the account deletes it from the local file.</p>
 <p>Course accounts stay on this device. They are excluded from settings export and import, task state, diagnostics and Pulse Sync. The browser extension capture flow works without a saved account.</p>
+<h3>Add a custom course site</h3>
+<ol>
+<li>Open <strong>Settings → Accounts</strong> and find <strong>Custom course sites</strong>.</li>
+<li>Choose <strong>Add site</strong> and enter a site name and the lesson page URL or pattern. Use <code>*</code> as a wildcard, for example <code>https://example.com/course/*</code>. The site address is taken from this URL, and its path becomes the page pattern.</li>
+<li>Enter the sign-in URL and the field names used by the site's login form for the username and password.</li>
+<li>Add any extra sign-in fields the form needs and mark a field <strong>Optional</strong> when it may be left empty. Pulse sends the fields as a form POST to the sign-in URL.</li>
+<li>Choose <strong>Save site</strong>, then save and test the account on the site's card. Removing a site also removes its saved accounts.</li>
+</ol>
+<p>Site definitions are stored without passwords in <code>lms-custom-sites.json</code> in Electron's <code>userData</code> folder. Credentials remain encrypted in <code>lms-accounts.json</code>. Custom site definitions and accounts are excluded from settings export and import, task state, diagnostics and Pulse Sync.</p>
+<p>Automatic media discovery is best-effort. After sign-in, Pulse reads the lesson page HTML and inline player data, looks for <code>.m3u8</code> and <code>.mp4</code> links and probes up to five HLS playlists for their variants. After sign-in, the cached session cookie is sent only to the site origin you configured, not to third-party media hosts. Pages that build the stream only in JavaScript, or that expose no usable media, fall back to browser capture.</p>
 <h3>Download a lesson from its page link</h3>
 <ol>
 <li>Copy the lesson page link, not a signed stream URL, and paste it into the <strong>Direct link</strong> field in <strong>New download</strong>.</li>
 <li>Pulse checks the page. When the status is ready, it shows the available qualities, for example <code>360p (MD)</code>, <code>720p (HD)</code> or <code>1080p (FHD)</code>, and an editable file name.</li>
-<li>Choose a quality and start the download. The default file name uses the lesson title and quality, such as <code>Lesson title_720p</code>; if no title is available, Pulse falls back to a short <code>classino-xxxxxxxx</code> name.</li>
+<li>Choose a quality and start the download. The default file name uses the lesson title and quality, such as <code>Lesson title_720p</code>; if no title is available, Pulse falls back to a short <code>course-xxxxxxxx</code> name.</li>
 </ol>
 <p>If the link needs attention, Pulse explains what to do next:</p>
 <table class="doc-table">
 <tr><th>Status</th><th>What it means</th><th>Next step</th></tr>
 <tr><td><strong>Sign in required</strong></td><td>The page has no saved account, the credentials were rejected or the account cannot be used.</td><td>Add or update the account in <strong>Settings → Accounts</strong>, then check the link again.</td></tr>
-<tr><td><strong>Browser capture required</strong></td><td>No built-in profile matches the site, or the stream is not exposed as a direct manifest.</td><td>Install the browser extension, play the lesson and capture the stream.</td></tr>
+<tr><td><strong>Browser capture required</strong></td><td>No built-in or custom profile matches the site, the custom site was removed, or the stream is not exposed as a direct manifest.</td><td>Add the site in <strong>Settings → Accounts → Custom course sites</strong>, or install the browser extension, play the lesson and capture the stream.</td></tr>
 <tr><td><strong>Error</strong></td><td>The site could not be reached or the link is not a recognized course page.</td><td>Check the connection and paste the lesson page link again.</td></tr>
 </table>
 <p>You cannot submit a course download before the link check is ready. Check the link again after adding an account or finishing a capture to refresh the quality list.</p>
@@ -397,7 +408,8 @@ open /Applications/Pulse.app</code></pre>
 <ul>
 <li><strong>Use the lesson page link, not the stream URL:</strong> paste the course page address for account-based downloads. Signed stream URLs expire quickly and are not a stable input.</li>
 <li><strong>Play before capturing:</strong> the extension can only capture a stream the page has actually requested. Start playback, wait a few seconds and then send it.</li>
-<li><strong>Classino direct links:</strong> the built-in profile resolves the lesson with your saved account. If the page only offers DASH or an encrypted stream, the download is rejected rather than bypassed.</li>
+<li><strong>Course site profiles:</strong> the built-in profile and each custom site resolve the lesson with the saved account for that site. If the page only offers DASH or an encrypted stream, the download is rejected rather than bypassed.</li>
+<li><strong>Custom site discovery is best-effort:</strong> when no usable stream is found, play the lesson and capture it with the browser extension instead of retrying the same page.</li>
 <li><strong>Keep accounts private:</strong> settings exports do not include course accounts or passwords, and secure storage must be available on the machine.</li>
 </ul>
     </section>
@@ -553,6 +565,8 @@ open /Applications/Pulse.app</code></pre>
 
     <section class="doc-section reveal" id="extension"><h2>Browser extension</h2>
 <p>Pulse ships a Manifest V3 extension for Chrome, Edge and Firefox. It hands downloads to Pulse, adds right-click actions, captures media streams and shows live progress in its popup. First open <strong>Settings → Tools → Browser extension</strong> in Pulse and turn on <strong>Enable browser integration</strong>. Pulse then listens on the local WebSocket bridge at <code>127.0.0.1</code> ports <code>19527</code> to <code>19530</code>.</p>
+<div class="doc-cws"><a class="cws-badge" href="https://chromewebstore.google.com/detail/pulse-download-manager/fffjienehakeaedhbemeliipndndhmcf" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 24 5.81 13.5A21 21 0 0 1 42.19 13.5Z"/><path fill="#FBBC05" d="M24 24 42.19 13.5A21 21 0 0 1 24 45Z"/><path fill="#34A853" d="M24 24 24 45A21 21 0 0 1 5.81 13.5Z"/><circle cx="24" cy="24" r="11" fill="#fff"/><circle cx="24" cy="24" r="8.5" fill="#4285F4"/></svg><span><small>Available in the</small><strong>Chrome Web Store</strong></span></a></div>
+<p>The fastest way to install on Chrome and Edge is the Chrome Web Store. To load it manually from the bundled copy or a release ZIP:</p>
 <h3>Install on Chrome and Edge</h3>
 <ol>
 <li>Get the extension files: click <strong>Open extension folder</strong> or <strong>Copy path</strong> in Pulse, or download <code>Pulse-Chrome-Extension-*.zip</code> from the <a href="https://github.com/TheGreatAzizi/Pulse-Download-Manager/releases">Releases page</a> and extract it.</li>

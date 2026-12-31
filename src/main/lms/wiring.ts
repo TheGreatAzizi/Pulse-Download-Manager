@@ -4,7 +4,7 @@ import type {
   LmsTaskMeta
 } from '../../shared/types.js'
 import { lmsPageInfo } from '../../shared/urls.js'
-import { findLmsProfileForUrl } from './registry.js'
+import { findLmsProfileForUrl, lmsCustomMatchers } from './registry.js'
 import { buildLmsFileName, sanitizeLmsTitle } from './names.js'
 import { LmsError, type LmsFetch, type LmsProfile } from './types.js'
 import type { LmsResolver } from './engine.js'
@@ -78,11 +78,13 @@ export function validateLmsAddInput(rawUrl: string, input: AddDownloadInput): Lm
   } catch {
     return { ok: false, message: 'The course page link is not valid.' }
   }
-  const pageInfo = lmsPageInfo(pageUrl.toString())
+  const pageInfo = lmsPageInfo(pageUrl.toString(), lmsCustomMatchers())
   if (!pageInfo) {
     return {
       ok: false,
-      message: 'The course page link is not a recognized course video page.'
+      message: meta.profileId.startsWith('custom:')
+        ? 'This custom course site was removed. Add it again in Settings, Accounts or capture the stream from the browser extension.'
+        : 'The course page link is not a recognized course video page.'
     }
   }
   const quality = typeof meta.quality === 'string' ? meta.quality.trim() : ''
@@ -120,8 +122,9 @@ export function validateLmsAddInput(rawUrl: string, input: AddDownloadInput): Lm
   if (!found) {
     return {
       ok: false,
-      message:
-        'No built-in sign-in profile matches this course site. Use the browser extension to capture the stream instead.'
+      message: meta.profileId.startsWith('custom:')
+        ? 'This custom course site was removed. Add it again in Settings, Accounts or capture the stream from the browser extension.'
+        : 'No built-in sign-in profile matches this course site. Use the browser extension to capture the stream instead.'
     }
   }
   return {
@@ -172,6 +175,7 @@ export function createLmsResolver(deps: LmsResolverDeps): LmsResolver {
       url: string
       headers: Record<string, string>
       manifest: 'hls' | 'mp4'
+      cookieOrigins?: string[]
     }> {
       const meta = task.lms
       if (!meta) {
@@ -193,7 +197,11 @@ export function createLmsResolver(deps: LmsResolverDeps): LmsResolver {
       }
       const profile = deps.findProfile(meta.profileId)
       if (!profile) {
-        throw new Error('The sign-in profile for this course video is no longer available.')
+        throw new Error(
+          meta.profileId.startsWith('custom:')
+            ? 'This custom course site was removed. Add it again in Settings, Accounts or capture the stream from the browser extension.'
+            : 'The sign-in profile for this course video is no longer available.'
+        )
       }
       let origin: string
       try {
@@ -219,7 +227,8 @@ export function createLmsResolver(deps: LmsResolverDeps): LmsResolver {
       return {
         url: resolution.url,
         headers: { ...(resolution.headers || {}) },
-        manifest: resolution.manifest
+        manifest: resolution.manifest,
+        ...(resolution.cookieOrigins ? { cookieOrigins: [...resolution.cookieOrigins] } : {})
       }
     }
   }

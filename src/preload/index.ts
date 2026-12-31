@@ -15,6 +15,8 @@ import type {
   LmsAccountSummary,
   LmsAccountTestResult,
   LmsAuthProfile,
+  LmsCustomSite,
+  LmsCustomSiteInput,
   LmsProbeResult,
   GithubRepoDetails,
   GithubSearchResult,
@@ -63,6 +65,12 @@ const api: PulseAPI = {
     ipcRenderer.invoke(IP.lmsRemoveAccount, profileId, origin) as Promise<void>,
   lmsTestAccount: (input: LmsAccountInput) =>
     ipcRenderer.invoke(IP.lmsTestAccount, input) as Promise<LmsAccountTestResult>,
+  lmsCustomSites: () =>
+    ipcRenderer.invoke(IP.lmsCustomSites) as Promise<LmsCustomSite[]>,
+  lmsSaveCustomSite: (input: LmsCustomSiteInput) =>
+    ipcRenderer.invoke(IP.lmsSaveCustomSite, input) as Promise<LmsCustomSite>,
+  lmsRemoveCustomSite: (id: string) =>
+    ipcRenderer.invoke(IP.lmsRemoveCustomSite, id) as Promise<void>,
   addDownload: (input: AddDownloadInput) => ipcRenderer.invoke(IP.addDownload, input),
   addTorrent: (input: AddTorrentInput) => ipcRenderer.invoke(IP.addTorrent, input),
   probeFtp: (input: FtpConnectInput) =>
