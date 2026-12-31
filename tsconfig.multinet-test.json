@@ -44,12 +44,17 @@
     "src/main/engines/laneScheduler.ts",
     "src/main/engines/autoConcurrency.ts",
     "src/main/engines/http.ts",
+    "src/renderer/src/lib/format.ts",
+    "src/renderer/src/lib/decimalInput.ts",
+    "src/renderer/src/lib/laneColors.ts",
+    "src/renderer/src/lib/usageMath.ts",
     "tests/deviceBinding.test.ts",
     "tests/vpnDetector.test.ts",
     "tests/laneQuota.test.ts",
     "tests/usageStore.test.ts",
     "tests/networkProxy.test.ts",
     "tests/httpEngine.test.ts",
-    "tests/schedulers.test.ts"
+    "tests/schedulers.test.ts",
+    "tests/usageAndUiLogic.test.ts"
   ]
 }
