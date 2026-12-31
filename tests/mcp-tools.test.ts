@@ -113,7 +113,7 @@ test('pulse_get_status returns counts, speeds and booleans without paths or secr
   const result = await service.call('pulse_get_status', { format: 'json' })
   const status = parseJson(result)
 
-  assert.deepEqual(status.app, { name: 'Pulse', version: '1.0.83', platform: 'win32' })
+  assert.deepEqual(status.app, { name: 'Pulse', version: '1.0.84', platform: 'win32' })
   assert.deepEqual(status.counts, {
     queued: 0,
     scheduled: 0,

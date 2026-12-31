@@ -13,7 +13,7 @@ body:
     attributes:
       label: Pulse version
       description: Found in Settings or the release you downloaded
-      placeholder: e.g. 1.0.83
+      placeholder: e.g. 1.0.84
     validations:
       required: true
   - type: dropdown

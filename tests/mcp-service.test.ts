@@ -126,7 +126,7 @@ function createHarness(
   const service = new McpService({
     manager,
     getSettings: () => current,
-    appInfo: { name: 'Pulse', version: '1.0.83', platform: 'win32' },
+    appInfo: { name: 'Pulse', version: '1.0.84', platform: 'win32' },
     browserStatus: () => ({ enabled: true, running: false }),
     getExecutablePath: () => executable,
     getBridgePath: () => bridge,
