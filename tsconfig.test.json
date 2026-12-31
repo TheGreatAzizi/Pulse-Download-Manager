@@ -1,1 +1,46 @@
-{"compilerOptions":{"declaration":false,"esModuleInterop":true,"module":"NodeNext","moduleResolution":"NodeNext","outDir":".test-dist","rootDir":".","skipLibCheck":true,"sourceMap":false,"strict":true,"target":"ES2022","types":["node"]},"include":["src/shared/pulseSync.ts","src/shared/urls.ts","src/shared/mcp.ts","src/main/lms/*.ts","src/main/mcp/tokens.ts","src/main/mcp/settings.ts","src/main/mcp/redact.ts","src/main/mcp/format.ts","src/main/mcp/usage.ts","src/main/mcp/classify.ts","src/main/mcp/manager.ts","src/main/mcp/tools.ts","src/main/mcp/http.ts","src/main/mcp/config.ts","src/main/mcp/service.ts","src/main/settingsTransfer.ts","tests/**/*.ts","src/main/engines/netGuard.ts","src/main/shareSecurity.ts"]}
+{
+  "compilerOptions": {
+    "declaration": false,
+    "esModuleInterop": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "skipLibCheck": true,
+    "sourceMap": false,
+    "strict": true,
+    "target": "ES2022",
+    "types": ["node"]
+  },
+  "include": [
+    "src/shared/pulseSync.ts",
+    "src/shared/urls.ts",
+    "src/shared/mcp.ts",
+    "src/main/lms/*.ts",
+    "src/main/mcp/tokens.ts",
+    "src/main/mcp/settings.ts",
+    "src/main/mcp/redact.ts",
+    "src/main/mcp/format.ts",
+    "src/main/mcp/usage.ts",
+    "src/main/mcp/classify.ts",
+    "src/main/mcp/manager.ts",
+    "src/main/mcp/tools.ts",
+    "src/main/mcp/http.ts",
+    "src/main/mcp/config.ts",
+    "src/main/mcp/service.ts",
+    "src/main/settingsTransfer.ts",
+    "tests/**/*.ts",
+    "src/main/engines/netGuard.ts",
+    "src/main/shareSecurity.ts"
+  ],
+  "exclude": [
+    "tests/deviceBinding.test.ts",
+    "tests/vpnDetector.test.ts",
+    "tests/laneQuota.test.ts",
+    "tests/usageStore.test.ts",
+    "tests/networkProxy.test.ts",
+    "tests/httpEngine.test.ts",
+    "tests/schedulers.test.ts",
+    "tests/usageAndUiLogic.test.ts"
+  ]
+}

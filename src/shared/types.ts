@@ -334,6 +334,22 @@ export interface BrowserPromptResult {
   error?: string
 }
 
+export type NetworkBindingMode = 'strict' | 'source-ip'
+export type BindingMethod =
+  | 'IP_UNICAST_IF'
+  | 'SO_BINDTOIFINDEX'
+  | 'SO_BINDTODEVICE'
+  | 'IP_BOUND_IF'
+  | 'source-ip'
+export type LaneEffectiveBinding = 'os-bound' | 'source-ip' | 'proxy-tunnel' | 'default'
+
+export interface BindingStatusInfo {
+  supported: boolean
+  method: BindingMethod
+  platform: string
+  reason?: string
+}
+
 /** A physical network adapter available for multi-network HTTP downloads. */
 export interface NetworkAdapter {
   /** Stable selection key: the adapter's local IPv4 address. */

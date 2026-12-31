@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["src/shared/*"],
+      "@/*": ["src/renderer/src/*"]
+    },
+    "outDir": ".test-dist-multinet",
+    "rootDir": ".",
+    "noEmit": false,
+    "types": ["node"]
+  },
+  "include": [
+    "src/shared/network.ts",
+    "src/shared/proxy.ts",
+    "src/shared/types.ts",
+    "src/main/deviceBinding.ts",
+    "tests/deviceBinding.test.ts"
+  ]
+}
