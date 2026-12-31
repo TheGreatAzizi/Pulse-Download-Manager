@@ -688,6 +688,7 @@ export class BrowserBridge {
           url,
           headers,
           settings.userAgent,
+          null,
           { signal: probeAc.signal }
         )
         const ctype = (probe.contentType || '').toLowerCase()

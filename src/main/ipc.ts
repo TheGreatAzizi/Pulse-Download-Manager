@@ -24,8 +24,11 @@ import type { DownloadManager } from './manager'
 import { generateMcpToken } from './mcp/tokens'
 import { redactText } from './mcp/redact'
 import { buildSettingsExportPayload, pickImportableSettings } from './settingsTransfer'
+import { resolveLaneTestDraft } from '@shared/settingsIo'
 import { isAutoStartSupported } from './autostart'
-import { listNetworkAdapters } from './network'
+import { probeDeviceBinding } from './deviceBinding'
+import { listNetworkAdaptersDetailed, testNetworkLanes } from './network'
+import { detectVpnStatus } from './vpnDetector'
 import { getGithubRepo, searchGithubRepos } from './github'
 import { getMangaChapterPages, getMangaDetails, searchManga } from './manga'
 import { getNyaaFeed } from './nyaa'
@@ -411,7 +414,31 @@ export function registerIpc(
     if (typeof height === 'number' && Number.isFinite(height)) browser.promptResize(height)
   })
 
-  handleQuiet(IP.networkAdapters, () => listNetworkAdapters())
+  handleQuiet(IP.networkAdapters, () => listNetworkAdaptersDetailed())
+  handleQuiet(IP.bindingStatus, () => probeDeviceBinding())
+  handleQuiet(IP.vpnStatus, async (force: unknown) => {
+    const adapters = await listNetworkAdaptersDetailed().catch(() => [])
+    const tunnelSet = new Set(adapters.filter((a) => a.virtualTunnel).map((a) => a.device))
+    const descriptions = new Map<string, string>()
+    for (const a of adapters) {
+      if (a.description) descriptions.set(a.device, a.description)
+    }
+    return detectVpnStatus(manager.settings().vpnMultiNetworkPolicy, {
+      force: force === true,
+      knownTunnelInterfaces: tunnelSet,
+      adapterDescriptions: descriptions
+    })
+  })
+  handle(IP.resetLaneUsage, (laneId: unknown, period?: unknown) => {
+    if (typeof laneId !== 'string' || !laneId.trim()) return manager.settings()
+    const validPeriod =
+      period === 'daily' || period === 'weekly' || period === 'monthly' ? period : 'monthly'
+    return manager.resetLaneUsage(laneId.trim(), validPeriod)
+  })
+  handle(IP.testNetworkLanes, (draft: unknown) => {
+    const resolved = resolveLaneTestDraft(manager.settings(), draft)
+    return testNetworkLanes(resolved, { laneQuota: manager.laneQuotaLedger() })
+  })
 
   // Operating system catalog.
   handleQuiet(IP.osCatalog, (force: unknown) => getOsCatalog(force === true))

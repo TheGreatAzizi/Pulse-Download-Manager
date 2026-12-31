@@ -17,6 +17,9 @@ export type LaneErrorReason =
   | 'size-mismatch'
   | 'version-mismatch'
   | 'html-response'
+  | 'quota-blocked'
+  | 'metered-blocked'
+  | 'vpn-blocked'
   | 'network'
 
 export class LaneScopedError extends Error {

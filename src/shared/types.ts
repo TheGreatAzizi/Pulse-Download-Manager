@@ -872,8 +872,16 @@ export interface DownloadTask {
   resumable?: boolean
   segments?: SegmentState[]
   maxConnections?: number
-  /** Number of adapters currently splitting this transfer. */
+  /** Number of adapters or lanes currently splitting this transfer. */
   networkCount?: number
+  /** Per-lane live telemetry for multi-network HTTP downloads. */
+  lanes?: LaneTelemetry[]
+  /** Last 60 seconds (1 Hz) of per-lane throughput in bytes/sec. */
+  speedHistoryByLane?: Record<string, number[]>
+  /** Bucketed chunk completion & dominant-lane map for DetailPanel visualization. */
+  chunkMap?: ChunkVisual[]
+  /** True when disk write backpressure is currently throttling scheduler parallelism. */
+  diskLimited?: boolean
   headers?: Record<string, string>
   /**
    * Cookies captured by the browser extension for this task (YouTube only).
@@ -1469,6 +1477,23 @@ export interface PulseAPI {
   shareOpen(path: string): Promise<void>
   shareOpenFolder(): Promise<void>
   networkAdapters(): Promise<NetworkAdapter[]>
+  bindingStatus(): Promise<BindingStatusInfo>
+  vpnStatus(force?: boolean): Promise<VpnStatus>
+  resetLaneUsage(laneId: string, period?: LaneQuotaPeriod): Promise<Settings>
+  testNetworkLanes(
+    draft?: Partial<
+      Pick<
+        Settings,
+        | 'multiNetwork'
+        | 'networkAdapters'
+        | 'networkLanes'
+        | 'vpnMultiNetworkPolicy'
+        | 'networkBindingMode'
+        | 'showIspNames'
+        | 'proxy'
+      >
+    > & { testUrl?: string }
+  ): Promise<LaneTestResult>
   /** Persistent hourly network usage history (last 12 months). */
   usage(): Promise<UsageSnapshot>
   /** Permanently erase the recorded usage history. */

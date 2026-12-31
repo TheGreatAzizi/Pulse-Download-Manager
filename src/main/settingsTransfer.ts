@@ -33,6 +33,13 @@ export const IMPORTABLE_SETTING_KEYS = new Set([
   'browserAutoStartExts',
   'multiNetwork',
   'networkAdapters',
+  'networkLanes',
+  'vpnMultiNetworkPolicy',
+  'networkBindingMode',
+  'autoConcurrency',
+  'phoneCooling',
+  'phoneCoolMbps',
+  'showIspNames',
   'queues',
   'defaultQueueId',
   'focusMode',
@@ -56,8 +63,20 @@ const SECRET_EXPORT_KEYS = [
   'lmsPassword',
   'token',
   'mcpToken',
-  'encrypted'
+  'encrypted',
+  'laneUsage'
 ]
+
+function formatRedactedProxyUrl(raw: string): string {
+  const parsed = parseProxy(raw)
+  if (!parsed.ok || !parsed.proxy) return ''
+  let host = parsed.proxy.host.trim()
+  if (host.startsWith('[') && host.endsWith(']')) {
+    host = host.slice(1, -1)
+  }
+  const hostPart = host.includes(':') ? `[${host}]` : host
+  return `${parsed.proxy.scheme}://${hostPart}:${parsed.proxy.port}`
+}
 
 export interface SettingsExportPayload {
   format: 'pulse-settings'
@@ -70,11 +89,15 @@ export function buildSettingsExportPayload(settings: Settings): SettingsExportPa
   const exported = { ...settings } as Record<string, unknown>
   for (const key of SECRET_EXPORT_KEYS) delete exported[key]
   if (typeof exported.proxy === 'string' && exported.proxy) {
-    const parsed = parseProxy(exported.proxy)
-    exported.proxy =
-      parsed.ok && parsed.proxy
-        ? `${parsed.proxy.scheme}://${parsed.proxy.host.includes(':') ? `[${parsed.proxy.host}]` : parsed.proxy.host}:${parsed.proxy.port}`
-        : ''
+    exported.proxy = formatRedactedProxyUrl(exported.proxy)
+  }
+  if (Array.isArray(exported.networkLanes)) {
+    exported.networkLanes = exported.networkLanes.map((lane) => {
+      if (!lane || typeof lane !== 'object') return lane
+      const l = lane as Settings['networkLanes'][number]
+      if (l.kind !== 'proxy' || !l.proxyUrl) return l
+      return { ...l, proxyUrl: formatRedactedProxyUrl(l.proxyUrl) }
+    })
   }
   return {
     format: 'pulse-settings',

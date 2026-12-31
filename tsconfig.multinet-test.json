@@ -18,11 +18,14 @@
     "types": ["node"]
   },
   "include": [
+    "src/main/webtorrent.d.ts",
     "src/shared/network.ts",
     "src/shared/proxy.ts",
     "src/shared/types.ts",
     "src/shared/queues.ts",
     "src/shared/mcp.ts",
+    "src/shared/settingsIo.ts",
+    "src/shared/pulseSync.ts",
     "src/main/deviceBinding.ts",
     "src/main/vpnDetector.ts",
     "src/main/laneQuota.ts",
@@ -32,13 +35,21 @@
     "src/main/proxy.ts",
     "src/main/store.ts",
     "src/main/util.ts",
+    "src/main/manager.ts",
     "src/main/mcp/tokens.ts",
     "src/main/mcp/settings.ts",
     "src/main/engines/httpValidation.ts",
+    "src/main/engines/httpErrors.ts",
+    "src/main/engines/httpScheduler.ts",
+    "src/main/engines/laneScheduler.ts",
+    "src/main/engines/autoConcurrency.ts",
+    "src/main/engines/http.ts",
     "tests/deviceBinding.test.ts",
     "tests/vpnDetector.test.ts",
     "tests/laneQuota.test.ts",
     "tests/usageStore.test.ts",
-    "tests/networkProxy.test.ts"
+    "tests/networkProxy.test.ts",
+    "tests/httpEngine.test.ts",
+    "tests/schedulers.test.ts"
   ]
 }

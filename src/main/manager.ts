@@ -1,4 +1,5 @@
-import { Notification, app, nativeTheme, safeStorage, shell, clipboard } from 'electron'
+import { Notification, app, nativeTheme, powerSaveBlocker, safeStorage, shell, clipboard } from 'electron'
+import { networkInterfaces } from 'node:os'
 import { createHash, randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
@@ -15,6 +16,7 @@ import type {
   FtpProbeResult,
   GlobalStats,
   Language,
+  LaneQuotaPeriod,
   LmsAccountInput,
   LmsAccountSummary,
   LmsAccountTestResult,
@@ -54,7 +56,12 @@ import { YoutubeEngine } from './engines/youtube'
 import { TorrentEngine } from './engines/torrent'
 import { FtpEngine } from './engines/ftp'
 import { applyLaunchAtStartup } from './autostart'
-import { configureProxy, disposeProxy, proxiedFetch } from './proxy'
+import { configureProxy, disposeProxy, proxiedFetch, resetAllLanePools, setNetworkBindingMode } from './proxy'
+import { refreshNetworkDispatchers, resolveDefaultQuotaLaneId, resolveEffectiveLanes } from './network'
+import { lookupWindowsBestInterfaceSync, probeDeviceBinding } from './deviceBinding'
+import { isDestinationViaTunnel } from './vpnDetector'
+import { isLaneOffPeak, normalizeBindingMode, normalizeNetworkLanes, normalizeVpnPolicy, proxyLaneLabel } from '@shared/network'
+import { LaneQuotaLedger } from './laneQuota'
 import { compareVersions } from './updater'
 import { parseProxy } from '@shared/proxy'
 import { isLmsPageUrl, lmsPageInfo, manifestKind } from '@shared/urls'
@@ -281,16 +288,26 @@ export class DownloadManager implements EngineHost {
   readonly lmsAccountStore: LmsAccountStore
   readonly lmsCustomSiteStore: LmsCustomSiteStore
   readonly throttle = new GlobalThrottle()
+  readonly laneQuota = new LaneQuotaLedger()
   private emit: (event: MainEvent) => void
   private tasks = new Map<string, DownloadTask>()
   private controllers = new Map<string, AbortController>()
+  private runningTasks = new Map<string, Promise<void>>()
   private autoNames = new Set<string>()
   private resumeFlags = new Set<string>()
   private retryTimers = new Map<string, NodeJS.Timeout>()
   private lastDownloaded = new Map<string, number>()
   private lastUploaded = new Map<string, number>()
+  private lastTaskLaneBytes = new Map<string, Map<string, number>>()
+  private lastOffPeakSig = ''
   private history: SpeedSample[] = []
   private ticker: NodeJS.Timeout | null = null
+  private networkWatcher: NodeJS.Timeout | null = null
+  private lastNetSignature = ''
+  private reconcileRunning = false
+  private reconcileQueued = false
+  private reconcilePromise: Promise<void> | null = null
+  private awakeBlocker: number | null = null
   private toolStatus = {
     ytdlp: { available: false } as { available: boolean; version?: string; path?: string },
     ffmpeg: { available: false } as { available: boolean; path?: string }
@@ -486,11 +503,66 @@ export class DownloadManager implements EngineHost {
       this.tasks.set(task.id, task)
       this.lastDownloaded.set(task.id, task.downloaded)
       this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
+      if (task.lanes && task.lanes.length > 0) {
+        const laneMap = new Map<string, number>()
+        for (const entry of task.lanes) {
+          if (entry.laneId && entry.bytesDownloaded > 0) {
+            laneMap.set(entry.laneId, entry.bytesDownloaded)
+          }
+        }
+        if (laneMap.size > 0) this.lastTaskLaneBytes.set(task.id, laneMap)
+      }
       if (task.heldByQueue) this.queueHold.add(task.id)
     }
     this.throttle.setLimit(this.store.settings.globalSpeedLimit)
+    setNetworkBindingMode(normalizeBindingMode(this.store.settings.networkBindingMode))
+    this.laneQuota.load(this.store.settings.laneUsage)
     this.normalizeQuota()
     this.ticker = setInterval(() => this.tick(), 1000)
+    // Fast 2s hot-plug & VPN route watcher:
+    // - Diffs OS interface signatures every 2s.
+    // - On Windows while HTTP downloads are active, calls iphlpapi GetBestInterface (<1 ms, zero PowerShell)
+    //   every 2s to catch instant VPN route flips with zero CPU churn (plus a 30s full Get-NetRoute sweep).
+    // - On Linux/macOS, polls VPN routing every 2s while HTTP downloads are active.
+    let lastVpnPollAt = 0
+    let lastWinBestIf1 = 0
+    let lastWinBestIf8 = 0
+    if (process.platform === 'win32') void probeDeviceBinding()
+    this.networkWatcher = setInterval(() => {
+      if (this.shuttingDown || !this.store.settings.multiNetwork || this.reconcileRunning) return
+      const now = Date.now()
+      const sig = Object.entries(networkInterfaces())
+        .map(
+          ([k, list]) =>
+            `${k}:${(list || [])
+              .filter((i) => !i.internal)
+              .map((i) => `${i.address}/${i.netmask}/${i.mac || ''}`)
+              .sort()
+              .join(',')}`
+        )
+        .sort()
+        .join('|')
+      const sigChanged = sig !== this.lastNetSignature
+      const hasActiveHttp = [...this.tasks.values()].some(
+        (t) => (t.kind === 'http' || t.kind === 'podcast') && ACTIVE.includes(t.status)
+      )
+      let routeFlipDetected = false
+      if (hasActiveHttp && process.platform === 'win32') {
+        const b1 = lookupWindowsBestInterfaceSync('1.1.1.1') ?? 0
+        const b8 = lookupWindowsBestInterfaceSync('8.8.8.8') ?? 0
+        if ((lastWinBestIf1 !== 0 && b1 !== lastWinBestIf1) || (lastWinBestIf8 !== 0 && b8 !== lastWinBestIf8)) {
+          routeFlipDetected = true
+        }
+        lastWinBestIf1 = b1
+        lastWinBestIf8 = b8
+      }
+      const pollIntervalMs = process.platform === 'win32' ? 30_000 : 2_000
+      const vpnPollDue = hasActiveHttp && (routeFlipDetected || now - lastVpnPollAt >= pollIntervalMs)
+      if (!sigChanged && !vpnPollDue) return
+      this.lastNetSignature = sig
+      lastVpnPollAt = now
+      void this.reconcileActiveNetworks(true)
+    }, 2_000)
     this.armTorrentRss()
     this.armNyaaWatchlist()
     this.armPodcastSubscriptions()
@@ -555,6 +627,21 @@ export class DownloadManager implements EngineHost {
         this.handleCompleted(task)
       } else if (task.status === 'error') {
         if (!this.scheduleAutoRetry(task)) this.notifyResult(task, 'failed')
+      }
+      // Snapshot & persist lane quota promptly on pause/complete/error/cancel so an abrupt crash
+      // right after a download stops cannot lose recorded carrier usage.
+      if (
+        (task.status === 'paused' ||
+          task.status === 'completed' ||
+          task.status === 'error' ||
+          task.status === 'canceled') &&
+        this.laneQuota.isDirty()
+      ) {
+        const laneUsage = this.laneQuota.snapshot()
+        this.laneQuota.clearDirty()
+        this.store.patchSettings({ laneUsage })
+        this.emit({ type: 'settings', settings: this.store.settings })
+        void this.store.flush()
       }
     }
     if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
@@ -781,20 +868,19 @@ export class DownloadManager implements EngineHost {
     const folder = safeFolder || (settings.autoOrganize ? category : '')
     const destinationDir = join(destinationRoot || task.dir, folder)
     if (resolve(destinationDir) === resolve(dirname(source))) return
+    let destination: string | undefined
     try {
       await ensureDir(destinationDir)
-      const destination = await uniquePath(destinationDir, basename(source))
-      try {
-        await moveSafe(source, destination)
-      } finally {
-        releaseReservedPath(destination)
-      }
+      destination = await uniquePath(destinationDir, basename(source))
+      await moveSafe(source, destination)
       this.patch(task, { dir: destinationDir, filePath: destination, fileName: basename(destination) })
       const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
       this.toast('success', copy.movedToCategory.replace('{category}', folder || category))
     } catch (err) {
       const copy = RUNTIME_COPY[this.store.settings.language] || RUNTIME_COPY.en
       this.toast('error', copy.organizeFailed.replace('{error}', err instanceof Error ? err.message : String(err)))
+    } finally {
+      releaseReservedPath(destination)
     }
   }
 
@@ -1527,99 +1613,84 @@ export class DownloadManager implements EngineHost {
     if (this.controllers.has(task.id) || this.shuttingDown || this.quotaReached()) return
     const controller = new AbortController()
     this.controllers.set(task.id, controller)
-    const handle: TaskHandle = {
-      task,
-      signal: controller.signal,
-      patch: (patch) => this.patch(task, patch),
-      toast: (level, message) => this.toast(level, message)
-    }
-    this.patch(task, { status: 'connecting', error: undefined, speed: 0, eta: 0 })
-    this.emitStats(true)
-    const wantsResume = this.resumeFlags.has(task.id)
-    this.resumeFlags.delete(task.id)
-    try {
-      if (task.kind === 'http' || task.kind === 'podcast') {
-        const resume = wantsResume || task.downloaded > 0
-        await this.http.start(handle, resume)
-      } else if (task.kind === 'youtube') {
-        const yt = task.youtube
-        await this.youtube.start(handle, {
-          audioOnly: !!yt?.audioOnly,
-          extractAudio: yt?.audioFormat === 'mp3',
-          subtitles: !!yt?.subtitles,
-          thumbnail: !!yt?.embedThumbnail
-        })
-      } else if (task.kind === 'ftp') {
-        await this.ftp.start(handle)
-      } else if (task.kind === 'lms') {
-        const resume = wantsResume || task.downloaded > 0
-        await this.lmsEngine.start(handle, resume)
-      } else {
-        const payload = this.torrentPayloads.get(task.id)
-        this.torrentPayloads.delete(task.id)
-        await this.torrent.startOrResume(handle, {
-          uri: task.url,
-          data: payload?.data,
-          torrentFile: task.torrent?.torrentFile,
-          sequential: task.torrent?.sequential ?? true,
-          fileIndices: payload?.file
-        })
+    const run = (async (): Promise<void> => {
+      const handle: TaskHandle = {
+        task,
+        signal: controller.signal,
+        patch: (patch) => this.patch(task, patch),
+        toast: (level, message) => this.toast(level, message)
       }
-    } catch (err) {
-      if (!controller.signal.aborted && this.tasks.get(task.id) === task) {
-        this.patch(task, {
-          status: 'error',
-          error: (err as Error).message || 'Download failed',
-          speed: 0,
-          eta: 0,
-          connections: 0
-        })
-      }
-    } finally {
-      if (this.controllers.get(task.id) === controller) this.controllers.delete(task.id)
-      if (this.tasks.get(task.id) === task) {
-        if (
-          ACTIVE.includes(task.status) &&
-          (task.kind !== 'torrent' || controller.signal.aborted || this.torrent.status() !== 'ready')
-        ) {
-          // Engine returned without an explicit terminal state. An abort from a
-          // queue window, pause or cancel must also settle the task as paused so
-          // the UI never shows a download with no controller.
-          this.patch(task, { status: 'paused', speed: 0, eta: 0, connections: 0 })
-        }
-        if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
-          this.queueHold.delete(task.id)
-          this.patch(task, { heldByQueue: false })
-        }
-        // Flush final download bytes into usage and monthly quota before advancing lastDownloaded
-        // so short or sub-second downloads never drop their final chunk from Usage.
-        const last = this.lastDownloaded.get(task.id) ?? task.downloaded
-        const delta = Math.max(0, task.downloaded - last)
-        const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
-        if (delta > 0) {
-          if (!isFtpUpload) {
-            const settings = this.store.settings
-            this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
-          }
-          const category =
-            task.category && task.category !== 'other'
-              ? task.category
-              : categoryFor(task.fileName || task.name || '')
-          this.usage.record({
-            id: task.id,
-            name: task.name || task.fileName || 'download',
-            kind: task.kind,
-            host: usageHostOf(task),
-            category: category || 'other',
-            down: isFtpUpload ? 0 : delta,
-            up: isFtpUpload ? delta : 0,
-            at: Date.now()
+      this.patch(task, { status: 'connecting', error: undefined, speed: 0, eta: 0 })
+      this.emitStats(true)
+      const wantsResume = this.resumeFlags.has(task.id)
+      this.resumeFlags.delete(task.id)
+      try {
+        if (task.kind === 'http' || task.kind === 'podcast') {
+          const resume = wantsResume || task.downloaded > 0
+          await this.http.start(handle, resume)
+        } else if (task.kind === 'youtube') {
+          const yt = task.youtube
+          await this.youtube.start(handle, {
+            audioOnly: !!yt?.audioOnly,
+            extractAudio: yt?.audioFormat === 'mp3',
+            subtitles: !!yt?.subtitles,
+            thumbnail: !!yt?.embedThumbnail
+          })
+        } else if (task.kind === 'ftp') {
+          await this.ftp.start(handle)
+        } else if (task.kind === 'lms') {
+          const resume = wantsResume || task.downloaded > 0
+          await this.lmsEngine.start(handle, resume)
+        } else {
+          const payload = this.torrentPayloads.get(task.id)
+          this.torrentPayloads.delete(task.id)
+          await this.torrent.startOrResume(handle, {
+            uri: task.url,
+            data: payload?.data,
+            torrentFile: task.torrent?.torrentFile,
+            sequential: task.torrent?.sequential ?? true,
+            fileIndices: payload?.file
           })
         }
-        this.lastDownloaded.set(task.id, task.downloaded)
-        this.emitStats(true)
+      } catch (err) {
+        if (!controller.signal.aborted && this.tasks.get(task.id) === task) {
+          this.patch(task, {
+            status: 'error',
+            error: (err as Error).message || 'Download failed',
+            speed: 0,
+            eta: 0,
+            connections: 0
+          })
+        }
+      } finally {
+        if (this.controllers.get(task.id) === controller) this.controllers.delete(task.id)
+        if (this.tasks.get(task.id) === task) {
+          if (
+            ACTIVE.includes(task.status) &&
+            (task.kind !== 'torrent' || controller.signal.aborted || this.torrent.status() !== 'ready')
+          ) {
+            // Engine returned without an explicit terminal state. An abort from a
+            // queue window, pause or cancel must also settle the task as paused so
+            // the UI never shows a download with no controller.
+            this.patch(task, { status: 'paused', speed: 0, eta: 0, connections: 0 })
+          }
+          if ((task.status === 'completed' || task.status === 'error') && this.queueHold.has(task.id)) {
+            this.queueHold.delete(task.id)
+            this.patch(task, { heldByQueue: false })
+          }
+          // Record any final byte delta + per-lane attribution immediately BEFORE advancing
+          // lastDownloaded so sub-second downloads and completion jumps are never dropped.
+          this.recordTaskUsage(task, Date.now())
+          this.emitStats(true)
+        }
+        this.schedule()
       }
-      this.schedule()
+    })()
+    this.runningTasks.set(task.id, run)
+    try {
+      await run
+    } finally {
+      if (this.runningTasks.get(task.id) === run) this.runningTasks.delete(task.id)
     }
   }
 
@@ -1913,10 +1984,28 @@ export class DownloadManager implements EngineHost {
     let probe: Awaited<ReturnType<HttpEngine['probe']>> | null = null
     let blockedReason: string | undefined
     if (manifest.downloadedBytes < manifest.totalSize) {
-      try {
-        probe = await this.http.probe(manifest.url, {}, this.store.settings.userAgent)
-      } catch (err) {
-        blockedReason = `The download link could not be reached (${(err as Error).message}). Add a fresh link to continue without losing the transferred progress.`
+      const syncSettings = this.store.settings
+      const { lanes: resolvedLanes, vpnStatus } = await resolveEffectiveLanes(syncSettings, {
+        targetUrl: manifest.url
+      }).catch(() => ({ lanes: [] as import('@shared/types').NetworkLane[], vpnStatus: undefined }))
+      if (syncSettings.multiNetwork && resolvedLanes.length === 0 && !vpnStatus?.blocksDirectBypass) {
+        blockedReason =
+          'All network lanes are disabled. Enable at least one adapter or proxy lane before continuing this Pulse Sync download.'
+      } else {
+        const probeCandidates: Array<import('@shared/types').NetworkLane | null> =
+          resolvedLanes.length > 0 ? resolvedLanes : [null]
+        let lastProbeErr: unknown = null
+        for (const lane of probeCandidates) {
+          try {
+            probe = await this.http.probe(manifest.url, {}, syncSettings.userAgent, lane)
+            break
+          } catch (err) {
+            lastProbeErr = err
+          }
+        }
+        if (!probe) {
+          blockedReason = `The download link could not be reached (${(lastProbeErr as Error)?.message || String(lastProbeErr)}). Add a fresh link to continue without losing the transferred progress.`
+        }
       }
       if (probe) {
         if (probe.size > 0 && probe.size !== manifest.totalSize) {
@@ -2061,6 +2150,7 @@ export class DownloadManager implements EngineHost {
     this.tasks.delete(id)
     this.lastDownloaded.delete(id)
     this.lastUploaded.delete(id)
+    this.lastTaskLaneBytes.delete(id)
     this.autoNames.delete(id)
     this.queueHold.delete(id)
     this.quotaHeld.delete(id)
@@ -2237,6 +2327,7 @@ export class DownloadManager implements EngineHost {
       this.tasks.delete(task.id)
       this.lastDownloaded.delete(task.id)
       this.lastUploaded.delete(task.id)
+      this.lastTaskLaneBytes.delete(task.id)
       this.emit({ type: 'task:remove', id: task.id })
     }
     this.persistSoon()
@@ -2250,7 +2341,96 @@ export class DownloadManager implements EngineHost {
     if (patch.proxy !== undefined) {
       const parsed = parseProxy(patch.proxy)
       if (!parsed.ok) throw new Error('The proxy address is not valid.')
-      nextPatch = { ...patch, proxy: parsed.proxy?.url ?? '' }
+      const nextUrl = parsed.proxy?.url ?? ''
+      nextPatch = { ...nextPatch, proxy: nextUrl }
+      // Keep an auto-migrated legacy proxy lane synchronized when the global proxy tab changes.
+      const baseLanes = Array.isArray(nextPatch.networkLanes)
+        ? nextPatch.networkLanes
+        : prev.networkLanes
+      if (Array.isArray(baseLanes) && baseLanes.some((l) => l.id === 'proxy:legacy')) {
+        const synced = nextUrl
+          ? baseLanes.map((l) =>
+              l.id === 'proxy:legacy'
+                ? { ...l, proxyUrl: nextUrl, label: proxyLaneLabel(nextUrl) }
+                : l
+            )
+          : baseLanes.filter((l) => l.id !== 'proxy:legacy')
+        nextPatch = { ...nextPatch, networkLanes: synced }
+      }
+    }
+    if ('laneUsage' in nextPatch) {
+      const { laneUsage: _ignored, ...rest } = nextPatch
+      nextPatch = rest
+    }
+    let pendingLaneUsage: Settings['laneUsage'] | undefined
+    if (nextPatch.networkLanes !== undefined) {
+      const normalizedLanes = normalizeNetworkLanes(nextPatch.networkLanes)
+      nextPatch = {
+        ...nextPatch,
+        networkLanes: normalizedLanes
+      }
+      // Commit billing reset-day changes immediately so next reset never waits on an unrelated settle().
+      const prevById = new Map((prev.networkLanes || []).map((l) => [l.id, l]))
+      for (const lane of normalizedLanes) {
+        const prevDay = prevById.get(lane.id)?.quotaResetDay ?? 1
+        const nextDay = lane.quotaResetDay ?? 1
+        if (prevDay !== nextDay) {
+          this.laneQuota.setBillingResetDay(lane.id, nextDay)
+        }
+      }
+      if (this.laneQuota.isDirty()) {
+        pendingLaneUsage = this.laneQuota.snapshot()
+        this.laneQuota.clearDirty()
+      }
+    }
+    if (patch.vpnMultiNetworkPolicy !== undefined) {
+      nextPatch = {
+        ...nextPatch,
+        vpnMultiNetworkPolicy: normalizeVpnPolicy(patch.vpnMultiNetworkPolicy)
+      }
+    }
+    if (patch.networkBindingMode !== undefined) {
+      const mode = normalizeBindingMode(patch.networkBindingMode)
+      nextPatch = { ...nextPatch, networkBindingMode: mode }
+      setNetworkBindingMode(mode)
+    }
+    if (patch.phoneCoolMbps !== undefined) {
+      const n = Number(patch.phoneCoolMbps)
+      nextPatch = {
+        ...nextPatch,
+        phoneCoolMbps: Number.isFinite(n) && n >= 1 ? Math.min(1000, Math.round(n)) : 20
+      }
+    }
+    if (patch.maxConcurrent !== undefined) {
+      const n = Number(patch.maxConcurrent)
+      nextPatch = { ...nextPatch, maxConcurrent: Number.isFinite(n) ? Math.max(1, Math.min(20, Math.round(n))) : 3 }
+    }
+    if (patch.connections !== undefined) {
+      const n = Number(patch.connections)
+      nextPatch = { ...nextPatch, connections: Number.isFinite(n) ? Math.max(1, Math.min(32, Math.round(n))) : 8 }
+    }
+    if (patch.globalSpeedLimit !== undefined) {
+      const n = Number(patch.globalSpeedLimit)
+      nextPatch = { ...nextPatch, globalSpeedLimit: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0 }
+    }
+    if (patch.monthlyDownloadLimit !== undefined) {
+      const n = Number(patch.monthlyDownloadLimit)
+      nextPatch = { ...nextPatch, monthlyDownloadLimit: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0 }
+    }
+    if (patch.torrentPort !== undefined) {
+      const n = Number(patch.torrentPort)
+      nextPatch = { ...nextPatch, torrentPort: Number.isInteger(n) && n >= 0 && n <= 65535 ? n : 0 }
+    }
+    if (patch.torrentUploadLimit !== undefined) {
+      const n = Number(patch.torrentUploadLimit)
+      nextPatch = { ...nextPatch, torrentUploadLimit: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0 }
+    }
+    if (patch.torrentSeedRatio !== undefined) {
+      const n = Number(patch.torrentSeedRatio)
+      nextPatch = { ...nextPatch, torrentSeedRatio: Number.isFinite(n) && n > 0 ? Math.min(100, n) : 0 }
+    }
+    if (pendingLaneUsage) {
+      nextPatch = { ...nextPatch, laneUsage: pendingLaneUsage }
     }
     const settings = this.store.patchSettings(nextPatch)
     if (patch.torrentRssFeeds !== undefined) this.armTorrentRss()
@@ -2259,6 +2439,17 @@ export class DownloadManager implements EngineHost {
     if (patch.ytdlpAutoCheck !== undefined) this.armYtdlpAutoCheck()
     if (nextPatch.proxy !== undefined) {
       configureProxy(settings.proxy)
+    }
+    if (
+      patch.multiNetwork !== undefined ||
+      patch.networkAdapters !== undefined ||
+      patch.networkLanes !== undefined ||
+      patch.vpnMultiNetworkPolicy !== undefined ||
+      patch.networkBindingMode !== undefined ||
+      nextPatch.proxy !== undefined
+    ) {
+      this.lastNetSignature = ''
+      void this.reconcileActiveNetworks(true)
     }
     if (patch.globalSpeedLimit !== undefined) {
       this.throttle.setLimit(settings.globalSpeedLimit)
@@ -2655,12 +2846,137 @@ export class DownloadManager implements EngineHost {
     this.updateSettings({ globalSpeedLimit: Math.max(0, bytes) })
   }
 
+  /** Expose shared lane quota ledger to IPC handlers such as Test lanes. */
+  laneQuotaLedger(): LaneQuotaLedger {
+    return this.laneQuota
+  }
+
+  /** Reset persistent usage counters for one lane and wake any active download waiting on it. */
+  resetLaneUsage(laneId: string, period: LaneQuotaPeriod = 'monthly'): Settings {
+    const laneCfg = (this.store.settings.networkLanes || []).find((l) => l.id === laneId)
+    this.laneQuota.reset(laneId, period, Date.now(), laneCfg?.quotaResetDay ?? 1)
+    const laneUsage = this.laneQuota.snapshot()
+    this.laneQuota.clearDirty()
+    const settings = this.store.patchSettings({ laneUsage })
+    this.emit({ type: 'settings', settings })
+    void this.reconcileActiveNetworks(false)
+    return settings
+  }
+
+  private recordTaskUsage(
+    task: DownloadTask,
+    now: number,
+    updateMonthlyNow = true
+  ): { delta: number; isFtpUpload: boolean } {
+    const last = this.lastDownloaded.get(task.id) ?? task.downloaded
+    // If downloaded dropped (e.g. RANGE_CHANGED restart), clear stale per-lane counters immediately.
+    if (task.downloaded < last) {
+      this.lastTaskLaneBytes.delete(task.id)
+    }
+    const delta = Math.max(0, task.downloaded - last)
+    const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
+    if (updateMonthlyNow && delta > 0 && !isFtpUpload) {
+      const settings = this.store.settings
+      this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + delta })
+    }
+    const lastUp = this.lastUploaded.get(task.id) ?? task.torrent?.uploaded ?? 0
+    const upDelta =
+      task.kind === 'torrent' ? Math.max(0, (task.torrent?.uploaded || 0) - lastUp) : 0
+    const usageDown = isFtpUpload ? 0 : delta
+    const usageUp = isFtpUpload ? delta : upDelta
+    if (usageDown > 0 || usageUp > 0) {
+      const category =
+        task.category && task.category !== 'other'
+          ? task.category
+          : categoryFor(task.fileName || task.name || '')
+      let laneDeltas: Record<string, { down: number; offPeak?: number }> | undefined
+      let laneLabels: Record<string, string> | undefined
+      let offPeakTotal = 0
+      if (usageDown > 0 && task.lanes && task.lanes.length > 0) {
+        const prevMap = this.lastTaskLaneBytes.get(task.id) ?? new Map<string, number>()
+        const nextMap = new Map<string, number>()
+        const cfgById = new Map((this.store.settings.networkLanes || []).map((l) => [l.id, l]))
+        const rawDeltas: Array<{ laneId: string; down: number; offPeak: number; label: string }> = []
+        let sumRaw = 0
+        for (const entry of task.lanes) {
+          const prevBytes = prevMap.get(entry.laneId) ?? 0
+          // If the engine restarted (e.g. RANGE_CHANGED), bytesDownloaded resets below prevBytes.
+          const laneDelta =
+            entry.bytesDownloaded < prevBytes
+              ? Math.max(0, entry.bytesDownloaded)
+              : Math.max(0, entry.bytesDownloaded - prevBytes)
+          nextMap.set(entry.laneId, entry.bytesDownloaded)
+          if (laneDelta <= 0) continue
+          // Resolve fallback 'default' lane through its quotaTargetId for off-peak & label lookup.
+          const cfgLane = cfgById.get(entry.quotaTargetId || entry.laneId)
+          const freeBytes = cfgLane && isLaneOffPeak(cfgLane, now) ? laneDelta : 0
+          rawDeltas.push({
+            laneId: entry.laneId,
+            down: laneDelta,
+            offPeak: freeBytes,
+            label: cfgLane?.label || entry.label || entry.laneId
+          })
+          sumRaw += laneDelta
+        }
+        this.lastTaskLaneBytes.set(task.id, nextMap)
+        if (rawDeltas.length > 0) {
+          const scale = sumRaw > usageDown ? usageDown / sumRaw : 1
+          let remainingDown = usageDown
+          laneDeltas = {}
+          laneLabels = {}
+          for (const item of rawDeltas) {
+            const d = Math.min(remainingDown, Math.floor(item.down * scale))
+            if (d <= 0) continue
+            remainingDown -= d
+            const free = item.offPeak > 0 ? Math.min(d, Math.floor(item.offPeak * scale)) : 0
+            offPeakTotal += free
+            laneDeltas[item.laneId] = free > 0 ? { down: d, offPeak: free } : { down: d }
+            laneLabels[item.laneId] = item.label
+          }
+          if (Object.keys(laneDeltas).length === 0) {
+            laneDeltas = undefined
+            laneLabels = undefined
+          }
+        }
+      }
+      this.usage.record({
+        id: task.id,
+        name: task.name || task.fileName || 'download',
+        kind: task.kind,
+        host: usageHostOf(task),
+        category: category || 'other',
+        down: usageDown,
+        up: usageUp,
+        ...(offPeakTotal > 0 ? { offPeak: Math.min(usageDown, offPeakTotal) } : {}),
+        ...(laneDeltas ? { lanes: laneDeltas, laneLabels } : {}),
+        at: now
+      })
+    }
+    this.lastDownloaded.set(task.id, task.downloaded)
+    if (task.kind === 'torrent') this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
+    return { delta, isFtpUpload }
+  }
+
   private tick(): void {
     const now = Date.now()
     const quotaMonthChanged = this.normalizeQuota()
     if (quotaMonthChanged) {
       this.emit({ type: 'settings', settings: this.store.settings })
       this.releaseQuotaHolds()
+    }
+    // Detect live transitions into/out of per-lane off-peak night windows (e.g. 02:00 / 07:00)
+    // with zero extra timers so exhausted phone lanes wake up at night and stop at morning.
+    if (this.store.settings.multiNetwork) {
+      const cfgLanes = this.store.settings.networkLanes || []
+      const offPeakSig = cfgLanes
+        .filter((l) => l.quotaOffPeakEnabled)
+        .map((l) => `${l.id}:${isLaneOffPeak(l, now) ? 1 : 0}`)
+        .sort()
+        .join('|')
+      if (this.lastOffPeakSig && offPeakSig !== this.lastOffPeakSig) {
+        void this.reconcileActiveNetworks(false)
+      }
+      this.lastOffPeakSig = offPeakSig
     }
     let releasedScheduled = false
     for (const task of this.tasks.values()) {
@@ -2680,12 +2996,9 @@ export class DownloadManager implements EngineHost {
     }
     let monthlyDelta = 0
     for (const task of this.tasks.values()) {
-      const last = this.lastDownloaded.get(task.id) ?? task.downloaded
       const isActive = task.status === 'downloading'
-      const delta = Math.max(0, task.downloaded - last)
-      const isFtpUpload = task.kind === 'ftp' && task.ftp?.direction === 'upload'
-      // Count every byte that moves, including the final progress jump that
-      // arrives with a completion patch before the next tick.
+      const { delta, isFtpUpload } = this.recordTaskUsage(task, now, false)
+      // Batch monthly quota writes to at most once per tick (preserving v1.0.83 perf).
       if (delta > 0 && !isFtpUpload) {
         monthlyDelta += delta
       }
@@ -2706,33 +3019,19 @@ export class DownloadManager implements EngineHost {
         task.eta = 0
         this.emit({ type: 'task:update', task })
       }
-      const lastUp = this.lastUploaded.get(task.id) ?? task.torrent?.uploaded ?? 0
-      const upDelta =
-        task.kind === 'torrent' ? Math.max(0, (task.torrent?.uploaded || 0) - lastUp) : 0
-      const usageDown = isFtpUpload ? 0 : delta
-      const usageUp = isFtpUpload ? delta : upDelta
-      if (usageDown > 0 || usageUp > 0) {
-        const category =
-          task.category && task.category !== 'other'
-            ? task.category
-            : categoryFor(task.fileName || task.name || '')
-        this.usage.record({
-          id: task.id,
-          name: task.name || task.fileName || 'download',
-          kind: task.kind,
-          host: usageHostOf(task),
-          category: category || 'other',
-          down: usageDown,
-          up: usageUp,
-          at: now
-        })
-      }
-      this.lastDownloaded.set(task.id, task.downloaded)
-      if (task.kind === 'torrent') this.lastUploaded.set(task.id, task.torrent?.uploaded || 0)
+    }
+    for (const id of [...this.lastTaskLaneBytes.keys()]) {
+      if (!this.tasks.has(id)) this.lastTaskLaneBytes.delete(id)
     }
     if (monthlyDelta > 0) {
       const settings = this.store.settings
       this.store.patchSettings({ monthlyDownloadUsed: settings.monthlyDownloadUsed + monthlyDelta })
+    }
+    if (this.laneQuota.isDirty()) {
+      const laneUsage = this.laneQuota.snapshot()
+      this.laneQuota.clearDirty()
+      const settings = this.store.patchSettings({ laneUsage })
+      this.emit({ type: 'settings', settings })
     }
     this.emitStats(false, now)
     this.enforceQuota()
@@ -2781,13 +3080,145 @@ export class DownloadManager implements EngineHost {
     if (!force && now - this.lastStatsEmit < 900) return
     this.lastStatsEmit = now
     const stats = this.stats()
+    this.keepAwake(stats.activeCount)
     this.history.push({ t: now, down: stats.downSpeed, up: stats.upSpeed })
     if (this.history.length > 90) this.history.shift()
     this.emit({ type: 'stats', stats })
   }
 
+  /**
+   * Serialized hot-plug & settings reconciliation: refreshes dispatchers, re-evaluates
+   * VPN fail-closed routing policy, and updates running HTTP downloads live without pause.
+   */
+  private async reconcileActiveNetworks(forceVpnCheck: boolean): Promise<void> {
+    if (this.shuttingDown) return
+    if (this.reconcileRunning) {
+      this.reconcileQueued = true
+      return
+    }
+    this.reconcileRunning = true
+    let run: Promise<void> | null = null
+    run = (async (): Promise<void> => {
+      try {
+        do {
+          this.reconcileQueued = false
+          if (this.shuttingDown) return
+          const adapters = await refreshNetworkDispatchers().catch(() => [])
+          if (this.shuttingDown) return
+          const tunnelIfIndexes = new Set<number>()
+          for (const a of adapters) {
+            if (a.virtualTunnel && a.interfaceIndex && a.interfaceIndex > 0) {
+              tunnelIfIndexes.add(a.interfaceIndex)
+            }
+          }
+          const settings = this.store.settings
+          const { lanes, vpnStatus } = await resolveEffectiveLanes(settings, { forceVpnCheck })
+          if (this.shuttingDown) return
+          let defaultQuotaLane: import('@shared/types').NetworkLane | undefined
+          if (lanes.length === 0 && vpnStatus.blocksDirectBypass) {
+            const quotaId = await resolveDefaultQuotaLaneId(settings.networkLanes || [])
+            if (this.shuttingDown) return
+            if (quotaId) {
+              const matched = (settings.networkLanes || []).find((l) => l.id === quotaId)
+              defaultQuotaLane = {
+                id: 'default',
+                kind: settings.proxy ? 'proxy' : 'direct',
+                transport: settings.proxy ? 'unknown' : 'physical',
+                label: settings.proxy ? 'Proxy' : 'Default',
+                enabled: true,
+                metered: matched?.metered ?? false,
+                maxSpeedBps: 0,
+                maxBytesPerTask: 0,
+                quotaTargetId: quotaId,
+                quotaLimitBytes: matched?.quotaLimitBytes,
+                quotaPeriod: matched?.quotaPeriod,
+                quotaResetDay: matched?.quotaResetDay,
+                quotaOffPeakEnabled: matched?.quotaOffPeakEnabled,
+                quotaOffPeakStart: matched?.quotaOffPeakStart,
+                quotaOffPeakEnd: matched?.quotaOffPeakEnd
+              }
+            }
+          }
+          if (!this.shuttingDown) {
+            // Under 'respect-vpn' + 'split-tunnel', evaluate each active HTTP download's destination
+            // route BEFORE pushing direct adapters so VPN-routed URLs never see a brief bypass window.
+            if (
+              settings.multiNetwork &&
+              settings.vpnMultiNetworkPolicy === 'respect-vpn' &&
+              vpnStatus.state === 'split-tunnel' &&
+              vpnStatus.tunnelInterfaces.length > 0
+            ) {
+              const proxyOnly = lanes.filter((l) => l.kind === 'proxy')
+              const activeHttp = [...this.tasks.values()].filter(
+                (t) => (t.kind === 'http' || t.kind === 'podcast') && ACTIVE.includes(t.status)
+              )
+              for (const task of activeHttp) {
+                const targetUrls = [...new Set([task.url, ...this.http.getActiveResolvedUrls(task.id)])]
+                let viaTunnel = false
+                for (const u of targetUrls) {
+                  const blocked = await isDestinationViaTunnel(
+                    u,
+                    vpnStatus.tunnelInterfaces,
+                    tunnelIfIndexes
+                  ).catch(() => true)
+                  if (blocked) {
+                    viaTunnel = true
+                    break
+                  }
+                }
+                if (!this.shuttingDown) {
+                  this.http.reconcileTask(task.id, viaTunnel ? proxyOnly : lanes, {
+                    multiNetworkEnabled: true,
+                    vpnBlockedBypass: viaTunnel,
+                    defaultQuotaLane
+                  })
+                }
+              }
+            } else {
+              this.http.reconcileAllActive(lanes, {
+                multiNetworkEnabled: settings.multiNetwork,
+                vpnBlockedBypass: vpnStatus.blocksDirectBypass,
+                defaultQuotaLane
+              })
+            }
+          }
+        } while (this.reconcileQueued && !this.shuttingDown)
+      } catch {
+        /* best effort */
+      } finally {
+        this.reconcileRunning = false
+        if (this.reconcilePromise === run) this.reconcilePromise = null
+      }
+    })()
+    this.reconcilePromise = run
+    return run
+  }
+
+  /** Called after OS sleep/wake: destroy stale keep-alive sockets and wake stalled HTTP lanes. */
+  onSystemResume(): void {
+    this.lastNetSignature = ''
+    void resetAllLanePools()
+      .then(() => this.reconcileActiveNetworks(true))
+      .catch(() => undefined)
+    this.http.wakeAllActive()
+  }
+
+  private keepAwake(activeCount: number): void {
+    try {
+      if (activeCount > 0 && this.awakeBlocker === null) {
+        this.awakeBlocker = powerSaveBlocker.start('prevent-app-suspension')
+      } else if (activeCount === 0 && this.awakeBlocker !== null) {
+        powerSaveBlocker.stop(this.awakeBlocker)
+        this.awakeBlocker = null
+      }
+    } catch {
+      /* ignore headless / unsupported */
+    }
+  }
+
   async shutdown(): Promise<void> {
     this.shuttingDown = true
+    this.keepAwake(0)
     if (this.shutdownTimer) clearTimeout(this.shutdownTimer)
     this.shutdownTimer = null
     this.queueHold.clear()
@@ -2806,6 +3237,8 @@ export class DownloadManager implements EngineHost {
     for (const id of [...this.retryTimers.keys()]) this.clearAutoRetry(id)
     if (this.ytdlpAutoDelay) clearTimeout(this.ytdlpAutoDelay)
     if (this.ytdlpAutoTimer) clearInterval(this.ytdlpAutoTimer)
+    if (this.networkWatcher) clearInterval(this.networkWatcher)
+    this.networkWatcher = null
     this.ytdlpAutoDelay = null
     this.ytdlpAutoTimer = null
     // Remember transfers that were running so autoResume can continue them
@@ -2814,6 +3247,11 @@ export class DownloadManager implements EngineHost {
       if (ACTIVE.includes(task.status)) task.resumeOnStart = true
     }
     for (const controller of this.controllers.values()) controller.abort()
+    // Wait for every running engine promise (and its finally settlement, fsync, meta write,
+    // handle close, and usage recording) to settle BEFORE tearing down pools or disposing stores.
+    if (this.runningTasks.size > 0) {
+      await Promise.allSettled([...this.runningTasks.values()])
+    }
     for (const task of this.tasks.values()) {
       if (ACTIVE.includes(task.status)) task.status = 'paused'
       task.speed = 0
@@ -2821,9 +3259,17 @@ export class DownloadManager implements EngineHost {
       task.connections = 0
     }
     this.persistSoon()
+    if (this.reconcilePromise) {
+      await this.reconcilePromise.catch(() => undefined)
+    }
     await this.torrent.destroy()
     await disposeProxy()
-    await this.store.flush()
+    // Re-snapshot lane quota AFTER all task finalizers have completed and pools are torn down.
+    if (this.laneQuota.isDirty()) {
+      this.store.patchSettings({ laneUsage: this.laneQuota.snapshot() })
+      this.laneQuota.clearDirty()
+    }
+    await this.store.dispose()
     await this.usage.dispose()
   }
 
