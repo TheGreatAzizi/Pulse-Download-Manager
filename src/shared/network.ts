@@ -1,4 +1,4 @@
-import type { NetworkBindingMode } from './types'
+import type { NetworkBindingMode, VpnMultiNetworkPolicy } from './types'
 
 const IPV4_PART_RE = /^(0|[1-9]\d{0,2})$/
 const IPV6_HEXTET_RE = /^[0-9a-f]{1,4}$/i
@@ -99,6 +99,12 @@ function isLoopbackHextets(v6: number[]): boolean {
     v6[5] === 0xffff &&
     (v6[6] >>> 8) === 127
   return isV4MappedLoopback
+}
+
+export function normalizeVpnPolicy(raw: unknown): VpnMultiNetworkPolicy {
+  if (raw === 'allow-direct-bypass') return 'allow-direct-bypass'
+  if (raw === 'strict-vpn') return 'strict-vpn'
+  return 'respect-vpn'
 }
 
 export function normalizeBindingMode(raw: unknown): NetworkBindingMode {

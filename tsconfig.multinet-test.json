@@ -22,6 +22,8 @@
     "src/shared/proxy.ts",
     "src/shared/types.ts",
     "src/main/deviceBinding.ts",
-    "tests/deviceBinding.test.ts"
+    "src/main/vpnDetector.ts",
+    "tests/deviceBinding.test.ts",
+    "tests/vpnDetector.test.ts"
   ]
 }

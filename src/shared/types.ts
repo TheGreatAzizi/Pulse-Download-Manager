@@ -350,6 +350,25 @@ export interface BindingStatusInfo {
   reason?: string
 }
 
+export type VpnMultiNetworkPolicy = 'respect-vpn' | 'strict-vpn' | 'allow-direct-bypass'
+export type VpnRouteState = 'no-vpn-route' | 'full-tunnel' | 'split-tunnel' | 'unknown'
+
+export interface SystemProxyInfo {
+  enabled: boolean
+  server?: string
+  source: 'windows-registry' | 'macos-scutil' | 'env' | 'none'
+}
+
+export interface VpnStatus {
+  state: VpnRouteState
+  defaultInterface?: string
+  tunnelInterfaces: string[]
+  systemProxy: SystemProxyInfo
+  /** True when direct physical lanes should stay blocked under 'respect-vpn'. */
+  blocksDirectBypass: boolean
+  checkedAt: number
+}
+
 /** A physical network adapter available for multi-network HTTP downloads. */
 export interface NetworkAdapter {
   /** Stable selection key: the adapter's local IPv4 address. */
