@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hd_title">Download file</string>
+    <string name="hd_link">Link</string>
+    <string name="hd_resume">Resume: %1$s</string>
+    <string name="hd_yes">yes</string>
+    <string name="hd_no">no</string>
+    <string name="hd_checking">checking…</string>
+    <string name="hd_failed">could not check</string>
+    <string name="hd_page">Download page</string>
+    <string name="hd_name">Save as</string>
+    <string name="hd_ext">Type</string>
+    <string name="hd_size">Size</string>
+    <string name="hd_unknown">unknown</string>
+    <string name="hd_bytes">%1$s (%2$d bytes)</string>
+    <string name="hd_storage">Storage</string>
+    <string name="hd_space">%1$s free of %2$s (%3$s%%)</string>
+    <string name="hd_low">Not enough space for this file</string>
+    <string name="hd_folder">Save folder</string>
+    <string name="hd_change">Change</string>
+    <string name="hd_multi">Faster multi-part download</string>
+    <string name="hd_advanced">Advanced options</string>
+    <string name="hd_copy">Copy</string>
+    <string name="hd_share">Share</string>
+    <string name="hd_add">Add</string>
+    <string name="hd_cancel">Cancel</string>
+    <string name="hd_start">Start</string>
+</resources>

@@ -7,4 +7,21 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <!-- MainActivity: no starting-window preview, so a forwarded download
+         handoff never flashes Pulse colours over the calling app. -->
+    <style name="Theme.Pulse.Main" parent="Theme.Pulse">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <!-- Download popup: fully transparent window over the calling app.
+         Dim/blur come from the dialog window itself. -->
+    <style name="Theme.Pulse.DownloadPopup" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>
