@@ -74,6 +74,8 @@ class TaskStore(context: Context) {
                             connections = o.optInt("connections", 4),
                             etag = if (o.has("etag") && !o.isNull("etag")) o.optString("etag").ifBlank { null } else null,
                             lastModified = if (o.has("lastModified") && !o.isNull("lastModified")) o.optString("lastModified").ifBlank { null } else null,
+                            referer = if (o.has("referer") && !o.isNull("referer")) o.optString("referer").ifBlank { null } else null,
+                            userAgent = if (o.has("userAgent") && !o.isNull("userAgent")) o.optString("userAgent").ifBlank { null } else null,
                             resumable = o.optBoolean("resumable", false),
                             segments = segs,
                             error = if (o.has("error") && !o.isNull("error")) o.optString("error") else null,
@@ -120,6 +122,8 @@ class TaskStore(context: Context) {
                     o.put("connections", t.connections)
                     o.put("etag", t.etag ?: JSONObject.NULL)
                     o.put("lastModified", t.lastModified ?: JSONObject.NULL)
+                    o.put("referer", t.referer ?: JSONObject.NULL)
+                    o.put("userAgent", t.userAgent ?: JSONObject.NULL)
                     o.put("resumable", t.resumable)
                     o.put("error", t.error ?: JSONObject.NULL)
                     o.put("filePath", t.filePath ?: JSONObject.NULL)
