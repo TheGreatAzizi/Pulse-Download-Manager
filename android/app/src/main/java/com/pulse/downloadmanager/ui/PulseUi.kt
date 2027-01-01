@@ -213,7 +213,16 @@ fun PulseTheme(dark: Boolean, content: @Composable () -> Unit) {
 
 private enum class TaskFilter { ALL, ACTIVE, COMPLETED, FAILED }
 
-data class SharedLink(val urls: String, val nonce: Long = System.nanoTime())
+data class SharedLink(
+    val urls: String,
+    /** Suggested file name from a browser download handoff, if any. */
+    val fileName: String? = null,
+    /** Referer / User-Agent to send with this download, if the sending
+     * browser provided them. Applied to a single-link handoff only. */
+    val referer: String? = null,
+    val userAgent: String? = null,
+    val nonce: Long = System.nanoTime()
+)
 
 @Composable
 fun PulseRoot(sharedLink: SharedLink?) {
@@ -228,8 +237,12 @@ fun PulseRoot(sharedLink: SharedLink?) {
         val tasks by DownloadEngine.tasks.collectAsState()
         var section by remember { mutableStateOf("downloads") }
         var settingsOpen by remember { mutableStateOf(false) }
-        var showAdd by remember { mutableStateOf(sharedLink != null) }
+        var showAdd by remember { mutableStateOf(false) }
+        var handoff by remember { mutableStateOf<SharedLink?>(null) }
         var initialUrl by remember { mutableStateOf(sharedLink?.urls ?: "") }
+        var initialName by remember { mutableStateOf(sharedLink?.fileName ?: "") }
+        var initialReferer by remember { mutableStateOf(sharedLink?.referer) }
+        var initialUserAgent by remember { mutableStateOf(sharedLink?.userAgent) }
         var selectedId by remember { mutableStateOf<String?>(null) }
         var deleteId by remember { mutableStateOf<String?>(null) }
 
@@ -243,7 +256,16 @@ fun PulseRoot(sharedLink: SharedLink?) {
         // Re-open the add dialog when a new share intent arrives.
         LaunchedEffect(sharedLink) {
             val link = sharedLink ?: return@LaunchedEffect
+            if (extractLinks(link.urls).size == 1) {
+                showAdd = false
+                handoff = link
+                return@LaunchedEffect
+            }
+            handoff = null
             initialUrl = link.urls
+            initialName = link.fileName ?: ""
+            initialReferer = link.referer
+            initialUserAgent = link.userAgent
             showAdd = true
         }
 
@@ -413,6 +435,9 @@ fun PulseRoot(sharedLink: SharedLink?) {
                             onAdd = {
                                 showAdd = true
                                 initialUrl = ""
+                                initialName = ""
+                                initialReferer = null
+                                initialUserAgent = null
                             },
                             onSettings = { settingsOpen = true },
                             onPause = { DownloadEngine.pause(it) },
@@ -427,20 +452,33 @@ fun PulseRoot(sharedLink: SharedLink?) {
             }
         }
 
+        handoff?.let { link ->
+            DownloadConfirmDialog(
+                link = link,
+                onDismiss = { handoff = null }
+            )
+        }
+
         if (showAdd) {
             AddDialog(
                 initialUrl = initialUrl,
+                initialName = initialName,
                 defaultConnections = Prefs.connections(context),
                 onDismiss = {
                     showAdd = false
                     initialUrl = ""
+                    initialName = ""
+                    initialReferer = null
+                    initialUserAgent = null
                 },
                 onAdd = { links, name, connections ->
                     links.forEach { link ->
                         DownloadEngine.add(
                             link,
                             if (links.size == 1) name.ifBlank { null } else null,
-                            connections
+                            connections,
+                            referer = if (links.size == 1) initialReferer else null,
+                            userAgent = if (links.size == 1) initialUserAgent else null
                         )
                     }
                     if (links.size > 1) {
@@ -452,6 +490,9 @@ fun PulseRoot(sharedLink: SharedLink?) {
                     }
                     showAdd = false
                     initialUrl = ""
+                    initialName = ""
+                    initialReferer = null
+                    initialUserAgent = null
                 }
             )
         }
@@ -933,12 +974,13 @@ private fun statusLabel(status: TaskStatus): String = when (status) {
 @Composable
 private fun AddDialog(
     initialUrl: String,
+    initialName: String = "",
     defaultConnections: Int,
     onDismiss: () -> Unit,
     onAdd: (List<String>, String, Int) -> Unit
 ) {
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var name by remember { mutableStateOf("") }
+    var name by remember(initialName) { mutableStateOf(initialName) }
     var connections by remember { mutableStateOf(defaultConnections.coerceIn(1, 16)) }
     var error by remember { mutableStateOf<String?>(null) }
     val invalidText = stringResource(R.string.invalid_url)
@@ -1685,7 +1727,7 @@ private fun openFile(context: Context, task: TaskItem) {
     }
 }
 
-private fun formatBytes(value: Long): String {
+internal fun formatBytes(value: Long): String {
     var size = value.toDouble()
     val units = arrayOf("B", "KB", "MB", "GB", "TB")
     var unit = 0

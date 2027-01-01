@@ -24,9 +24,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Browser download handoff (Arcgon targets this activity): hand it
+        // to the popup-only DownloadConfirmActivity and finish before any
+        // Pulse UI is drawn, so only the dialog appears over the caller.
+        if (forwardHandoff(intent)) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         requestNotificationPermission()
-        sharedLink.value = sharedUrl(intent)?.let { SharedLink(it) }
+        sharedLink.value = DownloadHandoff.parse(intent)
         setContent {
             PulseRoot(sharedLink = sharedLink.value)
         }
@@ -35,14 +42,24 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val links = sharedUrl(intent) ?: return
-        sharedLink.value = SharedLink(links)
+        // Pulse was already open: show the popup over it, keep the app alive.
+        if (forwardHandoff(intent)) return
+        sharedLink.value = DownloadHandoff.parse(intent) ?: return
     }
 
-    private fun sharedUrl(intent: Intent?): String? {
-        if (intent?.action != Intent.ACTION_SEND) return null
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return null
-        return extractLinks(text).joinToString("\n").ifEmpty { null }
+    private fun forwardHandoff(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW) return false
+        if (DownloadHandoff.parse(intent) == null) return false
+        val forward = Intent(this, DownloadConfirmActivity::class.java).apply {
+            action = intent.action
+            // setDataAndType, not data=/type= separately: setting type
+            // after data clears the data (and vice versa), which left
+            // the popup with a null link and it finished instantly.
+            setDataAndType(intent.data, intent.type)
+            putExtras(intent)
+        }
+        startActivity(forward)
+        return true
     }
 
     private fun requestNotificationPermission() {
