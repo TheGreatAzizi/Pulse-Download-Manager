@@ -149,7 +149,21 @@ object DownloadEngine {
      * are published to the user-visible save location by [Storage]. */
     fun downloadDir(context: Context = appContext): File = Storage.stagingDir(context)
 
-    fun add(url: String, fileName: String?, connections: Int, subFolder: String = ""): TaskItem {
+    /**
+     * [referer] / [userAgent] come from a browser download handoff (see
+     * MainActivity). They are sanitized here as well as at the intent
+     * boundary, stored on the task, and sent on the probe and on every
+     * segment/resume request. Cookies are never accepted.
+     */
+    fun add(
+        url: String,
+        fileName: String?,
+        connections: Int,
+        subFolder: String = "",
+        referer: String? = null,
+        userAgent: String? = null,
+        startPaused: Boolean = false
+    ): TaskItem {
         val parsed = URL(url.trim())
         require(parsed.protocol == "http" || parsed.protocol == "https") { "Only HTTP(S) links are supported" }
         val cleanName = sanitizeFileName(fileName ?: "")
@@ -159,7 +173,10 @@ object DownloadEngine {
             subFolder = sanitizeSubFolder(subFolder),
             fileName = cleanName.ifBlank { nameFromUrl(parsed) ?: "download" },
             connections = connections.coerceIn(1, 16),
-            status = TaskStatus.PREPARING
+            status = TaskStatus.PREPARING,
+            referer = cleanHeader(referer, 2048)
+                ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) },
+            userAgent = cleanHeader(userAgent, 512)
         )
         synchronized(listLock) {
             _tasks.value = _tasks.value + task
@@ -168,7 +185,7 @@ object DownloadEngine {
         refreshService()
         scope.launch {
             try {
-                val probe = probe(task.url)
+                val probe = probe(task.url, task.referer, task.userAgent)
                 if (removing.contains(task.id)) return@launch
                 val finalName = cleanName.ifBlank { probe.fileName }
                 val segments = splitSegments(probe.size, probe.acceptRanges, task.connections)
@@ -180,7 +197,7 @@ object DownloadEngine {
                         lastModified = probe.lastModified,
                         resumable = probe.acceptRanges,
                         segments = segments,
-                        status = TaskStatus.DOWNLOADING,
+                        status = if (startPaused) TaskStatus.PAUSED else TaskStatus.DOWNLOADING,
                         error = null
                     )
                 }
@@ -188,7 +205,7 @@ object DownloadEngine {
                     segmentProgress[key(task.id, index)] = seg.downloaded
                 }
                 persist()
-                startInternal(task.id)
+                if (startPaused) refreshService() else startInternal(task.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -279,7 +296,7 @@ object DownloadEngine {
             persist()
             scope.launch {
                 try {
-                    val probe = probe(task.url)
+                    val probe = probe(task.url, task.referer, task.userAgent)
                     val segments = splitSegments(probe.size, probe.acceptRanges, task.connections)
                     updateTask(id) { t ->
                         t.copy(
@@ -312,7 +329,7 @@ object DownloadEngine {
             persist()
             scope.launch {
                 try {
-                    val probe = probe(task.url)
+                    val probe = probe(task.url, task.referer, task.userAgent)
                     val changed = (probe.size > 0 && task.size > 0 && probe.size != task.size) ||
                         (task.segments.size > 1 && !probe.acceptRanges) ||
                         !PulseSyncBundle.validatorsMatch(
@@ -976,7 +993,8 @@ object DownloadEngine {
             try {
                 val builder = Request.Builder()
                     .url(task.url)
-                    .header("User-Agent", USER_AGENT)
+                    .header("User-Agent", task.userAgent ?: USER_AGENT)
+                task.referer?.let { builder.header("Referer", it) }
                 if (segEnd >= 0) {
                     builder.header("Range", "bytes=$pos-$segEnd")
                 } else if (pos > 0) {
@@ -1214,6 +1232,15 @@ object DownloadEngine {
         }
     }
 
+    /** Read-only probe for the confirmation dialog; sends the handed-over headers. */
+    suspend fun inspect(url: String, referer: String?, userAgent: String?): LinkInfo =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val page = cleanHeader(referer, 2048)
+                ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            val p = probe(url, page, cleanHeader(userAgent, 512))
+            LinkInfo(p.size, p.fileName, p.acceptRanges)
+        }
+
     private data class Probe(
         val size: Long,
         val fileName: String,
@@ -1222,12 +1249,13 @@ object DownloadEngine {
         val lastModified: String? = null
     )
 
-    private fun probe(url: String): Probe = withContextBlocking {
-        val request = Request.Builder()
+    private fun probe(url: String, referer: String? = null, userAgent: String? = null): Probe = withContextBlocking {
+        val builder = Request.Builder()
             .url(url)
-            .header("User-Agent", USER_AGENT)
+            .header("User-Agent", userAgent ?: USER_AGENT)
             .header("Range", "bytes=0-0")
-            .build()
+        referer?.let { builder.header("Referer", it) }
+        val request = builder.build()
         client.newCall(request).execute().use { resp ->
             if (resp.code != 206 && !resp.isSuccessful) {
                 throw IOException("HTTP ${resp.code} ${resp.message}")
@@ -1331,6 +1359,14 @@ object DownloadEngine {
         return cleaned.take(180)
     }
 
+    /** Header values must never contain CR/LF (header injection) and are
+     * length-capped; anything else is dropped. */
+    private fun cleanHeader(raw: String?, maxLength: Int): String? {
+        val value = raw?.filter { it.code >= 0x20 && it.code != 0x7f }
+            ?.trim()?.take(maxLength)
+        return value?.ifBlank { null }
+    }
+
     private fun sanitizeSubFolder(raw: String): String =
         raw.split('/').map { sanitizeFileName(it) }.filter { it.isNotBlank() }.joinToString("/").take(300)
 
@@ -1353,3 +1389,5 @@ object DownloadEngine {
 
     private inline fun <T> withContextBlocking(block: () -> T): T = block()
 }
+
+data class LinkInfo(val size: Long, val fileName: String, val resumable: Boolean)
