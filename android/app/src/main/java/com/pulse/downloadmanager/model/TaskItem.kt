@@ -48,6 +48,11 @@ data class TaskItem(
     /** Origin validators captured at probe time; used by Pulse Sync and safe resume. */
     var etag: String? = null,
     var lastModified: String? = null,
+    /** Referer / User-Agent handed over by the sending browser, if any.
+     * Persisted so a resume after restart sends the same headers. Never
+     * holds cookies or credentials. */
+    var referer: String? = null,
+    var userAgent: String? = null,
     var resumable: Boolean = false,
     var segments: List<Segment> = emptyList(),
     var error: String? = null,
