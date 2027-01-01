@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hd_title">دانلود فایل</string>
+    <string name="hd_link">لینک</string>
+    <string name="hd_resume">ادامه‌پذیر: %1$s</string>
+    <string name="hd_yes">بله</string>
+    <string name="hd_no">خیر</string>
+    <string name="hd_checking">در حال بررسی…</string>
+    <string name="hd_failed">بررسی نشد</string>
+    <string name="hd_page">صفحه دانلود</string>
+    <string name="hd_name">ذخیره با نام</string>
+    <string name="hd_ext">پسوند</string>
+    <string name="hd_size">حجم</string>
+    <string name="hd_unknown">نامشخص</string>
+    <string name="hd_bytes">%1$s (%2$d بایت)</string>
+    <string name="hd_storage">فضای ذخیره</string>
+    <string name="hd_space">%1$s خالی از %2$s (%3$s%%)</string>
+    <string name="hd_low">فضای کافی برای این فایل نیست</string>
+    <string name="hd_folder">پوشه ذخیره</string>
+    <string name="hd_change">تغییر</string>
+    <string name="hd_multi">دانلود چندبخشی سریع‌تر</string>
+    <string name="hd_advanced">تنظیمات پیشرفته</string>
+    <string name="hd_copy">کپی</string>
+    <string name="hd_share">اشتراک</string>
+    <string name="hd_add">افزودن</string>
+    <string name="hd_cancel">لغو</string>
+    <string name="hd_start">شروع</string>
+</resources>
