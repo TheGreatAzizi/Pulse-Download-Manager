@@ -20,8 +20,8 @@
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
     "basic-ftp": "^6.2.6",
-    "fast-xml-parser": "^5.12.1",
-    "koffi": "^3.5.1",
+    "fast-xml-parser": "^5.12.2",
+    "koffi": "^3.6.0",
     "undici": "^8.14.1",
     "webtorrent": "^3.0.21",
     "ws": "^8.23.1",
